@@ -1,15 +1,15 @@
 import { parse, stringify } from 'yaml';
-import { clean } from '../../compile/markdown.ts';
 
 export type Fields = Record<string, string | boolean | string[] | undefined>;
 
-export function withFrontmatter(fields: Fields, body: string) {
+/** The part of a file above its text. */
+export function frontmatter(fields: Fields) {
   const present = Object.fromEntries(
     Object.entries(fields).filter(([, value]) => value !== undefined),
   );
   // Long and multi-line values stay on one quoted line, so no line can look like a closing `---`.
   const yaml = stringify(present, { lineWidth: 0, blockQuote: false });
-  return `---\n${yaml}---\n${clean(body)}\n`;
+  return `---\n${yaml}---\n`;
 }
 
 export function parseFrontmatter(text: string): { fields: Record<string, unknown>; body: string } {

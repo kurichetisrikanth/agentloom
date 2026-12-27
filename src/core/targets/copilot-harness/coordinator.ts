@@ -1,7 +1,9 @@
-import { blocks, bullets, clean, list, section } from '../../compile/markdown.ts';
+import { fileOf, join } from '../../compile/linked.ts';
+import { bullets, clean, list, section } from '../../compile/markdown.ts';
 import type { StepsPlan } from '../../compile/plan.ts';
 import type { Flow } from '../../model/project.ts';
-import { withFrontmatter } from './frontmatter.ts';
+import { frontmatter } from './frontmatter.ts';
+import { paths } from './paths.ts';
 import { FOLLOW, workflowText } from './skills.ts';
 import { inlineTool } from './steps.ts';
 
@@ -13,7 +15,7 @@ export function coordinatorBody(plan: StepsPlan) {
   const agents = new Set(
     steps.flatMap((step) => (step.type === 'agent' ? [`**${step.agent.name}**`] : [])),
   );
-  return blocks(
+  return join(
     section(
       '# Role',
       `You coordinate the workflow **${flow.name}**. You start agents as subagents, pass results from one to the next, and stop whenever a step needs the user.`,
@@ -44,14 +46,17 @@ export function renderCoordinator(plan: StepsPlan) {
   const skills = steps.flatMap((step) =>
     step.type === 'skill' && step.skill.kind === 'skill' ? [step.skill.slug] : [],
   );
-  return withFrontmatter(
-    {
+  return fileOf(
+    paths.agent(coordinatorSlug(flow)),
+    frontmatter({
       name: coordinatorName(flow),
       description: flow.description.trim(),
       tools: ['read', 'search', 'agent', 'todo', ...new Set(mcp)],
       skills: skills.length > 0 ? [...new Set(skills)] : undefined,
       'disable-model-invocation': true,
-    },
+    }),
     coordinatorBody(plan),
+    '\n',
+    { list: 'flows', id: flow.id },
   );
 }

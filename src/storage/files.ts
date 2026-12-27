@@ -32,6 +32,15 @@ const nameOf = (project: Project) => slugify(project.name) || 'project';
 export const downloadProject = (project: Project) =>
   download(`${nameOf(project)}.agentloom.json`, projectToText(project), 'application/json');
 
+export const downloadText = (name: string, text: string) =>
+  download(name, text, 'text/plain;charset=utf-8');
+
+/** The project itself, as an extra file next to the exported ones. */
+export const projectFile = (project: Project): OutputFile => ({
+  path: 'agentloom.project.json',
+  content: projectToText(project),
+});
+
 /** The same files always give the same bytes, so every file gets the same fixed date. */
 export const zipFiles = (files: OutputFile[]) =>
   zipSync(Object.fromEntries(files.map(({ path, content }) => [path, strToU8(content)])), {

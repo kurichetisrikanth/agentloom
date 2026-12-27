@@ -21,6 +21,8 @@ type UiState = Saved & {
   view: View;
   focusMode: boolean;
   dialog: 'commands' | 'shortcuts' | 'projects' | 'rename' | 'settings' | 'export' | 'text' | null;
+  /** Whether the list of problems is open. */
+  problems: boolean;
   /** The field that is open in the large text editor. */
   text: TextField | null;
   setTheme: (theme: ThemeChoice) => void;
@@ -28,6 +30,7 @@ type UiState = Saved & {
   setView: (view: View) => void;
   setFocusMode: (on: boolean) => void;
   setDialog: (dialog: UiState['dialog']) => void;
+  setProblems: (open: boolean) => void;
   openText: (text: TextField) => void;
 };
 
@@ -41,12 +44,14 @@ export const useUi = create<UiState>()(
       view: 'design',
       focusMode: false,
       dialog: null,
+      problems: false,
       text: null,
       setTheme: (theme) => set({ theme }),
       setPanel: (name, change) => set((s) => ({ [name]: { ...s[name], ...change } })),
       setView: (view) => set({ view }),
       setFocusMode: (focusMode) => set({ focusMode }),
       setDialog: (dialog) => set({ dialog }),
+      setProblems: (problems) => set({ problems }),
       openText: (text) => set({ text, dialog: 'text' }),
     }),
     {

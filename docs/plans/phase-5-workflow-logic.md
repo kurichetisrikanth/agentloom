@@ -65,7 +65,7 @@ Run both fixtures at work. Reject the plan once, then approve it.
 - **Sub-flow in the library:** it can be used several times and is changed in one place. Copying it to another project brings it along.
 - **Strict gate:** choosing Strict in a sub-flow explains why it is not possible there.
 
-### For the owner to accept
+### Accepted by the owner on 27 December 2026
 
 1. **V23, error.** A decision needs 2 to 10 branches and a question 2 to 4 choices, with different names and at most one "otherwise". This rule was not in the plan.
 2. **V06 and V17 cover more than planned.** V06 also reports steps that cannot be reached or lead nowhere. V17 also reports a sub-flow without steps.

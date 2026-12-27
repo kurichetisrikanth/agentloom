@@ -462,7 +462,7 @@ export function ServerForm({ server }: { server: McpServer }) {
         help={
           connection.type === 'existing'
             ? 'Only the name is written.'
-            : 'Kept in the project, but not exported yet. Set the server up at work yourself.'
+            : 'Written to .mcp.json only if you turn that on when you export.'
         }
       />
       {connection.type === 'http' && (

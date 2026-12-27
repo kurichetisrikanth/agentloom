@@ -1,7 +1,7 @@
-import { blocks, section } from '../../compile/markdown.ts';
+import { fileOf, join, type LinkedFile, linked } from '../../compile/linked.ts';
+import { section } from '../../compile/markdown.ts';
 import type { Project } from '../../model/project.ts';
-import type { OutputFile } from '../../problems.ts';
-import { withFrontmatter } from './frontmatter.ts';
+import { frontmatter } from './frontmatter.ts';
 import { paths } from './paths.ts';
 
 const markerName = (name: string) =>
@@ -10,25 +10,59 @@ const markerName = (name: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') || 'project';
 
-export function renderInstructions(project: Project): OutputFile[] {
-  const files: OutputFile[] = [];
-  const shared: string[] = [];
-  for (const { slug, title, body, scope } of project.instructions) {
-    if (scope.type === 'files') {
-      files.push({
-        path: paths.instruction(slug),
-        content: withFrontmatter({ applyTo: scope.applyTo }, body),
-      });
-    }
-    if (scope.type === 'repository') shared.push(section(`## ${title}`, body));
+const startMarker = (name: string) => `<!-- agentloom:start ${name} -->`;
+const endMarker = (name: string) => `<!-- agentloom:end ${name} -->`;
+
+export function renderInstructions(project: Project): LinkedFile[] {
+  const files: LinkedFile[] = [];
+  for (const { id, slug, body, scope } of project.instructions) {
+    if (scope.type !== 'files') continue;
+    const before = frontmatter({ applyTo: scope.applyTo });
+    files.push(
+      fileOf(paths.instruction(slug), before, linked(body), '\n', { list: 'instructions', id }),
+    );
   }
-  const text = blocks(...shared);
-  if (text) {
+  const shared = join(
+    ...project.instructions
+      .filter(({ scope }) => scope.type === 'repository')
+      .map(({ id, title, body }) =>
+        linked(section(`## ${title}`, body), { list: 'instructions', id }),
+      ),
+  );
+  if (shared.text) {
     const name = markerName(project.name);
-    files.push({
-      path: paths.merge,
-      content: `<!-- agentloom:start ${name} -->\n${text}\n<!-- agentloom:end ${name} -->\n`,
-    });
+    files.push(fileOf(paths.merge, `${startMarker(name)}\n`, shared, `\n${endMarker(name)}\n`));
   }
   return files;
+}
+
+export type Merged =
+  | { ok: true; text: string; change: 'added' | 'replaced' | 'none' }
+  | { ok: false; problem: string };
+
+/**
+ * Puts the exported block into the user's own copilot-instructions.md. A block between the same two
+ * markers is replaced, and everything else stays exactly as it is.
+ */
+export function mergeInstructions(existing: string, exported: string): Merged {
+  const rows = exported.trimEnd().split('\n');
+  const [start = '', end = ''] = [rows[0], rows.at(-1)];
+  const count = (marker: string) => existing.split(marker).length - 1;
+  const from = existing.indexOf(start);
+  const to = existing.indexOf(end);
+  if (count(start) !== count(end) || count(start) > 1 || (from >= 0 && to < from)) {
+    return {
+      ok: false,
+      problem: `The markers do not match. Your file needs ${start} once, followed by ${end} once, or neither of them.`,
+    };
+  }
+  const newline = existing.includes('\r\n') ? '\r\n' : '\n';
+  const block = rows.join(newline);
+  if (from >= 0) {
+    const text = existing.slice(0, from) + block + existing.slice(to + end.length);
+    return { ok: true, text, change: text === existing ? 'none' : 'replaced' };
+  }
+  const gap = !existing.trim() ? '' : existing.endsWith('\n') ? newline : newline + newline;
+  const kept = existing.trim() ? existing : '';
+  return { ok: true, text: `${kept}${gap}${block}${newline}`, change: 'added' };
 }

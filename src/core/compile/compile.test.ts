@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../model/project.ts';
 import { parseFrontmatter } from '../targets/copilot-harness/frontmatter.ts';
+import { mergeInstructions } from '../targets/copilot-harness/instructions.ts';
 import {
   changed,
   first,
@@ -11,6 +12,7 @@ import {
   straighten,
 } from '../testing/fixtures.ts';
 import { compile } from './compile.ts';
+import { partSizes, sourceOf } from './linked.ts';
 
 const feature = loadFixture('feature-delivery');
 const triage = loadFixture('triage-bug');
@@ -21,6 +23,9 @@ const triageLine = straighten(triage, ['investigate', 'fix-plan']);
 
 const output = (project: Project) =>
   Object.fromEntries(compile(project).files.map((file) => [file.path, file.content]));
+/** Without hints, such as an agent that the changed workflow no longer uses. */
+const important = (project: Project) =>
+  compile(project).problems.filter(({ level }) => level !== 'info');
 const agentPath = (slug: string) => `.github/agents/${slug}.agent.md`;
 
 describe('expected files', () => {
@@ -197,7 +202,7 @@ describe('steps without an agent', () => {
   });
 
   it('warn when that agent does not have the tool', () => {
-    expect(compile(guided).problems.map((problem) => problem.id)).toEqual(['MCP']);
+    expect(compile(guided).problems.map((problem) => problem.id)).toEqual(['V24']);
     const enabled = changed(guided, (p) => {
       first(p.agents).mcp.push({ serverId: 'jira', tools: ['comment'] });
     });
@@ -255,7 +260,7 @@ describe('branches', () => {
     });
 
   it('states the limit of a loop in One command mode', () => {
-    expect(compile(loop('command')).problems).toEqual([]);
+    expect(important(loop('command'))).toEqual([]);
     const text = output(loop('command'))['.github/skills/feature-delivery/SKILL.md'];
     expect(text).toContain(`### 2. Decision: Do the tests pass?
 
@@ -269,7 +274,7 @@ Say which branch you chose, and why, in one sentence.`);
   });
 
   it('gives an agent every possible next step in Guided mode', () => {
-    expect(compile(loop('guided')).problems).toEqual([]);
+    expect(important(loop('guided'))).toEqual([]);
     const files = output(loop('guided'));
     expect(files[agentPath('implementer')]?.split('# When you finish')[1]).toBe(`
 
@@ -453,7 +458,7 @@ describe('Coordinated mode', () => {
   const text = files[agentPath('feature-delivery-coordinator')] ?? '';
 
   it('writes a coordinator that may start only the named agents', () => {
-    expect(compile(project).problems).toEqual([]);
+    expect(important(project)).toEqual([]);
     expect(parseFrontmatter(text).fields).toEqual({
       name: 'Feature delivery coordinator',
       description: 'Plans, implements and reviews a feature, with approval before any change.',
@@ -570,5 +575,180 @@ describe('groups', () => {
       for (const node of flow.nodes) if (node.type === 'agent') node.groupId = 'g';
     });
     expect(output(grouped)).toEqual(expectedFeature);
+  });
+});
+
+describe('links to the canvas', () => {
+  const linesOf = (project: Project, path: string, id: string) => {
+    const file = compile(project).preview.find((item) => item.path === path);
+    if (!file) throw new Error(`No file ${path}`);
+    return file.content.split('\n').filter((_, i) => sourceOf(file, i)?.id === id);
+  };
+
+  it('never change a file', () => {
+    for (const project of [feature, triage, featureLine, triageLine]) {
+      const { files, preview } = compile(project);
+      expect(preview.map(({ path, content }) => ({ path, content }))).toEqual(files);
+    }
+  });
+
+  it('find attached instructions, the task and the gate in an agent file', () => {
+    const instruction = first(feature.instructions).id;
+    expect(linesOf(feature, agentPath('implementer'), instruction)[0]).toBe('## Coding standards');
+    expect(linesOf(feature, agentPath('planner'), 'plan')).toEqual([
+      "Create an implementation plan for the user's feature request.",
+    ]);
+    const gate = linesOf(feature, agentPath('planner'), 'approve');
+    expect(gate[0]).toBe('1. Give the result under the heading "Handover".');
+    expect(gate).toHaveLength(8);
+    expect(linesOf(feature, agentPath('planner'), 'planner')).toContain('# Role');
+  });
+
+  it('find steps in a workflow skill and in the run guide', () => {
+    const skill = linesOf(triage, '.github/skills/triage-bug/SKILL.md', 'investigate');
+    expect(skill[0]).toMatch(/^### 1\. /);
+    expect(linesOf(feature, 'AGENT-RUN-GUIDE.md', 'review')).toEqual([
+      expect.stringContaining('| 3 | **Reviewer** |'),
+    ]);
+    expect(linesOf(feature, 'AGENT-RUN-GUIDE.md', 'approve')).toContain(
+      '## 4. Approval: Approve plan',
+    );
+  });
+
+  it('say which part takes the most space, and add up to the whole file', () => {
+    const file = compile(feature).preview.find((item) => item.path === agentPath('reviewer'));
+    if (!file) throw new Error('No file');
+    const sizes = partSizes(file);
+    expect(sizes.reduce((sum, { size }) => sum + size, 0)).toBe(file.content.length);
+    expect(sizes.map(({ at }) => at?.list)).toContain('instructions');
+  });
+
+  it('are kept while an error blocks export', () => {
+    const { files, preview } = compile(changed(feature, (p) => (first(p.agents).role = '')));
+    expect(files).toEqual([]);
+    expect(preview.length).toBeGreaterThan(0);
+  });
+});
+
+describe('.mcp.json', () => {
+  const project = changed(feature, (p) => {
+    p.target.includeMcpJson = true;
+    p.mcpServers.push(
+      { id: 'a', name: 'atWork', connection: { type: 'existing' } },
+      {
+        id: 'b',
+        name: 'tracker',
+        connection: {
+          type: 'command',
+          command: 'npx',
+          args: ['-y', 'x'],
+          env: { API_TOKEN: '${API_TOKEN}' },
+        },
+      },
+      { id: 'c', name: 'docs', connection: { type: 'http', url: 'https://example.com/mcp' } },
+    );
+  });
+
+  it('has only the servers that are not set up at work', () => {
+    const files = output(project);
+    expect(JSON.parse(files['.mcp.json'] ?? '')).toEqual({
+      mcpServers: {
+        tracker: {
+          type: 'stdio',
+          command: 'npx',
+          args: ['-y', 'x'],
+          env: { API_TOKEN: '${API_TOKEN}' },
+          tools: ['*'],
+        },
+        docs: { type: 'http', url: 'https://example.com/mcp', tools: ['*'] },
+      },
+    });
+    const guide = files['AGENT-RUN-GUIDE.md'];
+    expect(guide).toContain('copy the `.github` folder and `.mcp.json` into the root');
+    expect(guide).toContain('add the entries under `mcpServers`');
+    expect(guide).toContain('before you start VS Code: `API_TOKEN`.');
+  });
+
+  it('links each server to its lines', () => {
+    const file = compile(project).preview.find(({ path }) => path === '.mcp.json');
+    if (!file) throw new Error('No file');
+    const rows = file.content.split('\n');
+    expect(sourceOf(file, rows.indexOf('    "docs": {'))?.id).toBe('c');
+    expect(sourceOf(file, rows.indexOf('    "docs": {') - 1)?.id).toBe('b');
+  });
+
+  it('is left out by default', () => {
+    const off = changed(project, (p) => (p.target.includeMcpJson = false));
+    expect(output(off)['.mcp.json']).toBeUndefined();
+  });
+});
+
+describe('steps at work', () => {
+  it('give the exact messages of a Guided workflow', () => {
+    const { steps } = compile(feature);
+    expect(steps.map(({ title }) => title)).toEqual([
+      expect.stringMatching(/^Optional: /),
+      expect.stringMatching(/^1\. /),
+      'Approval: Approve plan',
+      expect.stringMatching(/^2\. /),
+      expect.stringMatching(/^3\. /),
+    ]);
+    expect(steps[0]?.send).toBe('/feature-request ');
+    expect(steps[1]).toMatchObject({ select: 'Planner', note: 'Send: Your feature request' });
+    expect(steps[1]?.send).toBeUndefined();
+    expect(steps[2]?.note).toBe(
+      'To approve, continue with Implementer. To reject, stay with Planner and say what to change.',
+    );
+    expect(steps[3]).toMatchObject({
+      select: 'Implementer',
+      send: 'Implement the approved plan above.',
+    });
+    // The guide and these steps can never disagree.
+    const guide = output(feature)['AGENT-RUN-GUIDE.md'];
+    for (const { send } of steps.slice(3)) expect(guide).toContain(`\`${send}\``);
+  });
+
+  it('start with the command of a One command workflow', () => {
+    const { steps } = compile(triage);
+    expect(steps[0]).toMatchObject({ title: 'Start the workflow', send: '/triage-bug ' });
+  });
+
+  it('start with the coordinator of a Coordinated workflow', () => {
+    const { steps } = compile(changed(featureLine, (p) => (first(p.flows).mode = 'coordinated')));
+    expect(steps[1]).toMatchObject({ select: 'Feature delivery coordinator' });
+  });
+});
+
+describe('merging copilot-instructions.md', () => {
+  const block = '<!-- agentloom:start p -->\n## New\n<!-- agentloom:end p -->\n';
+  const text = (existing: string) => {
+    const result = mergeInstructions(existing, block);
+    return result.ok ? result.text : result.problem;
+  };
+
+  it('adds the block below what is there', () => {
+    expect(text('')).toBe(block);
+    expect(text('# Mine\n')).toBe(`# Mine\n\n${block}`);
+    expect(text('# Mine')).toBe(`# Mine\n\n${block}`);
+  });
+
+  it('replaces only an older block, and changes nothing the second time', () => {
+    const old = '# Mine\n\n<!-- agentloom:start p -->\nold\n<!-- agentloom:end p -->\n\n# After';
+    const merged = `# Mine\n\n${block}\n# After`;
+    expect(text(old)).toBe(merged);
+    expect(mergeInstructions(merged, block)).toMatchObject({ change: 'none', text: merged });
+  });
+
+  it('keeps Windows line endings and blocks of other projects', () => {
+    const other = '<!-- agentloom:start q -->\r\nx\r\n<!-- agentloom:end q -->\r\n';
+    expect(text(other)).toBe(`${other}\r\n${block.replace(/\n/g, '\r\n')}`);
+  });
+
+  it.each([
+    '<!-- agentloom:start p -->',
+    '<!-- agentloom:end p -->\n<!-- agentloom:start p -->',
+    `${block}${block}`,
+  ])('refuses markers that do not match: %j', (existing) => {
+    expect(mergeInstructions(existing, block).ok).toBe(false);
   });
 });

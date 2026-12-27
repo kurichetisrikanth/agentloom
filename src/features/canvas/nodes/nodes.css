@@ -448,15 +448,19 @@
   font-weight: 600;
   white-space: nowrap;
 }
+.al-badge[data-error="false"] {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 0 0 1.5px var(--wire);
+}
 .al-gate:is(:hover, [data-look="hover"]) {
   box-shadow: 0 0 56px color-mix(in srgb, var(--gate) 60%, transparent);
 }
-/* Small pills have no room for a badge on top. */
+/* Small pills have no room for a badge on top, and beside them is the line. */
 :is(.al-start, .al-end) .al-badge {
-  top: 50%;
+  top: calc(100% + 8px);
   right: auto;
-  left: calc(100% + 10px);
-  transform: translateY(-50%);
+  left: 0;
 }
 
 /* On the canvas */

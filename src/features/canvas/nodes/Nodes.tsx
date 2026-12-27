@@ -1,5 +1,11 @@
 import { Group, Play, Square, TriangleAlert } from 'lucide-react';
-import type { CSSProperties, DragEvent, ReactNode } from 'react';
+import {
+  type CSSProperties,
+  createContext,
+  type DragEvent,
+  type ReactNode,
+  useContext,
+} from 'react';
 import { cn } from '@/lib/utils';
 import { hueOf, type ItemKind, items } from '../../items';
 import './nodes.css';
@@ -8,22 +14,32 @@ export type NodeLook = 'normal' | 'hover' | 'selected' | 'drop' | 'over' | 'dimm
 type Look = { look?: NodeLook };
 export type Attached = { kind: ItemKind; label: string; id?: string };
 
+/** What is wrong with a node, for its badge. */
+export const NodeProblems = createContext<{
+  summary: string;
+  isError: boolean;
+  title: string;
+} | null>(null);
+
 function Frame({
   form,
   kind,
   look = 'normal',
   children,
 }: Look & { form: string; kind?: ItemKind; children: ReactNode }) {
+  const found = useContext(NodeProblems);
+  const badge =
+    found ?? (look === 'problem' ? { summary: '1 problem', isError: true, title: '' } : null);
   return (
     <div
       className={cn('al-node', `al-${form}`)}
-      data-look={look}
+      data-look={look === 'normal' && found?.isError ? 'problem' : look}
       style={kind && ({ '--hue': hueOf(kind) } as CSSProperties)}
     >
       {children}
-      {look === 'problem' && (
-        <span className="al-badge">
-          <TriangleAlert size={12} aria-hidden /> 1 problem
+      {badge && (
+        <span className="al-badge" data-error={badge.isError} title={badge.title}>
+          <TriangleAlert size={12} aria-hidden /> {badge.summary}
         </span>
       )}
     </div>

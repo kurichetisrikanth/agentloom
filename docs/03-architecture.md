@@ -24,13 +24,14 @@ src/
     model/              Zod schemas, types, migrations
     validate/           rules, each with an ID
     edit/               every change to a project, as pure functions
-    compile/            project -> workflow plan
+    compile/            project -> workflow plan, and links from lines to items
+    export/             setup scripts, differences between two texts
     targets/
       copilot-harness/  paths, frontmatter, run guide, parser
   state/                Zustand store, history, autosave
   storage/              Dexie, project file import and export
   features/
-    canvas/  dock/  library/  inspector/  editor/  files/  export/
+    canvas/  dock/  library/  inspector/  editor/  files/  export/  problems/
     import/  templates/  ai-edit/  walkthrough/  overview/  projects/
   components/ui/        shadcn components
 fixtures/<name>/        project.json + expected/ files
@@ -50,6 +51,7 @@ type Project = {
     handoff: 'manual' | 'tool';     // 'tool' = experimental buttons
     allowedModels: string[];        // typed in by the user
     includeMcpJson: boolean;        // default false
+    agentSizeLimit?: number;        // for the size warning, 10,000 when left out
   };
   agents: Agent[];
   instructions: Instruction[];
@@ -186,7 +188,11 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 
 ## Compiler
 
-`compile(project) -> { files: { path, content }[], problems }`. `files` is empty when a problem is an error.
+`compile(project) -> { files: { path, content }[], problems, preview, steps }`. `files` is empty when a problem is an error.
+
+- `preview` has the same files even when there are errors, so a draft can be read. Each part of a file names the item it came from. The Files view, the size per part and the placeholder list all use these links.
+- `steps` are the steps of the run guide as data, for the run panel.
+- A problem names the item it is about and the fixes that are safe for it. A fix is a normal edit, so it can be undone.
 
 1. Validate. Errors block export; warnings do not.
 2. Order steps from Start, each one before the steps it leads to. Loops are allowed only on `rejected` or `branch` edges with `maxAttempts`. Join sub-flows here, so later stages see one flow.
@@ -198,6 +204,13 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 A workflow is never exported without its gates or branches. Steps that are not connected block export.
 
 `src/core` imports its own files with the `.ts` ending, so Node can run it directly: `npm run compile -- <project.json> <empty folder>`.
+
+## Export
+
+- The files on screen, in the ZIP, in the folder and in the script are the same compiled files.
+- **Folder:** the app compares first and lists new, equal and different files. It replaces only the files the user ticks, and not one that changed after the comparison.
+- **Setup script:** it checks every path first. If one exists, it writes nothing. The downloaded PowerShell file starts with a byte order mark, because Windows PowerShell would otherwise read it in the system's old encoding.
+- **Merging instructions:** pasted text gets the marked block, or its old block is replaced. The rest is unchanged. The app never writes `copilot-instructions.md`.
 
 ## Round trip
 
