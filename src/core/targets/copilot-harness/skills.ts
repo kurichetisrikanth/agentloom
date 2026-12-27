@@ -2,7 +2,17 @@ import { blocks, bullets, clean, code, oneLine, quote, variables } from '../../c
 import type { Step, StepsPlan } from '../../compile/plan.ts';
 import type { Skill } from '../../model/project.ts';
 import { withFrontmatter } from './frontmatter.ts';
-import { askForVariables, choiceText, headingOf, inlineWork, isChoice, type Way } from './steps.ts';
+import {
+  askForVariables,
+  choiceText,
+  gateText,
+  headingOf,
+  inlineWork,
+  isChoice,
+  isInline,
+  NOWHERE,
+  type Way,
+} from './steps.ts';
 
 export function renderSkill(skill: Skill) {
   const manual = skill.kind === 'prompt';
@@ -21,7 +31,8 @@ const way: Way = ({ to }) => (to && to !== 'end' ? `go to step ${to.number}` : '
 
 function stepText(step: Step, first: boolean) {
   if (isChoice(step)) return choiceText(step, way);
-  const then = `Then ${way(step.exits[0] ?? { name: '', otherwise: false, to: 'end' })}.`;
+  if (step.type === 'gate') return gateText(step, way);
+  const then = `Then ${way(step.exits[0] ?? NOWHERE)}.`;
   if (step.type !== 'agent') {
     const work = inlineWork(step);
     // A single paragraph reads best with the ending on the same line.
@@ -42,10 +53,28 @@ function stepText(step: Step, first: boolean) {
 }
 
 const textOf = (step: Step) =>
-  step.type === 'agent' ? step.node.task : isChoice(step) ? '' : inlineWork(step);
+  step.type === 'agent' ? step.node.task : isInline(step) ? inlineWork(step) : '';
 
-export function renderWorkflowSkill({ flow, steps }: StepsPlan) {
+/** Every step as a numbered section, and what the user has to provide first. */
+export function workflowText({ steps }: StepsPlan) {
   const needed = variables(steps.map(textOf).join('\n'));
+  return blocks(
+    needed.length > 0 &&
+      blocks(
+        '## Information needed',
+        bullets(needed.map(code)),
+        "Take these from the user's message. Before step 1, ask for any that are missing.",
+      ),
+    '## Steps',
+    ...steps.flatMap((step, i) => [`### ${headingOf(step)}`, stepText(step, i === 0)]),
+  );
+}
+
+export const FOLLOW =
+  "Follow this workflow for the user's request. Start at step 1 and go only where a step sends you. Before each step, say its number and name.";
+
+export function renderWorkflowSkill(plan: StepsPlan) {
+  const { flow } = plan;
   return withFrontmatter(
     {
       name: flow.slug,
@@ -53,18 +82,6 @@ export function renderWorkflowSkill({ flow, steps }: StepsPlan) {
       'argument-hint': flow.argumentHint || undefined,
       'disable-model-invocation': true,
     },
-    blocks(
-      oneLine(
-        `Follow this workflow for the user's request. Start at step 1 and go only where a step sends you. Before each step, say its number and name. ${flow.intro ?? ''}`,
-      ),
-      needed.length > 0 &&
-        blocks(
-          '## Information needed',
-          bullets(needed.map(code)),
-          "Take these from the user's message. Before step 1, ask for any that are missing.",
-        ),
-      '## Steps',
-      ...steps.flatMap((step, i) => [`### ${headingOf(step)}`, stepText(step, i === 0)]),
-    ),
+    blocks(oneLine(`${FOLLOW} ${flow.intro ?? ''}`), workflowText(plan)),
   );
 }

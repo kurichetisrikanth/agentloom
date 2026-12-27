@@ -1,10 +1,12 @@
+import type { Plan } from '../compile/plan.ts';
 import type { Project } from '../model/project.ts';
 import type { Problem } from '../problems.ts';
+import { modeRules } from './modes.ts';
 import { containsSecret } from './secrets.ts';
 import { workflowRules } from './workflow.ts';
 
 /** Rules about the project itself, whichever tool the files are for. */
-export function projectRules(project: Project): Problem[] {
+export function projectRules(project: Project, plan: Plan): Problem[] {
   const problems: Problem[] = [];
   const error = (id: string, message: string, itemId: string) =>
     problems.push({ id, level: 'error', message, itemId });
@@ -63,27 +65,6 @@ export function projectRules(project: Project): Problem[] {
     });
   }
   if (flow) problems.push(...workflowRules(project, flow));
-  if (flow?.mode === 'guided') {
-    const [start] = flow.nodes.filter((node) => node.type === 'start');
-    const next = flow.edges.find((edge) => edge.from === start?.id)?.to;
-    const firstStep = flow.nodes.find((node) => node.id === next);
-    if (firstStep && firstStep.type !== 'agent' && firstStep.type !== 'end') {
-      error(
-        'V18',
-        'A Guided workflow must start with an agent, because you start it by selecting one.',
-        firstStep.id,
-      );
-    }
-    for (const agent of project.agents) {
-      const uses = flow.nodes.filter((node) => node.type === 'agent' && node.agentId === agent.id);
-      if (uses.length > 1) {
-        error(
-          'V19',
-          `Agent "${agent.name}" is used in ${uses.length} steps. In a Guided workflow each step needs its own agent, so duplicate it.`,
-          agent.id,
-        );
-      }
-    }
-  }
+  if (plan.type === 'steps') problems.push(...modeRules(plan));
   return problems;
 }

@@ -3,8 +3,10 @@ import type { Plan } from '../../compile/plan.ts';
 import type { Project } from '../../model/project.ts';
 import type { OutputFile, Problem } from '../../problems.ts';
 import { agentBody, guidedPlaces } from './agents.ts';
+import { coordinatorBody, coordinatorName } from './coordinator.ts';
 import { commandNameProblem } from './names.ts';
-import { inlineTool } from './steps.ts';
+import { inlineTool, isInline } from './steps.ts';
+import { HANDOFF_SETTING } from './tools.ts';
 
 const MAX_DESCRIPTION = 1024;
 const MAX_AGENT_TEXT = 30_000;
@@ -52,8 +54,24 @@ export function targetRules(project: Project, plan: Plan, files: OutputFile[]): 
     }
   }
 
-  for (const agent of project.agents) {
-    const body = agentBody(project, agent, plan);
+  const texts = project.agents.map((agent) => ({
+    id: agent.id,
+    name: agent.name,
+    body: agentBody(project, agent, plan),
+  }));
+  if (plan.type === 'steps' && plan.flow.mode === 'coordinated') {
+    const { flow: workflow } = plan;
+    texts.push({ id: workflow.id, name: coordinatorName(workflow), body: coordinatorBody(plan) });
+    if (!workflow.description.trim()) {
+      error(
+        'V01',
+        `Workflow "${workflow.name}" needs a description. Its coordinator agent uses it.`,
+        workflow.id,
+      );
+    }
+  }
+  for (const agent of texts) {
+    const { body } = agent;
     const size = body.length;
     if (size > MAX_AGENT_TEXT) {
       error(
@@ -78,14 +96,18 @@ export function targetRules(project: Project, plan: Plan, files: OutputFile[]): 
   if (plan.type === 'unsupported') {
     later(`The workflow was left out: ${plan.reason} cannot be exported yet.`, plan.flow.id);
   }
-  if (project.target.handoff === 'tool') {
-    later('Handoff buttons cannot be exported yet. Agents name the next agent in text instead.');
+  if (project.target.handoff === 'tool' && plan.type === 'steps' && plan.flow.mode === 'guided') {
+    problems.push({
+      id: 'V14',
+      level: 'warning',
+      message: `Handoff buttons are experimental and need the setting ${HANDOFF_SETTING}. Agents also name the next agent in text.`,
+    });
   }
   if (project.target.includeMcpJson) later('MCP server settings cannot be exported yet.');
 
   for (const { step, follow, after } of guidedPlaces(plan)) {
     for (const inline of [...follow, ...(Array.isArray(after) ? after : [])]) {
-      if (inline.type !== 'mcp') continue;
+      if (!isInline(inline) || inline.type !== 'mcp') continue;
       const { server, node } = inline;
       const enabled = step.agent.mcp.some(
         (entry) =>

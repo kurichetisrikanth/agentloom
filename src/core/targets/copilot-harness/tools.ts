@@ -30,3 +30,7 @@ export const builtInTools: Tool[] = [
   { name: 'web', about: 'Fetch web pages', detail: 'Reads pages from the internet.' },
   { name: 'todo', about: 'Keep a task list', detail: 'Tracks its own progress on longer work.' },
 ];
+
+/** Experimental: shows buttons for the next agent. See docs/04-copilot-target-spec.md. */
+export const HANDOFF_TOOL = 'request_agent_handoff';
+export const HANDOFF_SETTING = 'chat.agentHost.handoffs.enabled';

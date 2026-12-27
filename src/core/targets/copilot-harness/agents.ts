@@ -1,8 +1,10 @@
+import { protectedAgents } from '../../compile/gates.ts';
 import { blocks, bullets, code, numbered, oneLine, section } from '../../compile/markdown.ts';
 import {
   type AgentStep,
   byId,
   type Exit,
+  type GateStep,
   type InlineStep,
   nextOf,
   type Plan,
@@ -12,15 +14,20 @@ import {
 import type { Agent, Project } from '../../model/project.ts';
 import { withFrontmatter } from './frontmatter.ts';
 import {
+  afterRejections,
   askForVariables,
   choiceText,
+  exitOf,
+  gateText,
   headingOf,
   inlineTool,
   inlineWork,
   isChoice,
+  isInline,
+  NOWHERE,
   type Way,
 } from './steps.ts';
-import { builtInTools } from './tools.ts';
+import { builtInTools, HANDOFF_TOOL } from './tools.ts';
 
 function toolNames(project: Project, agent: Agent) {
   const builtIn = builtInTools
@@ -66,7 +73,7 @@ export function guidedPlaces(plan: Plan): Place[] {
     if (step.type !== 'agent') return [];
     const follow: InlineStep[] = [];
     let next = nextOf(step);
-    while (next && next !== 'end' && next.type !== 'agent' && !isChoice(next)) {
+    while (next && next !== 'end' && isInline(next)) {
       if (follow.includes(next)) break;
       follow.push(next);
       next = nextOf(next);
@@ -79,26 +86,67 @@ export function guidedPlaces(plan: Plan): Place[] {
 const HANDOVER = 'Give the result under the heading "Handover".';
 const completed = ({ node }: AgentStep) =>
   oneLine(`The workflow is complete. ${node.closing ?? ''}`);
-const nextAgent = (next: AgentStep) =>
-  `Next: select the **${next.agent.name}** agent and send: ${code(messageFor(next))}`;
+const select = (next: AgentStep) =>
+  `select the **${next.agent.name}** agent and send: ${code(messageFor(next))}`;
+const sayWhat = (next: AgentStep) =>
+  `select the **${next.agent.name}** agent and say what to change.`;
 
-function ending({ step, after }: Place) {
+/** One choice of the experimental handoff tool. */
+const button = (label: string, next: AgentStep) =>
+  `\`label\`: ${code(label)}, \`agent\`: ${code(next.agent.name)}, \`prompt\`: ${code(messageFor(next))}`;
+const offer = `Offer the next step with the \`${HANDOFF_TOOL}\` tool. Give it one entry in \`handoffs\``;
+const continueWith = (next: AgentStep) => `Continue with ${next.agent.name}`;
+
+const isGateOnly = (after: Place['after']): after is [GateStep] =>
+  Array.isArray(after) && after.length === 1 && after[0]?.type === 'gate';
+
+/** The most common approval: the user goes on to another agent, or back to one. */
+function approvalEnding(step: AgentStep, gate: GateStep, buttons: boolean) {
+  const { title, checklist } = gate.node;
+  const approved = exitOf(gate, 'approved')?.to;
+  const rejected = exitOf(gate, 'rejected');
+  const next = approved && approved !== 'end' && approved.type === 'agent' ? approved : null;
+  const back = rejected?.to;
+  const yes = next ? `To approve, ${select(next)}` : `To approve, say so. ${completed(step)}`;
+  const no =
+    back && back !== 'end' && back.type === 'agent'
+      ? back === step
+        ? `To reject, stay with **${step.agent.name}** and say what to change.`
+        : rejected?.limit
+          ? `To reject, ${sayWhat(back)}`
+          : `To reject, ${select(back)}`
+      : 'To reject, say so. The workflow then ends.';
+  return numbered([
+    HANDOVER,
+    `Stop. Do not start the next step yourself. The next step needs human approval: **${title}**.`,
+    ...(checklist.length > 0
+      ? [`Ask the user to check:\n${checklist.map((item) => `   - ${oneLine(item)}`).join('\n')}`]
+      : []),
+    ...(buttons && next ? [`${offer}: ${button(title, next)}.`] : []),
+    `Tell the user: "${yes} ${no}"`,
+    ...(rejected?.limit ? [afterRejections(rejected.limit, title)] : []),
+  ]);
+}
+
+function ending({ step, after }: Place, buttons: boolean) {
   if (after === 'end') return numbered([HANDOVER, `Tell the user: "${completed(step)}"`]);
+  if (isGateOnly(after)) return approvalEnding(step, after[0], buttons);
   if (!Array.isArray(after)) {
     return numbered([
       HANDOVER,
       'Stop. Do not start the next step yourself.',
-      `Tell the user: "${nextAgent(after)}"`,
+      ...(buttons ? [`${offer}: ${button(continueWith(after), after)}.`] : []),
+      `Tell the user: "Next: ${select(after)}"`,
     ]);
   }
   const numberOf = (target: Step) => after.indexOf(target) + 1;
   const way: Way = ({ to, limit }) => {
     if (!to || to === 'end') return `stop. Tell the user: "${completed(step)}"`;
-    if (to === step) return 'do your task again, using what you found';
+    if (to === step) return 'do your task again, using what you learned';
     if (to.type !== 'agent') return `go to step ${numberOf(to)}`;
-    return limit
-      ? `stop. Tell the user: "Next: select the **${to.agent.name}** agent and say what to change."`
-      : `stop. Tell the user: "${nextAgent(to)}"`;
+    if (limit) return `stop. Tell the user: "Next: ${sayWhat(to)}"`;
+    const show = buttons ? `${offer}: ${button(continueWith(to), to)}. ` : '';
+    return `stop. ${show}Tell the user: "Next: ${select(to)}"`;
   };
   return blocks(
     `${HANDOVER} Then start at step 1 below and go only where a step sends you. Never start the next agent yourself.`,
@@ -106,18 +154,30 @@ function ending({ step, after }: Place) {
       if (item.type === 'agent') return [];
       const heading = `## ${headingOf(item, String(numberOf(item)))}`;
       if (isChoice(item)) return [heading, choiceText(item, way)];
+      if (item.type === 'gate') return [heading, gateText(item, way)];
       const work = inlineWork(item);
-      const last = way(item.exits[0] ?? { name: '', otherwise: false, to: 'end' });
-      return [heading, askForVariables(work), work, `Then ${last}.`];
+      return [heading, askForVariables(work), work, `Then ${way(item.exits[0] ?? NOWHERE)}.`];
     }),
   );
 }
+
+/** Whether an agent hands over to another one, so handoff buttons are useful. */
+function handsOver({ after }: Place) {
+  if (after === 'end') return false;
+  if (!Array.isArray(after)) return true;
+  return after.some((step) =>
+    step.exits.some(({ to, limit }) => !limit && to && to !== 'end' && to.type === 'agent'),
+  );
+}
+
+const placeOf = (plan: Plan, agent: Agent) =>
+  guidedPlaces(plan).find(({ step }) => step.agent.id === agent.id);
 
 export function agentBody(project: Project, agent: Agent, plan: Plan) {
   const attached = agent.skillIds.map((id) => byId(project.skills, id));
   const prompts = attached.filter((skill) => skill.kind === 'prompt');
   const skills = attached.filter((skill) => skill.kind === 'skill');
-  const place = guidedPlaces(plan).find(({ step }) => step.agent.id === agent.id);
+  const place = placeOf(plan, agent);
   return blocks(
     section('# Role', agent.role),
     section('# Boundaries', agent.boundaries),
@@ -162,7 +222,7 @@ export function agentBody(project: Project, agent: Agent, plan: Plan) {
         ),
       ),
     section('# Output format', agent.outputFormat),
-    place && section('# When you finish', ending(place)),
+    place && section('# When you finish', ending(place, project.target.handoff === 'tool')),
   );
 }
 
@@ -171,13 +231,19 @@ export function renderAgent(project: Project, agent: Agent, plan: Plan) {
     .map((id) => byId(project.skills, id))
     .filter((skill) => skill.kind === 'skill')
     .map((skill) => skill.slug);
+  const place = placeOf(plan, agent);
+  const buttons = project.target.handoff === 'tool' && place && handsOver(place);
+  const isProtected =
+    plan.type === 'steps' && plan.flow.mode === 'guided' && protectedAgents(plan).has(agent.id);
   return withFrontmatter(
     {
       name: agent.name,
       description: agent.description.trim(),
-      tools: toolNames(project, agent),
+      tools: [...toolNames(project, agent), ...(buttons ? [HANDOFF_TOOL] : [])],
       model: agent.model || undefined,
       skills: skills.length > 0 ? skills : undefined,
+      // After a Strict gate only the user can start an agent.
+      'disable-model-invocation': isProtected || undefined,
     },
     agentBody(project, agent, plan),
   );

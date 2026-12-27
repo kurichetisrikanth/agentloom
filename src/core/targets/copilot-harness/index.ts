@@ -3,6 +3,7 @@ import type { Project } from '../../model/project.ts';
 import type { OutputFile } from '../../problems.ts';
 import type { Target } from '../target.ts';
 import { renderAgent } from './agents.ts';
+import { coordinatorSlug, renderCoordinator } from './coordinator.ts';
 import { renderInstructions } from './instructions.ts';
 import { paths } from './paths.ts';
 import { targetRules } from './rules.ts';
@@ -21,6 +22,12 @@ function render(project: Project, plan: Plan): OutputFile[] {
   ];
   if (plan.type === 'steps' && plan.flow.mode === 'command') {
     files.push({ path: paths.skill(plan.flow.slug), content: renderWorkflowSkill(plan) });
+  }
+  if (plan.type === 'steps' && plan.flow.mode === 'coordinated') {
+    files.push({
+      path: paths.agent(coordinatorSlug(plan.flow)),
+      content: renderCoordinator(plan),
+    });
   }
   files.push(...renderInstructions(project));
   if (files.length === 0) return [];

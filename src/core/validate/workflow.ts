@@ -49,7 +49,17 @@ export function workflowRules(project: Project, flow: Flow): Problem[] {
         node.id,
       );
     }
-    if (node.type === 'gate') continue;
+    if (node.type === 'gate') {
+      const kinds = exits.map((edge) => edge.kind).join();
+      if (kinds !== 'approved,rejected') {
+        error(
+          'V06',
+          `${name(node)} needs one way for approval and one for rejection. Delete it and add it again.`,
+          node.id,
+        );
+      }
+      continue;
+    }
     const [least, most] = branchLimits[node.type];
     const what = node.type === 'ask' ? 'choices' : 'branches';
     if (exits.length < least || exits.length > most) {
