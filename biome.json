@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["src/**", "e2e/**", "*.ts", "*.json", "!package-lock.json"]
+    "includes": ["src/**", "e2e/**", "scripts/**", "*.ts", "*.json", "!package-lock.json"]
   },
   "formatter": {
     "indentStyle": "space",
@@ -67,11 +67,11 @@
       }
     },
     {
-      "includes": ["src/features/design/design.css"],
+      "includes": ["**/*.test.ts"],
       "linter": {
         "rules": {
-          "style": {
-            "noDescendingSpecificity": "off"
+          "suspicious": {
+            "noTemplateCurlyInString": "off"
           }
         }
       }

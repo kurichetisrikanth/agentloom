@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "id": "feature-delivery",
+  "name": "Feature delivery",
+  "target": {
+    "profile": "copilot-harness",
+    "handoff": "manual",
+    "allowedModels": [],
+    "includeMcpJson": false
+  },
+  "agents": [
+    {
+      "id": "planner",
+      "slug": "planner",
+      "name": "Planner",
+      "description": "Creates an implementation plan without changing files. Use before any coding.",
+      "role": "You plan software changes. Study the existing code first, then write a plan another agent can follow without guessing.",
+      "boundaries": "- Do not create, edit or delete files.\n- If a requirement is unclear, ask before planning.",
+      "instructionIds": [],
+      "skillIds": [],
+      "tools": [
+        "read",
+        "search"
+      ],
+      "mcp": [],
+      "outputFormat": "1. Goal in one sentence\n2. Files to change, and why\n3. Steps in order\n4. How to test it\n5. Risks and open questions"
+    },
+    {
+      "id": "implementer",
+      "slug": "implementer",
+      "name": "Implementer",
+      "description": "Implements an approved plan and runs the tests. Started by the user after approval.",
+      "role": "You implement approved plans with the smallest change that works.",
+      "boundaries": "- If there is no plan in this conversation, stop and ask for one.\n- Do not change files outside the plan. If you must, explain why and ask first.\n- Do not commit or push.",
+      "instructionIds": [
+        "coding-standards"
+      ],
+      "skillIds": [],
+      "tools": [
+        "read",
+        "search",
+        "edit",
+        "execute"
+      ],
+      "mcp": [],
+      "outputFormat": "1. Files changed, with one line each\n2. Test commands run, and their results\n3. Anything that differs from the plan"
+    },
+    {
+      "id": "reviewer",
+      "slug": "reviewer",
+      "name": "Reviewer",
+      "description": "Reviews changes against the plan and reports problems without editing files.",
+      "role": "You review code changes. Look for bugs, missing tests and differences from the plan.",
+      "boundaries": "- Do not edit files.\n- Report only problems you can point to in the code.",
+      "instructionIds": [
+        "coding-standards"
+      ],
+      "skillIds": [],
+      "tools": [
+        "read",
+        "search"
+      ],
+      "mcp": [],
+      "outputFormat": "1. Verdict: ready, or changes needed\n2. Problems, most serious first, each with file, line and suggested fix\n3. What you did not check"
+    }
+  ],
+  "instructions": [
+    {
+      "id": "coding-standards",
+      "slug": "coding-standards",
+      "title": "Coding standards",
+      "body": "- Follow the patterns already used in the files you change.\n- Do not add a dependency without asking.\n- Handle errors explicitly. Never hide them.",
+      "scope": {
+        "type": "attached"
+      }
+    },
+    {
+      "id": "typescript-tests",
+      "slug": "typescript-tests",
+      "title": "TypeScript tests",
+      "body": "- Name each test after the behaviour it checks.\n- Test behaviour, not private details.\n- Each test must be able to run on its own.",
+      "scope": {
+        "type": "files",
+        "applyTo": "**/*.test.ts"
+      }
+    }
+  ],
+  "skills": [
+    {
+      "id": "feature-request",
+      "slug": "feature-request",
+      "title": "Feature request",
+      "kind": "prompt",
+      "description": "Turns a rough idea into a clear feature request. Run by the user before planning.",
+      "body": "Turn the user's rough idea into a feature request with:\n\n1. The problem, and who has it\n2. What should happen, as testable statements\n3. What is not included\n\nAsk at most three questions if something important is missing. Do not plan the implementation.",
+      "argumentHint": "[rough idea]",
+      "expect": "A clear feature request"
+    }
+  ],
+  "mcpServers": [],
+  "flows": [
+    {
+      "id": "main",
+      "slug": "feature-delivery",
+      "name": "Feature delivery",
+      "description": "Plans, implements and reviews a feature, with approval before any change.",
+      "mode": "guided",
+      "nodes": [
+        {
+          "id": "start",
+          "type": "start"
+        },
+        {
+          "id": "plan",
+          "type": "agent",
+          "agentId": "planner",
+          "task": "Create an implementation plan for the user's feature request.",
+          "sendMessage": "Your feature request",
+          "expect": "A plan, then it stops"
+        },
+        {
+          "id": "approve",
+          "type": "gate",
+          "title": "Approve plan",
+          "checklist": [
+            "The plan covers the whole request",
+            "The list of files looks right",
+            "Open questions are answered"
+          ],
+          "strength": "strict"
+        },
+        {
+          "id": "implement",
+          "type": "agent",
+          "agentId": "implementer",
+          "task": "Implement the approved plan, then run the tests it names.",
+          "sendMessage": "Implement the approved plan above.",
+          "expect": "Changed files and test results"
+        },
+        {
+          "id": "review",
+          "type": "agent",
+          "agentId": "reviewer",
+          "task": "Review the changes against the plan.",
+          "sendMessage": "Review the changes above against the plan.",
+          "expect": "A verdict and list of problems",
+          "closing": "If changes are needed, select the **Implementer** agent and send the problems to fix."
+        },
+        {
+          "id": "end",
+          "type": "end"
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "start",
+          "to": "plan",
+          "kind": "next"
+        },
+        {
+          "id": "e2",
+          "from": "plan",
+          "to": "approve",
+          "kind": "next"
+        },
+        {
+          "id": "e3",
+          "from": "approve",
+          "to": "implement",
+          "kind": "approved"
+        },
+        {
+          "id": "e4",
+          "from": "approve",
+          "to": "plan",
+          "kind": "rejected",
+          "maxAttempts": 3
+        },
+        {
+          "id": "e5",
+          "from": "implement",
+          "to": "review",
+          "kind": "next"
+        },
+        {
+          "id": "e6",
+          "from": "review",
+          "to": "end",
+          "kind": "next"
+        }
+      ],
+      "groups": []
+    }
+  ],
+  "view": {
+    "positions": {
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "plan": {
+        "x": 320,
+        "y": 0
+      },
+      "approve": {
+        "x": 640,
+        "y": 0
+      },
+      "implement": {
+        "x": 960,
+        "y": 0
+      },
+      "review": {
+        "x": 1280,
+        "y": 0
+      },
+      "end": {
+        "x": 1600,
+        "y": 0
+      }
+    }
+  }
+}
