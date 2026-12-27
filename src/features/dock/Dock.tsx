@@ -4,6 +4,7 @@ import { mainFlow } from '@/core/edit/flow';
 import { groupable } from '@/core/edit/groups';
 import { useCanvas } from '@/state/canvas';
 import { useOpenFlow, useShown } from '@/state/project';
+import { useUi } from '@/state/ui';
 import { startDrag } from '../canvas/CanvasNode';
 import { addItem, groupSelection } from '../canvas/commands';
 import { placeProblem } from '../canvas/drop';
@@ -59,6 +60,10 @@ export function Dock() {
             side="top"
             sideOffset={14}
             aria-label="Built-in tools"
+            onCloseAutoFocus={(event) => {
+              // A dialog that opened in the meantime keeps the focus.
+              if (useUi.getState().dialog) event.preventDefault();
+            }}
             // Out of the way while a tool is dragged. Removing it would end the drag.
             data-dragging={dragging}
             className="floating panel-in z-20 max-h-[70vh] w-88 origin-bottom overflow-y-auto p-4 data-[dragging=true]:pointer-events-none data-[dragging=true]:opacity-0"
