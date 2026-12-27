@@ -49,6 +49,15 @@
 - **Export dialog:** what to fix, placeholders, files with a copy button each, options, then ZIP, folder or script. **How to run it** lists each step with the message to copy.
 - Writing into a folder needs Chrome or Edge. Elsewhere the dialog offers the other ways.
 
+## Walkthrough and overview
+
+- **Walkthrough:** opens with `W`, from the top bar or the command menu. The canvas stays, without editing. The current step has a ring, visited steps are normal, the rest is dimmed, and the last line moves.
+- The panel on the right always says "Preview. No agent runs". It shows who works, the tools, what you do or send, what to check, and the ways on.
+- Only the user chooses at a gate, question or decision. The arrow key never does.
+- Branches that were not tried are listed. Pressing one goes there by the shortest way.
+- **Overview:** summary, diagram, steps, approval points, permissions, agents and shared texts. A switch leaves out all long texts. It can be saved as a web page or an image, or printed.
+- On a narrow screen the permissions table becomes one block per agent, and the diagram scrolls sideways.
+
 ## Import
 
 - Three ways in: a folder, a ZIP or single files, and pasted text.
@@ -143,6 +152,8 @@ Outlines that identify each compact node without colour: Instruction has a folde
 | Copy, cut, paste | `Ctrl/Cmd+C`, `X`, `V` |
 | Duplicate, delete | `Ctrl/Cmd+D`, `Delete` |
 | Select everything, or an area | `Ctrl/Cmd+A`, `Shift` + drag |
+| Walk through the workflow | `W` |
+| In a walkthrough: go on, go back, choose, leave | `→`, `←`, `1` to `9`, `Escape` |
 | All shortcuts | `?` |
 
 Deleting an agent never deletes shared instructions or skills.

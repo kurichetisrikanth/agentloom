@@ -15,7 +15,7 @@ Statuses: Draft, Approved, In progress, In review, Done
 | 6 | [Check, preview and export](phase-6-check-export.md) | 5 | Done |
 | 7 | [Import, templates and library](phase-7-import-library.md) | 6 | Done |
 | 8 | [Edit with AI](phase-8-edit-with-ai.md) | 6 | Draft |
-| 9 | [Walkthrough and overview](phase-9-walkthrough-overview.md) | 6 | Approved |
+| 9 | [Walkthrough and overview](phase-9-walkthrough-overview.md) | 6 | In review |
 | 10 | [Polish and release](phase-10-release.md) | 0, 7, 8, 9 | Draft |
 | 11 | [Extensions](phase-11-extensions.md) (optional) | 10 | Draft |
 
