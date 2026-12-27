@@ -1,57 +1,111 @@
-import { X } from 'lucide-react';
-import { type KeyboardEvent, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { type At, find } from '@/core/edit/fields';
+import { instructionIdOf, mainFlow } from '@/core/edit/flow';
+import type { Project } from '@/core/model/project';
 import { useCanvas } from '@/state/canvas';
-import { detach, endTyping, rename, useProject } from '@/state/project';
-import { type Described, describeItem, labelOf } from '../canvas/describe';
-import { hueOf, items } from '../items';
-import { IconButton } from '../shell/IconButton';
+import { useProject } from '@/state/project';
+import { describeItem, labelOf } from '../canvas/describe';
+import { items } from '../items';
 import { Panel } from '../shell/Panel';
+import {
+  AgentForm,
+  InstructionForm,
+  McpStepForm,
+  PromptStepForm,
+  ServerForm,
+  SkillForm,
+  WorkflowForm,
+} from './forms';
+import { UsedBy } from './UsedBy';
 
-const canRename = (kind: Described['kind']) =>
-  ['agent', 'instruction', 'prompt', 'skill'].includes(kind);
+type Shown = { title: string; about?: string; form?: ReactNode; at?: At };
 
-function NameField({ id, name }: { id: string; name: string }) {
-  // Holds the text while it is empty, because a name in the project never is.
-  const [empty, setEmpty] = useState(false);
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter' || event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      event.currentTarget.blur();
-      const selected = document.querySelector<HTMLElement>('.react-flow__node.selected');
-      selected?.focus({ preventScroll: true });
+/** A library item on its own, without a step. */
+function showItem(project: Project, at: At): Shown | null {
+  const { id } = at;
+  switch (at.list) {
+    case 'agents': {
+      const agent = find(project, { list: 'agents', id });
+      return agent ? { title: 'Agent', form: <AgentForm key={id} agent={agent} />, at } : null;
     }
-  };
-  return (
-    <label className="mt-3 block">
-      <span className="text-[13px] text-muted">Name</span>
-      <input
-        id="item-name"
-        value={empty ? '' : name}
-        placeholder={name}
-        maxLength={80}
-        className="mt-1 h-9 w-full rounded-xl bg-raised px-3 outline-none focus:outline-2 focus:outline-accent"
-        onFocus={(event) => event.currentTarget.select()}
-        onChange={({ target }) => {
-          setEmpty(!target.value.trim());
-          rename(id, target.value);
-        }}
-        onBlur={() => {
-          setEmpty(false);
-          endTyping();
-        }}
-        onKeyDown={onKeyDown}
-      />
-    </label>
-  );
+    case 'instructions': {
+      const item = find(project, { list: 'instructions', id });
+      return item
+        ? { title: 'Instruction', form: <InstructionForm key={id} instruction={item} />, at }
+        : null;
+    }
+    case 'skills': {
+      const skill = find(project, { list: 'skills', id });
+      return skill
+        ? { title: items[skill.kind].label, form: <SkillForm key={id} skill={skill} />, at }
+        : null;
+    }
+    case 'mcpServers': {
+      const server = find(project, { list: 'mcpServers', id });
+      return server
+        ? { title: 'MCP server', form: <ServerForm key={id} server={server} />, at }
+        : null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** A step or card on the canvas. */
+function showSelected(project: Project, canvasId: string): Shown | null {
+  const instructionId = instructionIdOf(canvasId);
+  if (instructionId) return showItem(project, { list: 'instructions', id: instructionId });
+  const node = mainFlow(project).nodes.find((item) => item.id === canvasId);
+  if (!node) return null;
+  switch (node.type) {
+    case 'start':
+      return { title: 'Workflow', form: <WorkflowForm key={canvasId} /> };
+    case 'end':
+      return { title: 'End', about: 'The workflow ends here.' };
+    case 'agent': {
+      const agent = find(project, { list: 'agents', id: node.agentId });
+      return agent
+        ? {
+            title: 'Agent',
+            form: <AgentForm key={node.id} agent={agent} step={node} />,
+            at: { list: 'agents', id: agent.id },
+          }
+        : null;
+    }
+    case 'skill': {
+      const skill = find(project, { list: 'skills', id: node.skillId });
+      return skill
+        ? {
+            title: items[skill.kind].label,
+            form: <SkillForm key={node.id} skill={skill} stepId={node.id} />,
+            at: { list: 'skills', id: skill.id },
+          }
+        : null;
+    }
+    case 'prompt':
+      return { title: 'Prompt', form: <PromptStepForm key={node.id} step={node} /> };
+    case 'mcp':
+      return { title: 'MCP tool', form: <McpStepForm key={node.id} step={node} /> };
+    default:
+      return {
+        title: labelOf(node.type),
+        about: `${describeItem(project, canvasId)?.title} cannot be edited yet.`,
+      };
+  }
 }
 
 export function Inspector() {
   const project = useProject((s) => s.project);
   const nodes = useCanvas((s) => s.nodes);
-  const id = nodes.length === 1 ? nodes[0] : undefined;
-  const item = id ? describeItem(project, id) : null;
-  if (!id || !item) {
+  const item = useCanvas((s) => s.item);
+  const [only] = nodes;
+  const shown = item
+    ? showItem(project, item)
+    : nodes.length === 1 && only
+      ? showSelected(project, only)
+      : null;
+  if (!shown) {
     return (
       <Panel name="inspector" title="Inspector">
         <p className="text-muted">
@@ -62,49 +116,23 @@ export function Inspector() {
       </Panel>
     );
   }
-  const { kind, title, itemId, attached } = item;
-  const info = kind === 'start' || kind === 'end' ? null : items[kind];
-  const users = project.agents.filter(
-    (agent) => itemId && [...agent.instructionIds, ...agent.skillIds].includes(itemId),
-  );
   return (
-    <Panel name="inspector" title={labelOf(kind)}>
-      <p className="text-muted">
-        {info?.about ??
-          (kind === 'start' ? 'The workflow begins here.' : 'The workflow ends here.')}
-      </p>
-      {canRename(kind) && <NameField key={itemId ?? id} id={itemId ?? id} name={title} />}
-      {kind === 'agent' && (
-        <section className="mt-4">
-          <h3 className="text-[13px] text-muted">Attached</h3>
-          {attached.length === 0 && <p className="mt-1">Nothing yet. Press A to attach an item.</p>}
-          <ul className="mt-1 grid gap-1">
-            {attached.map((entry) => {
-              const Icon = items[entry.kind].icon;
-              return (
-                <li
-                  key={entry.id}
-                  className="flex h-9 items-center gap-2 rounded-xl bg-raised pr-0.5 pl-3"
-                >
-                  <Icon size={15} aria-hidden style={{ color: hueOf(entry.kind) }} />
-                  <span className="mr-auto truncate">{entry.label}</span>
-                  {entry.kind !== 'mcp' && (
-                    <IconButton
-                      label={`Detach ${entry.label}`}
-                      icon={X}
-                      onClick={() => detach(itemId ?? '', entry.id)}
-                    />
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+    <Panel name="inspector" title={shown.title}>
+      {item && only && (
+        <button
+          type="button"
+          className="flex items-center gap-1.5 text-muted hover:text-text"
+          onClick={() => useCanvas.setState({ item: null })}
+        >
+          <ArrowLeft size={15} aria-hidden /> Back to {describeItem(project, only)?.title}
+        </button>
       )}
-      {users.length > 0 && (
-        <p className="mt-4 text-muted">
-          Attached to {users.map((agent) => agent.name).join(', ')}.
-        </p>
+      {shown.about && <p className="text-muted">{shown.about}</p>}
+      {shown.form}
+      {shown.at && (
+        <div className="mt-4">
+          <UsedBy at={shown.at} />
+        </div>
       )}
     </Panel>
   );

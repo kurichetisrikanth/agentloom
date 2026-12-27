@@ -1,12 +1,13 @@
-import { Search, Trash2 } from 'lucide-react';
+import { Pencil, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { mainFlow } from '@/core/edit/flow';
 import type { LibraryKind } from '@/core/edit/items';
 import type { Project } from '@/core/model/project';
 import { deleteItem, useProject } from '@/state/project';
 import { startDrag } from '../canvas/CanvasNode';
-import { addItem, undoable } from '../canvas/commands';
-import { hueOf, items } from '../items';
+import { addItem, openItem, undoable } from '../canvas/commands';
+import { focusInspector } from '../inspector/focus';
+import { hueOf, items, listFor } from '../items';
 import { IconButton } from '../shell/IconButton';
 import { Panel } from '../shell/Panel';
 
@@ -17,10 +18,18 @@ const agents = (n: number) => `${n} agent${n === 1 ? '' : 's'}`;
 function entriesOf(project: Project): Entry[] {
   const steps = mainFlow(project).nodes;
   const users = (id: string) =>
-    project.agents.filter((a) => a.instructionIds.includes(id) || a.skillIds.includes(id)).length;
+    project.agents.filter(
+      (a) =>
+        a.instructionIds.includes(id) ||
+        a.skillIds.includes(id) ||
+        a.mcp.some((entry) => entry.serverId === id),
+    ).length;
   const inSteps = (id: string) =>
     steps.filter(
-      (n) => (n.type === 'agent' && n.agentId === id) || (n.type === 'skill' && n.skillId === id),
+      (n) =>
+        (n.type === 'agent' && n.agentId === id) ||
+        (n.type === 'skill' && n.skillId === id) ||
+        (n.type === 'mcp' && n.serverId === id),
     ).length;
   const use = (id: string, extra?: string) => {
     const uses = [
@@ -44,7 +53,18 @@ function entriesOf(project: Project): Entry[] {
       title,
       use: use(id, scopes[scope.type]),
     })),
-    ...project.skills.map(({ id, title, kind }) => ({ kind, id, title, use: use(id) })),
+    ...project.skills.map(({ id, title, kind, existing }) => ({
+      kind,
+      id,
+      title,
+      use: use(id, existing ? 'At work' : undefined),
+    })),
+    ...project.mcpServers.map(({ id, name }) => ({
+      kind: 'mcp' as const,
+      id,
+      title: name,
+      use: use(id),
+    })),
   ];
 }
 
@@ -53,6 +73,7 @@ const headings: [LibraryKind, string][] = [
   ['instruction', 'Instructions'],
   ['prompt', 'Prompts'],
   ['skill', 'Skills'],
+  ['mcp', 'MCP servers'],
 ];
 
 function Row({ kind, id, title, use }: Entry) {
@@ -63,7 +84,7 @@ function Row({ kind, id, title, use }: Entry) {
         type="button"
         draggable
         title="Drag it to the canvas, or press to add it"
-        className="flex w-full cursor-grab items-center gap-2.5 rounded-xl py-1.5 pr-10 pl-2 text-left hover:bg-raised"
+        className="flex w-full cursor-grab items-center gap-2.5 rounded-xl py-1.5 pr-18 pl-2 text-left hover:bg-raised"
         onDragStart={(event) => startDrag(event, { kind, id }, title)}
         onClick={() => addItem({ kind, id })}
       >
@@ -73,6 +94,15 @@ function Row({ kind, id, title, use }: Entry) {
           <span className="block truncate text-[12.5px] text-muted">{use}</span>
         </span>
       </button>
+      <IconButton
+        label={`Edit ${title}`}
+        icon={Pencil}
+        className="absolute top-1.5 right-9 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+        onClick={() => {
+          openItem({ list: listFor[kind], id });
+          focusInspector();
+        }}
+      />
       <IconButton
         label={`Delete ${title}`}
         icon={Trash2}

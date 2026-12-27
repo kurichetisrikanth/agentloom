@@ -1,11 +1,12 @@
 import { mainFlow } from '@/core/edit/flow';
 import {
   attachProblem,
+  nounOf,
   placeInstructionProblem,
   type Source,
   type StepKind,
 } from '@/core/edit/items';
-import type { Project } from '@/core/model/project';
+import type { BuiltInTool, Project } from '@/core/model/project';
 import type { Dragged, Over } from '@/state/canvas';
 import { items } from '../items';
 
@@ -14,20 +15,31 @@ export type Drop =
   | { ok: true; text: string; action: 'step'; source: Source & { kind: StepKind }; edgeId?: string }
   | { ok: true; text: string; action: 'place'; id?: string }
   | { ok: true; text: string; action: 'attach'; agentId: string; source: Source }
+  | { ok: true; text: string; action: 'tool'; agentId: string; tool: BuiltInTool }
   | { ok: false; text: string };
 
 const no = (text: string): Drop => ({ ok: false, text });
 
 export function isSource(dragged: Dragged): dragged is Source {
-  return ['agent', 'instruction', 'prompt', 'skill'].includes(dragged.kind);
+  return ['agent', 'instruction', 'prompt', 'skill', 'mcp'].includes(dragged.kind);
+}
+
+function checkTool(project: Project, tool: BuiltInTool, over: Exclude<Over, null>): Drop {
+  const node =
+    over.type === 'node' ? mainFlow(project).nodes.find((item) => item.id === over.id) : undefined;
+  const agent = node?.type === 'agent' && project.agents.find((item) => item.id === node.agentId);
+  if (!agent) return no('Drop a tool on an agent.');
+  if (agent.tools.includes(tool)) return no(`${agent.name} already has ${tool}.`);
+  const text = `Let ${agent.name} use ${tool}`;
+  return { ok: true, text, action: 'tool', agentId: agent.id, tool };
 }
 
 export function checkDrop(project: Project, dragged: Dragged, over: Exclude<Over, null>): Drop {
-  const label = items[dragged.kind].label;
-  if (!isSource(dragged)) return no(`${label} cannot be added yet.`);
+  if (dragged.kind === 'tool') return checkTool(project, dragged.id, over);
+  if (!isSource(dragged)) return no(`${items[dragged.kind].label} cannot be added yet.`);
   const { kind, id } = dragged;
   const source = { kind, ...(id && { id }) };
-  const name = label.toLowerCase();
+  const name = nounOf(kind);
 
   if (over.type === 'node') {
     const node = mainFlow(project).nodes.find((item) => item.id === over.id);
@@ -63,7 +75,7 @@ export function checkDrop(project: Project, dragged: Dragged, over: Exclude<Over
   if (over.type === 'edge') {
     return {
       ok: true,
-      text: `Insert the ${name} here`,
+      text: `Insert the ${kind === 'mcp' ? 'MCP tool' : name} here`,
       action: 'step',
       source: step,
       edgeId: over.id,

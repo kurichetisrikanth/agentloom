@@ -21,15 +21,26 @@ export const currentProject = () => useProject.getState().project;
 const history = () => useProject.temporal.getState();
 
 let typingIn: string | null = null;
+let typingAs: string | null = null;
 
 /** One call is one undo step, except that typing in one field counts as a single step. */
-function commit(project: Project, field: string | null = null) {
+function commit(project: Project, field: string | null = typingAs) {
   if (project === currentProject()) return;
   const sameField = field !== null && field === typingIn;
   if (sameField) history().pause();
   useProject.setState({ project });
   if (sameField) history().resume();
   typingIn = field;
+}
+
+/** Counts the changes made by `action` as typing in one field. */
+export function typing(field: string, action: () => void) {
+  typingAs = field;
+  try {
+    action();
+  } finally {
+    typingAs = null;
+  }
 }
 
 /** Call when a field loses focus, so typing in it again is a new undo step. */

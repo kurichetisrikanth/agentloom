@@ -32,7 +32,8 @@ function useLook(id: string, selected: boolean): NodeLook {
   const from = useConnection((connection) => connection.fromNode?.id ?? null);
   const drag = useCanvas(({ dragged, over }): NodeLook | null => {
     // Agents and later items attach to nothing, so there is nothing to light up.
-    if (!dragged || !isSource(dragged) || dragged.kind === 'agent') return null;
+    if (!dragged || dragged.kind === 'agent') return null;
+    if (dragged.kind !== 'tool' && !isSource(dragged)) return null;
     if (dragged.id && id === cardId(dragged.id)) return null;
     if (!checkDrop(currentProject(), dragged, { type: 'node', id }).ok) return 'dimmed';
     return over?.type === 'node' && over.id === id ? 'over' : 'drop';

@@ -28,10 +28,11 @@ import {
   mainFlow,
   positionsOf,
 } from '@/core/edit/flow';
+import type { LibraryKind } from '@/core/edit/items';
 import type { Project } from '@/core/model/project';
 import { canvasIds, type Over, openPicker, select, setOver, useCanvas } from '@/state/canvas';
 import * as store from '@/state/project';
-import { hueOf } from '../items';
+import { hueOf, listFor } from '../items';
 import { IconButton } from '../shell/IconButton';
 import { CanvasEdge, type LineData } from './CanvasEdge';
 import { CanvasNode } from './CanvasNode';
@@ -44,6 +45,7 @@ import {
   fit,
   fitOptions,
   notify,
+  openItem,
   reveal,
   setView,
   zoomBy,
@@ -291,7 +293,7 @@ export function Canvas() {
             if (change.selected) next.add(change.id);
             else next.delete(change.id);
           }
-          useCanvas.setState({ nodes: [...next] });
+          useCanvas.setState({ nodes: [...next], item: null });
         }}
         onEdgesChange={(changes) => {
           const next = new Set(useCanvas.getState().edges);
@@ -303,6 +305,12 @@ export function Canvas() {
           useCanvas.setState({ edges: [...next] });
         }}
         onPaneClick={() => select([])}
+        onNodeClick={(event) => {
+          // A click on an attached item opens that item. The inspector lists them for the keyboard.
+          const chip = (event.target as Element).closest<HTMLElement>('[data-item]');
+          const { item = '', kind } = chip?.dataset ?? {};
+          if (kind) openItem({ list: listFor[kind as LibraryKind], id: item });
+        }}
         isValidConnection={({ source, target }) =>
           !connectProblem(store.currentProject(), source, target)
         }

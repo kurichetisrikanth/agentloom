@@ -17,6 +17,7 @@ import {
   step,
   tidyLayout,
 } from '../canvas/commands';
+import { focusInspector } from '../inspector/focus';
 import { itemKinds } from '../items';
 
 export const mod = /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘' : 'Ctrl';
@@ -24,7 +25,7 @@ export const mod = /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘' : 'Ctrl';
 const closest = (target: EventTarget | null, selector: string) =>
   target instanceof Element ? target.closest(selector) : null;
 const isTyping = (target: EventTarget | null) =>
-  !!closest(target, 'input, textarea, [contenteditable="true"]');
+  !!closest(target, 'input, textarea, select, [contenteditable="true"]');
 /** Menus and dialogs handle their own keys. */
 const isElsewhere = (target: EventTarget | null) =>
   !!closest(target, '[role="dialog"], [role="menu"]');
@@ -35,14 +36,6 @@ const arrows: Record<string, [Direction, number, number]> = {
   ArrowUp: ['up', 0, -1],
   ArrowDown: ['down', 0, 1],
 };
-
-/** Moves to the name in the inspector, opening the inspector if needed. */
-export function editSelected() {
-  const [id] = useCanvas.getState().nodes;
-  if (!id) return;
-  useUi.getState().setPanel('inspector', { open: true });
-  requestAnimationFrame(() => document.getElementById('item-name')?.focus());
-}
 
 function withModifier(event: KeyboardEvent): (() => void) | undefined {
   const key = event.key.toLowerCase();
@@ -94,7 +87,7 @@ function onKey(event: KeyboardEvent) {
   run(mainKey ? withModifier(event) : plain(event));
 }
 
-/** Enter selects a focused step first. On a step that is already selected, it edits the name. */
+/** Enter selects a focused step first. On a step that is already selected, it goes to the inspector. */
 function onEnter(event: KeyboardEvent) {
   if (event.key !== 'Enter' || event.metaKey || event.ctrlKey || useUi.getState().dialog) return;
   const line = closest(event.target, '.react-flow__edge')?.getAttribute('data-id');
@@ -109,7 +102,7 @@ function onEnter(event: KeyboardEvent) {
   if (nodes.length !== 1 || !(onNode || focused === document.body)) return;
   event.preventDefault();
   event.stopPropagation();
-  editSelected();
+  focusInspector();
 }
 
 const isCanvasTarget = (event: ClipboardEvent) =>
@@ -152,7 +145,7 @@ export const shortcuts = [
   ['Add an item from the dock', '1 to 9'],
   ['Move between steps', 'Arrow keys'],
   ['Move the selection', 'Shift + arrows'],
-  ['Rename the selected item', 'Enter'],
+  ['Edit the selected item', 'Enter'],
   ['Attach to the selected agent', 'A'],
   ['Connect to another step', 'C'],
   ['Undo', `${mod} Z`],

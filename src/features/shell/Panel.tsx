@@ -24,16 +24,21 @@ export function Panel({
   };
   return (
     <aside
+      id={name}
       aria-label={title}
       data-docked={docked}
       className={cn(
-        'panel-in z-10 flex w-72 flex-col bg-surface',
+        'panel-in z-10 flex flex-col bg-surface',
+        left ? 'w-72' : 'w-80',
         left ? 'origin-top-left' : 'origin-top-right',
         docked
           ? cn('h-full shrink-0 border-line', left ? 'border-r' : 'border-l')
           : cn(
-              'floating absolute top-[72px] max-h-[calc(100%-180px)]',
-              left ? 'left-4' : 'right-4',
+              'floating absolute top-[72px]',
+              // The inspector ends above the map, which moves up when the window is narrow.
+              left
+                ? 'left-4 max-h-[calc(100%-180px)]'
+                : 'right-4 max-h-[calc(100%-332px)] @min-[1260px]:max-h-[calc(100%-248px)]',
             ),
       )}
     >

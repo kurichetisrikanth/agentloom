@@ -10,6 +10,8 @@ import {
   Terminal,
   Workflow,
 } from 'lucide-react';
+import type { At } from '@/core/edit/fields';
+import type { LibraryKind } from '@/core/edit/items';
 
 export const itemKinds = [
   'agent',
@@ -86,6 +88,15 @@ export const items: Record<ItemKind, ItemInfo> = {
 
 /** Item types that can be placed or attached so far. */
 export const canAdd = (kind: ItemKind) =>
-  ['agent', 'instruction', 'prompt', 'skill'].includes(kind);
+  ['agent', 'instruction', 'prompt', 'skill', 'mcp'].includes(kind);
+
+/** The list of the project that holds items of a type. */
+export const listFor: Record<LibraryKind, At['list']> = {
+  agent: 'agents',
+  instruction: 'instructions',
+  prompt: 'skills',
+  skill: 'skills',
+  mcp: 'mcpServers',
+};
 
 export const hueOf = (kind: ItemKind) => (kind === 'gate' ? 'var(--gate-ink)' : `var(--${kind})`);
