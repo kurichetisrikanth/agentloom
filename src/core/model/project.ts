@@ -141,7 +141,8 @@ export const flowNodeSchema = z.discriminatedUnion('type', [
 export const flowEdgeSchema = z.strictObject({
   id,
   from: id,
-  to: id,
+  /** Left out while a branch does not lead anywhere yet. That blocks export. */
+  to: id.optional(),
   kind: z.enum(['next', 'approved', 'rejected', 'branch']),
   label: line.optional(),
   /** Plain language, on decision branches. */
@@ -245,7 +246,7 @@ export const projectSchema = projectShape.superRefine((project, ctx) => {
     });
     flow.edges.forEach((edge, e) => {
       need(nodes, edge.from, ['flows', f, 'edges', e, 'from'], 'step');
-      need(nodes, edge.to, ['flows', f, 'edges', e, 'to'], 'step');
+      if (edge.to !== undefined) need(nodes, edge.to, ['flows', f, 'edges', e, 'to'], 'step');
     });
   });
 });

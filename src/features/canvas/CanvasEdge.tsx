@@ -11,14 +11,19 @@ export type LineData = {
   from: ItemKind | 'neutral';
   to: ItemKind | 'neutral';
   retry: boolean;
+  /** Starts in the lower half of its step, so a line that leads back goes below. */
+  below: boolean;
   text?: string;
   /** "Planner to Reviewer" */
   between: string;
 };
 
-/** Goes over the steps in between, so a line that leads back is never hidden behind them. */
-function pathBack({ sourceX: x1, sourceY: y1, targetX: x2, targetY: y2 }: EdgeProps) {
-  const top = Math.min(y1, y2) - 170;
+/** Goes around the steps in between, so a line that leads back is never hidden behind them. */
+function pathBack(
+  { sourceX: x1, sourceY: y1, targetX: x2, targetY: y2 }: EdgeProps,
+  below: boolean,
+) {
+  const top = below ? Math.max(y1, y2) + 170 : Math.min(y1, y2) - 170;
   const r = 60;
   const path = [
     `M${x1} ${y1}`,
@@ -31,7 +36,10 @@ function pathBack({ sourceX: x1, sourceY: y1, targetX: x2, targetY: y2 }: EdgePr
 
 export const CanvasEdge = memo(function CanvasEdge(p: EdgeProps<Edge<LineData>>) {
   const over = useCanvas((s) => s.over?.type === 'edge' && s.over.id === p.id);
-  const [path, x, y] = p.targetX < p.sourceX ? pathBack(p) : getBezierPath(p);
+  const [path, x, y] =
+    p.targetX < p.sourceX
+      ? pathBack(p, p.data?.below || p.sourceY > p.targetY + 60)
+      : getBezierPath(p);
   if (!p.data) return null;
   const { from, to, retry, text, between } = p.data;
   const active = over || !!p.selected;
@@ -60,25 +68,23 @@ export const CanvasEdge = memo(function CanvasEdge(p: EdgeProps<Edge<LineData>>)
           style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px)` }}
         >
           {text && <span className="al-line-text">{text}</span>}
-          {!retry && (
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-label={`Add a step between ${between}`}
-              onClick={(event) =>
-                openPicker({
-                  type: 'step',
-                  edgeId: p.id,
-                  at: { x: event.clientX - 20, y: event.clientY + 16 },
-                })
-              }
-            >
-              <Plus size={14} aria-hidden />
-            </button>
-          )}
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={`Add a step between ${between}`}
+            onClick={(event) =>
+              openPicker({
+                type: 'step',
+                edgeId: p.id,
+                at: { x: event.clientX - 20, y: event.clientY + 16 },
+              })
+            }
+          >
+            <Plus size={14} aria-hidden />
+          </button>
         </div>
       </EdgeLabelRenderer>
-      {p.selected && <LineBar id={p.id} x={x} y={y} canInsert={!retry} />}
+      {p.selected && <LineBar id={p.id} x={x} y={y} />}
     </>
   );
 });

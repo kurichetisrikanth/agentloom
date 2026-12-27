@@ -11,6 +11,7 @@ import {
   type XY,
 } from '@/core/edit/flow';
 import { attachProblem, canRemove, placeInstructionProblem, type Source } from '@/core/edit/items';
+import { DEFAULT_ATTEMPTS } from '@/core/model/graph';
 import {
   canvasIds,
   type Dragged,
@@ -21,9 +22,9 @@ import {
 } from '@/state/canvas';
 import * as store from '@/state/project';
 import { useUi } from '@/state/ui';
-import { items } from '../items';
+import { canAdd, isStepKind, items } from '../items';
 import { describeItem } from './describe';
-import { checkDrop, isSource } from './drop';
+import { checkDrop } from './drop';
 import { tidy } from './layout';
 
 let view: ReactFlowInstance | null = null;
@@ -116,16 +117,17 @@ export function attachWithNotice(agentId: string, source: Source) {
 /** Adds an item from the dock, library or command menu, at the place that fits the selection. */
 export function addItem(dragged: Dragged) {
   if (dragged.kind === 'tool') return;
-  if (!isSource(dragged)) return notify(`${items[dragged.kind].label} cannot be added yet.`);
+  if (!canAdd(dragged.kind)) return notify(`${items[dragged.kind].label} cannot be added yet.`);
   const project = store.currentProject();
   const { kind, id } = dragged;
-  if (kind === 'instruction') {
+  if (dragged.kind === 'instruction') {
     const agentId = selectedAgent();
-    if (agentId) return attachWithNotice(agentId, dragged);
+    if (agentId) return attachWithNotice(agentId, { kind: 'instruction', ...(id && { id }) });
     const problem = placeInstructionProblem(project, id);
     if (problem) return notify(problem);
     return selectAndFocus(store.placeInstruction(id, below(project)));
   }
+  if (!isStepKind(kind)) return;
   const flow = mainFlow(project);
   const { edges } = useCanvas.getState();
   const node = flow.nodes.find((item) => item.id === selected());
@@ -206,10 +208,16 @@ export function goTo(itemId: string) {
   }
 }
 
-export function connect(from: string, to: string) {
-  const problem = connectProblem(store.currentProject(), from, to);
+export function connect(from: string, to: string, exitId?: string) {
+  const before = store.currentProject();
+  const problem = connectProblem(before, from, to, exitId);
   if (problem) return notify(problem);
-  store.connect(from, to);
+  store.connect(from, to, exitId);
+  const limits = (project: typeof before) =>
+    mainFlow(project).edges.filter((edge) => edge.maxAttempts).length;
+  if (limits(store.currentProject()) > limits(before)) {
+    undoable(`This goes back, so it is limited to ${DEFAULT_ATTEMPTS} attempts`);
+  }
 }
 
 export function deleteSelection() {
@@ -256,10 +264,19 @@ export const selectAll = () => select(canvasIds(store.currentProject()));
 export async function tidyLayout() {
   const project = store.currentProject();
   const sizes = new Map(
-    (view?.getNodes() ?? []).map(({ id, measured }) => [
-      id,
-      { width: measured?.width ?? 240, height: measured?.height ?? 100 },
-    ]),
+    (view?.getNodes() ?? []).map(({ id, measured }) => {
+      const handles = view?.getInternalNode(id)?.internals.handleBounds?.source ?? [];
+      return [
+        id,
+        {
+          width: measured?.width ?? 240,
+          height: measured?.height ?? 100,
+          exits: Object.fromEntries(
+            handles.flatMap((h) => (h.id ? [[h.id, h.y + h.height / 2]] : [])),
+          ),
+        },
+      ];
+    }),
   );
   const positions = await tidy(project, sizes);
   if (store.currentProject() !== project) return notify('The workflow changed. Try again.');
@@ -291,7 +308,7 @@ export function step(direction: Direction) {
   const { edges } = mainFlow(project);
   const linked =
     direction === 'right'
-      ? edges.filter((edge) => edge.from === from).map((edge) => edge.to)
+      ? edges.flatMap((edge) => (edge.from === from && edge.to ? [edge.to] : []))
       : direction === 'left'
         ? edges.filter((edge) => edge.to === from).map((edge) => edge.from)
         : [];

@@ -1,72 +1,88 @@
+import { exitName, exitsOf, isInLoop, runningOrder } from '../model/graph.ts';
 import type { Agent, Flow, FlowNode, McpServer, Project, Skill } from '../model/project.ts';
 
 type NodeOf<T extends FlowNode['type']> = Extract<FlowNode, { type: T }>;
 
-export type AgentStep = { type: 'agent'; node: NodeOf<'agent'>; title: string; agent: Agent };
+/** `number` is what the exported text calls the step. */
+type Base = { title: string; number: string; exits: Exit[] };
+export type AgentStep = Base & { type: 'agent'; node: NodeOf<'agent'>; agent: Agent };
 export type InlineStep =
-  | { type: 'prompt'; node: NodeOf<'prompt'>; title: string }
-  | { type: 'skill'; node: NodeOf<'skill'>; title: string; skill: Skill }
-  | { type: 'mcp'; node: NodeOf<'mcp'>; title: string; server: McpServer };
-export type Step = AgentStep | InlineStep;
+  | (Base & { type: 'prompt'; node: NodeOf<'prompt'> })
+  | (Base & { type: 'skill'; node: NodeOf<'skill'>; skill: Skill })
+  | (Base & { type: 'mcp'; node: NodeOf<'mcp'>; server: McpServer });
+export type BranchStep =
+  | (Base & { type: 'decision'; node: NodeOf<'decision'> })
+  | (Base & { type: 'ask'; node: NodeOf<'ask'> });
+export type Step = AgentStep | InlineStep | BranchStep;
+
+/** A way out of a step. `to` is null when it leads nowhere, which blocks export. */
+export type Exit = {
+  name: string;
+  condition?: string | undefined;
+  otherwise: boolean;
+  to: Step | 'end' | null;
+  /** How often this way may be taken. Set only when it is part of a loop. */
+  limit?: number | undefined;
+};
 
 /**
- * The main workflow in running order. Agents, workflow skill and run guide are all written
- * from this, so they cannot disagree.
+ * The main workflow, with its steps in reading order. Agents, workflow skill and run guide are all
+ * written from this, so they cannot disagree.
  */
 export type Plan =
   | { type: 'none' }
-  | { type: 'line'; flow: Flow; steps: Step[] }
+  | { type: 'steps'; flow: Flow; steps: Step[] }
   | { type: 'unsupported'; flow: Flow; reason: string };
+export type StepsPlan = Extract<Plan, { type: 'steps' }>;
 
 const laterNodes = {
-  decision: 'a decision',
-  ask: 'a question to the user',
   gate: 'an approval gate',
   subflow: 'a sub-flow',
 };
 
+/** Whether a workflow has any steps besides Start and End. */
+export const hasSteps = (flow: Flow) =>
+  flow.nodes.some((node) => node.type !== 'start' && node.type !== 'end');
+
 export function planWorkflow(project: Project): Plan {
   const flow = project.flows[0];
-  if (!flow) return { type: 'none' };
+  if (!flow || !hasSteps(flow)) return { type: 'none' };
   // A workflow that is only partly understood is never exported: leaving out a gate would be unsafe.
   const unsupported = (reason: string): Plan => ({ type: 'unsupported', flow, reason });
-
-  if (flow.nodes.every((node) => node.type === 'start' || node.type === 'end')) {
-    return { type: 'none' };
-  }
   if (flow.mode === 'coordinated') return unsupported('Coordinated mode');
   for (const node of flow.nodes) {
     if (node.type in laterNodes) {
       return unsupported(laterNodes[node.type as keyof typeof laterNodes]);
     }
   }
-  if (flow.edges.some((edge) => edge.kind !== 'next')) return unsupported('branches');
-
-  const starts = flow.nodes.filter((node) => node.type === 'start');
-  const start = starts[0];
-  if (!start || starts.length > 1) return unsupported('a workflow without exactly one Start');
-  let current: FlowNode = start;
-  const nodes = new Map(flow.nodes.map((node) => [node.id, node]));
-  const visited = new Set([start.id]);
-  const steps: Step[] = [];
-  while (current.type !== 'end') {
-    const from: FlowNode = current;
-    const outgoing = flow.edges.filter((edge) => edge.from === from.id);
-    if (outgoing.length > 1) return unsupported('branches');
-    const next = nodes.get(outgoing[0]?.to ?? '');
-    if (!next) return unsupported('a workflow that does not reach End');
-    if (visited.has(next.id)) return unsupported('a loop');
-    visited.add(next.id);
-    const step = toStep(project, next);
-    if (step) steps.push(step);
-    current = next;
-  }
-  if (visited.size < flow.nodes.length) return unsupported('steps that are not connected');
-  if (flow.mode === 'guided' && steps[0]?.type !== 'agent') {
-    return unsupported('a Guided workflow that does not start with an agent');
-  }
-  return { type: 'line', flow, steps };
+  return { type: 'steps', flow, steps: stepsOf(project, flow) };
 }
+
+/** Every step that can be reached, each one before the steps it leads to, apart from loops. */
+function stepsOf(project: Project, flow: Flow): Step[] {
+  const nodes = new Map(flow.nodes.map((node) => [node.id, node]));
+  const order = runningOrder(flow).flatMap((node) => toStep(project, node) ?? []);
+  const steps = new Map(order.map((step) => [step.node.id, step]));
+  const target = (id: string | undefined) => {
+    const node = nodes.get(id ?? '');
+    return node?.type === 'end' ? 'end' : (steps.get(id ?? '') ?? null);
+  };
+  order.forEach((step, i) => {
+    step.number = String(i + 1);
+    const exits = exitsOf(flow, step.node.id);
+    step.exits = exits.map((edge) => ({
+      name: exitName(edge),
+      condition: edge.condition,
+      otherwise: !!edge.otherwise,
+      to: target(edge.to),
+      limit: isInLoop(flow.edges, edge) ? edge.maxAttempts : undefined,
+    }));
+  });
+  return order;
+}
+
+/** Where a step with one way out leads. */
+export const nextOf = (step: Step) => step.exits[0]?.to ?? null;
 
 /** Looks an item up by ID. The schema has already checked that it exists. */
 export function byId<T extends { id: string }>(list: T[], id: string): T {
@@ -75,22 +91,44 @@ export function byId<T extends { id: string }>(list: T[], id: string): T {
   return item;
 }
 
-function toStep(project: Project, node: FlowNode): Step | null {
+/** What a step is called in the exported files and in messages. */
+export function titleOf(project: Project, node: FlowNode): string {
   switch (node.type) {
-    case 'agent': {
-      const agent = byId(project.agents, node.agentId);
-      return { type: 'agent', node, agent, title: node.title || agent.name };
-    }
+    case 'agent':
+      return node.title || byId(project.agents, node.agentId).name;
+    case 'skill':
+      return byId(project.skills, node.skillId).title;
+    case 'mcp':
+      return `${byId(project.mcpServers, node.serverId).name}: ${node.tool}`;
+    case 'decision':
+    case 'ask':
+      return node.question;
+    case 'subflow':
+      return byId(project.flows, node.flowId).name;
+    case 'start':
+      return 'Start';
+    case 'end':
+      return 'End';
+    default:
+      return node.title;
+  }
+}
+
+function toStep(project: Project, node: FlowNode): Step | null {
+  const base: Base = { title: titleOf(project, node), number: '', exits: [] };
+  switch (node.type) {
+    case 'agent':
+      return { ...base, type: 'agent', node, agent: byId(project.agents, node.agentId) };
     case 'prompt':
-      return { type: 'prompt', node, title: node.title };
-    case 'skill': {
-      const skill = byId(project.skills, node.skillId);
-      return { type: 'skill', node, skill, title: skill.title };
-    }
-    case 'mcp': {
-      const server = byId(project.mcpServers, node.serverId);
-      return { type: 'mcp', node, server, title: `${server.name}: ${node.tool}` };
-    }
+      return { ...base, type: 'prompt', node };
+    case 'skill':
+      return { ...base, type: 'skill', node, skill: byId(project.skills, node.skillId) };
+    case 'mcp':
+      return { ...base, type: 'mcp', node, server: byId(project.mcpServers, node.serverId) };
+    case 'decision':
+      return { ...base, type: 'decision', node };
+    case 'ask':
+      return { ...base, type: 'ask', node };
     default:
       return null;
   }

@@ -23,12 +23,13 @@ import {
 import {
   cardId,
   connectProblem,
-  hasOneNext,
   instructionIdOf,
   mainFlow,
   positionsOf,
+  retryLines,
 } from '@/core/edit/flow';
 import type { LibraryKind } from '@/core/edit/items';
+import { exitName, exitsOf } from '@/core/model/graph';
 import type { Project } from '@/core/model/project';
 import { canvasIds, type Over, openPicker, select, setOver, useCanvas } from '@/state/canvas';
 import * as store from '@/state/project';
@@ -44,7 +45,6 @@ import {
   elementOf,
   fit,
   fitOptions,
-  notify,
   openItem,
   reveal,
   setView,
@@ -95,25 +95,36 @@ const endKind = (item: Described | null) =>
   !item || item.kind === 'start' || item.kind === 'end' ? 'neutral' : item.kind;
 
 function toEdges(project: Project, selected: string[]): Edge<LineData>[] {
-  return mainFlow(project).edges.map((edge) => {
+  const flow = mainFlow(project);
+  const retries = retryLines(flow);
+  return flow.edges.flatMap((edge) => {
+    if (!edge.to) return [];
+    const exits = exitsOf(flow, edge.from);
     const from = describeItem(project, edge.from);
     const to = describeItem(project, edge.to);
     const between = `${from?.title} and ${to?.title}`;
-    return {
+    const isChoice = edge.kind === 'branch';
+    const limit = retries.has(edge.id) ? `up to ${edge.maxAttempts}×` : '';
+    const isBranch = edge.kind !== 'next';
+    const text = [isChoice ? '' : exitName(edge), limit].filter(Boolean).join(', ');
+    const line: Edge<LineData> = {
       id: edge.id,
       type: 'line',
       source: edge.from,
+      ...(isBranch && { sourceHandle: edge.id }),
       target: edge.to,
       selected: selected.includes(edge.id),
-      ariaLabel: `Line from ${from?.title} to ${to?.title}`,
+      ariaLabel: `Line from ${from?.title} to ${to?.title}${isBranch ? `, ${exitName(edge)}` : ''}`,
       data: {
         from: endKind(from),
         to: endKind(to),
-        retry: !!edge.maxAttempts,
+        retry: !!limit,
+        below: exits.indexOf(edge) >= exits.length / 2,
         between,
-        ...(edge.label && { text: edge.label }),
+        ...(text && { text }),
       },
     };
+    return [line];
   });
 }
 
@@ -226,12 +237,18 @@ export function Canvas() {
     if (state.isValid || !from || !state.to) return;
     const over = under(event);
     if (over?.type === 'node') {
-      if (over.id !== from) connect(from, over.id);
+      if (over.id !== from) connect(from, over.id, state.fromHandle?.id ?? undefined);
       return;
     }
     const node = mainFlow(store.currentProject()).nodes.find((item) => item.id === from);
-    if (!node || !hasOneNext(node)) return notify('Branches cannot be edited yet.');
-    openPicker({ type: 'step', from, place: state.to, at: pointOf(event) });
+    if (!node) return;
+    const edgeId = state.fromHandle?.id;
+    openPicker({
+      type: 'step',
+      ...(edgeId ? { edgeId } : { from }),
+      place: state.to,
+      at: pointOf(event),
+    });
   };
 
   const onNodeDrag = (event: MouseEvent | TouchEvent, node: Node, moved: Node[]) => {
@@ -311,16 +328,19 @@ export function Canvas() {
           const { item = '', kind } = chip?.dataset ?? {};
           if (kind) openItem({ list: listFor[kind as LibraryKind], id: item });
         }}
-        isValidConnection={({ source, target }) =>
-          !connectProblem(store.currentProject(), source, target)
+        isValidConnection={({ source, target, sourceHandle }) =>
+          !connectProblem(store.currentProject(), source, target, sourceHandle ?? undefined)
         }
-        onConnect={({ source, target }) => connect(source, target)}
+        onConnect={({ source, target, sourceHandle }) =>
+          connect(source, target, sourceHandle ?? undefined)
+        }
         onConnectEnd={onConnectEnd}
         onNodeDrag={onNodeDrag}
         onNodeDragStop={onNodeDragStop}
         onSelectionDragStop={(_, moved) =>
           store.move(Object.fromEntries(moved.map((item) => [item.id, item.position])))
         }
+        elevateEdgesOnSelect={false}
         connectionRadius={36}
         connectionLineStyle={{ stroke: 'var(--accent)', strokeWidth: 2.5 }}
         connectOnClick={false}

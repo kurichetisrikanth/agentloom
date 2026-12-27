@@ -138,6 +138,10 @@ export function Field({ at, field, ...rest }: FieldProps) {
   );
 }
 
+export const Stack = ({ children }: { children: ReactNode }) => (
+  <div className="mt-3 grid gap-3">{children}</div>
+);
+
 const linesOf = (text: string) => [
   ...new Set(
     text

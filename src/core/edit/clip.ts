@@ -2,6 +2,7 @@ import { parseProject } from '../model/parse.ts';
 import type { FlowNode, Project } from '../model/project.ts';
 import {
   cardId,
+  disconnected,
   instructionIdOf,
   mainFlow,
   type NewId,
@@ -50,7 +51,11 @@ export function extract(project: Project, canvasIds: string[]): Project | null {
       {
         ...flow,
         nodes,
-        edges: flow.edges.filter((edge) => inside.has(edge.from) && inside.has(edge.to)),
+        edges: flow.edges.flatMap((edge) => {
+          if (!inside.has(edge.from)) return [];
+          if (edge.to && inside.has(edge.to)) return [edge];
+          return edge.kind === 'next' ? [] : [disconnected(edge)];
+        }),
         groups: [],
       },
     ],
@@ -138,8 +143,9 @@ export function paste(project: Project, clip: Project, offset: XY, newId: NewId)
   });
   const edges = source.edges.flatMap((edge) => {
     const from = steps.get(edge.from);
-    const to = steps.get(edge.to);
-    return from && to ? [{ ...edge, id: newId(), from, to }] : [];
+    const to = edge.to && steps.get(edge.to);
+    if (!from || (!to && edge.kind === 'next')) return [];
+    return [{ ...edge, id: newId(), from, ...(to && { to }) }];
   });
   const flow = mainFlow(draft);
   draft = withFlow(draft, { nodes: [...flow.nodes, ...nodes], edges: [...flow.edges, ...edges] });

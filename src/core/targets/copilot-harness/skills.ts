@@ -1,8 +1,8 @@
 import { blocks, bullets, clean, code, oneLine, quote, variables } from '../../compile/markdown.ts';
-import type { Plan, Step } from '../../compile/plan.ts';
+import type { Step, StepsPlan } from '../../compile/plan.ts';
 import type { Skill } from '../../model/project.ts';
-import { askForVariables, inlineWork } from './agents.ts';
 import { withFrontmatter } from './frontmatter.ts';
+import { askForVariables, choiceText, headingOf, inlineWork, isChoice, type Way } from './steps.ts';
 
 export function renderSkill(skill: Skill) {
   const manual = skill.kind === 'prompt';
@@ -17,8 +17,11 @@ export function renderSkill(skill: Skill) {
   );
 }
 
-function stepText(step: Step, index: number, last: boolean) {
-  const then = last ? 'Then finish.' : `Then go to step ${index + 2}.`;
+const way: Way = ({ to }) => (to && to !== 'end' ? `go to step ${to.number}` : 'finish');
+
+function stepText(step: Step, first: boolean) {
+  if (isChoice(step)) return choiceText(step, way);
+  const then = `Then ${way(step.exits[0] ?? { name: '', otherwise: false, to: 'end' })}.`;
   if (step.type !== 'agent') {
     const work = inlineWork(step);
     // A single paragraph reads best with the ending on the same line.
@@ -26,10 +29,9 @@ function stepText(step: Step, index: number, last: boolean) {
   }
   const task = clean(step.node.task);
   const start = `Start the **${step.agent.name}** agent as a subagent${task ? ' with this task:' : '.'}`;
-  const context =
-    index === 0
-      ? "Include the user's full description. Show its result."
-      : "Include the user's request and the results of earlier steps. Show its result.";
+  const context = first
+    ? "Include the user's full description. Show its result."
+    : "Include the user's request and the results of earlier steps. Show its result.";
   return blocks(
     /["\n]/.test(task)
       ? blocks(start, quote(task), context)
@@ -39,9 +41,10 @@ function stepText(step: Step, index: number, last: boolean) {
   );
 }
 
-const textOf = (step: Step) => (step.type === 'agent' ? step.node.task : inlineWork(step));
+const textOf = (step: Step) =>
+  step.type === 'agent' ? step.node.task : isChoice(step) ? '' : inlineWork(step);
 
-export function renderWorkflowSkill({ flow, steps }: Extract<Plan, { type: 'line' }>) {
+export function renderWorkflowSkill({ flow, steps }: StepsPlan) {
   const needed = variables(steps.map(textOf).join('\n'));
   return withFrontmatter(
     {
@@ -61,10 +64,7 @@ export function renderWorkflowSkill({ flow, steps }: Extract<Plan, { type: 'line
           "Take these from the user's message. Before step 1, ask for any that are missing.",
         ),
       '## Steps',
-      ...steps.flatMap((step, i) => [
-        `### ${i + 1}. ${step.title}`,
-        stepText(step, i, i === steps.length - 1),
-      ]),
+      ...steps.flatMap((step, i) => [`### ${headingOf(step)}`, stepText(step, i === 0)]),
     ),
   );
 }

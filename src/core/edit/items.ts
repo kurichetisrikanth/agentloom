@@ -1,9 +1,19 @@
-import type { Agent, FlowNode, Instruction, McpServer, Project, Skill } from '../model/project.ts';
+import { DEFAULT_ATTEMPTS, exitsOf, hasOneNext, isBranching } from '../model/graph.ts';
+import type {
+  Agent,
+  Flow,
+  FlowEdge,
+  FlowNode,
+  Instruction,
+  McpServer,
+  Project,
+  Skill,
+} from '../model/project.ts';
 import {
   cardId,
+  disconnected,
   downstream,
   GAP,
-  hasOneNext,
   instructionIdOf,
   mainFlow,
   type NewId,
@@ -16,8 +26,12 @@ import {
 } from './flow.ts';
 import { slugify, unique } from './names.ts';
 
-export type StepKind = 'agent' | 'prompt' | 'skill' | 'mcp';
-export type LibraryKind = StepKind | 'instruction';
+/** Steps that choose what comes next. They live only in the workflow, not in the library. */
+export type LogicKind = 'decision' | 'ask' | 'gate';
+export type StepKind = Exclude<LibraryKind, 'instruction'> | LogicKind;
+export type LibraryKind = 'agent' | 'instruction' | 'prompt' | 'skill' | 'mcp';
+/** A step to place. With an ID it uses an item that already exists. */
+export type StepSource = { kind: StepKind; id?: string };
 /** Something to place or attach. With an ID it is an item that already exists. */
 export type Source = { kind: LibraryKind; id?: string };
 /** A project after a change, and what to select on the canvas. */
@@ -153,16 +167,68 @@ export const setScope = (project: Project, id: string, scope: Instruction['scope
 /** Where a new step goes: at a point, on a line, or after a step. */
 export type Place = { at?: XY; edgeId?: string; after?: string };
 
-export function addStep(
-  project: Project,
-  source: Source & { kind: StepKind },
-  place: Place,
+/** The nearest step that produces something, looking back from a line. A gate sends work back to it. */
+function workBefore(flow: Flow, line: FlowEdge | undefined): string | undefined {
+  const seen = new Set<string>();
+  for (let edge = line; edge && !seen.has(edge.from); ) {
+    const { from } = edge;
+    seen.add(from);
+    const node = flow.nodes.find((item) => item.id === from);
+    if (!node || node.type === 'start') return undefined;
+    if (!isBranching(node)) return node.id;
+    edge = flow.edges.find((item) => item.to === from && !item.maxAttempts);
+  }
+  return undefined;
+}
+
+/** The ways out of a new step. The first one takes over the line the step was placed on. */
+function exitsFor(
+  flow: Flow,
+  node: FlowNode,
+  line: FlowEdge | undefined,
   newId: NewId,
-): Edited {
+): FlowEdge[] {
+  const exit = (kind: FlowEdge['kind'], to: string | undefined, rest: Partial<FlowEdge> = {}) => ({
+    id: newId(),
+    from: node.id,
+    kind,
+    ...rest,
+    ...(to && { to }),
+  });
+  const next = line?.to;
+  switch (node.type) {
+    case 'decision':
+      return [
+        exit('branch', next, { label: 'Yes' }),
+        exit('branch', undefined, { label: 'Otherwise', otherwise: true }),
+      ];
+    case 'ask': {
+      const end = flow.nodes.find((item) => item.type === 'end')?.id;
+      return [exit('branch', next, { label: 'Continue' }), exit('branch', end, { label: 'Stop' })];
+    }
+    case 'gate': {
+      const back = workBefore(flow, line);
+      return [
+        exit('approved', next),
+        exit('rejected', back, back ? { maxAttempts: DEFAULT_ATTEMPTS } : {}),
+      ];
+    }
+    default:
+      return next ? [exit('next', next)] : [];
+  }
+}
+
+export function addStep(project: Project, source: StepSource, place: Place, newId: NewId): Edited {
   let draft = project;
   const id = newId();
   let node: FlowNode;
-  if (source.kind === 'agent') {
+  if (source.kind === 'decision') {
+    node = { id, type: 'decision', question: 'Is the result good enough?' };
+  } else if (source.kind === 'ask') {
+    node = { id, type: 'ask', question: 'What would you like next?' };
+  } else if (source.kind === 'gate') {
+    node = { id, type: 'gate', title: 'Approve result', checklist: [], strength: 'ask' };
+  } else if (source.kind === 'agent') {
     const agent = source.id ? { project, id: source.id } : createAgent(project, newId);
     draft = agent.project;
     node = { id, type: 'agent', agentId: agent.id, task: '' };
@@ -184,16 +250,12 @@ export function addStep(
   const flow = mainFlow(draft);
   const before = flow.nodes.find((n) => n.id === place.after);
   const line =
-    flow.edges.find((edge) => edge.id === place.edgeId) ??
-    (before && hasOneNext(before) ? nextEdge(flow, before.id) : undefined);
-  const previous = line ? line.from : before && hasOneNext(before) ? before.id : undefined;
-  let edges = flow.edges;
-  if (line) {
-    edges = edges.map((edge) => (edge === line ? { ...line, to: id } : edge));
-    edges = [...edges, { id: newId(), from: id, to: line.to, kind: 'next' }];
-  } else if (previous) {
-    edges = [...edges, { id: newId(), from: previous, to: id, kind: 'next' }];
-  }
+    flow.edges.find((edge) => edge.id === place.edgeId) ?? (before && freeExit(flow, before));
+  const previous = line?.from;
+  const edges = flow.edges
+    .map((edge) => (edge.id === line?.id ? { ...edge, to: id } : edge))
+    .concat(line && !flow.edges.includes(line) ? [{ ...line, id: newId(), to: id }] : [])
+    .concat(exitsFor(flow, node, line, newId));
   draft = withFlow(draft, { nodes: [...flow.nodes, node], edges });
 
   const places = positionsOf(project);
@@ -201,20 +263,42 @@ export function addStep(
   const anchorNode = flow.nodes.find((n) => n.id === anchor);
   const from = anchorNode && places[anchorNode.id];
   const at =
-    place.at ??
-    (from && anchorNode
-      ? { x: from.x + widthOf(anchorNode.type) + GAP, y: from.y }
-      : { x: 0, y: 0 });
+    place.at ?? (from && anchorNode ? beside(flow, anchorNode, from, line) : { x: 0, y: 0 });
   const moved: Record<string, XY> = { [id]: at };
-  if (line && line.to !== previous) {
+  const next = line?.to;
+  if (next && next !== previous && !line.maxAttempts) {
     // Make room: everything after the new step moves right by the same amount.
-    const shift = at.x + widthOf(node.type) + GAP - (places[line.to]?.x ?? 0);
+    const shift = at.x + widthOf(node.type) + GAP - (places[next]?.x ?? 0);
     for (const later of shift > 0 ? downstream(edges, id) : []) {
       const position = places[later];
       if (position) moved[later] = { x: position.x + shift, y: position.y };
     }
   }
   return { project: withPositions(draft, moved), id };
+}
+
+/** The way out that a new step takes when it is added after a step. */
+function freeExit(flow: Flow, node: FlowNode): FlowEdge | undefined {
+  if (node.type === 'end') return undefined;
+  if (hasOneNext(node)) {
+    return nextEdge(flow, node.id) ?? { id: '', from: node.id, kind: 'next' };
+  }
+  const exits = exitsOf(flow, node.id);
+  return exits.find((edge) => !edge.to) ?? exits.find((edge) => edge.kind === 'approved');
+}
+
+/** To the right of a step. Branches are spread out, and steps on a line that goes back go below. */
+function beside(flow: Flow, node: FlowNode, from: XY, line: FlowEdge | undefined): XY {
+  const exits = exitsOf(flow, node.id);
+  const i = Math.max(
+    0,
+    exits.findIndex((edge) => edge.id === line?.id),
+  );
+  const spread = node.type === 'gate' ? i * 220 : (i - (Math.max(1, exits.length) - 1) / 2) * 180;
+  return {
+    x: from.x + widthOf(node.type) + GAP,
+    y: from.y + spread + (line?.maxAttempts && line.to ? 220 : 0),
+  };
 }
 
 /** Why an instruction cannot apply to the whole project, or null when it can. */
@@ -329,21 +413,20 @@ export const canRemove = (project: Project, canvasId: string) =>
 export function remove(project: Project, canvasIds: string[], edgeIds: string[] = []): Project {
   const flow = mainFlow(project);
   const ids = new Set(canvasIds.filter((id) => canRemove(project, id)));
-  let edges = flow.edges.filter((edge) => !edgeIds.includes(edge.id));
+  // A branch stays when its line is removed, because its name and condition belong to the step.
+  let edges = flow.edges.flatMap((edge) =>
+    !edgeIds.includes(edge.id) ? [edge] : edge.kind === 'next' ? [] : [disconnected(edge)],
+  );
   const gone = flow.nodes.filter((node) => ids.has(node.id));
   for (const node of gone) {
-    const next = edges.filter((edge) => edge.from === node.id);
-    const target = next.length === 1 && next[0]?.kind === 'next' ? next[0].to : undefined;
+    const main = exitsOf({ edges }, node.id).find((edge) => edge.to && !edge.maxAttempts);
+    const target = main?.to === node.id ? undefined : main?.to;
     edges = edges
       .filter((edge) => edge.from !== node.id)
       .flatMap((edge) => {
         if (edge.to !== node.id) return [edge];
-        const joins =
-          target !== undefined &&
-          target !== edge.from &&
-          !edge.maxAttempts &&
-          !edges.some((other) => other.from === edge.from && other.to === target);
-        return joins ? [{ ...edge, to: target }] : [];
+        if (target && target !== edge.from) return [{ ...edge, to: target }];
+        return edge.kind === 'next' ? [] : [disconnected(edge)];
       });
   }
   let draft = withFlow(project, { nodes: flow.nodes.filter((node) => !ids.has(node.id)), edges });

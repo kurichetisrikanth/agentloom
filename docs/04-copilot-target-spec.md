@@ -172,7 +172,7 @@ Repository-wide text goes in `.github/copilot-instructions.md`, which needs no f
 | V03 | Error | Skill name is not lowercase letters, numbers and hyphens, or is over 64 characters |
 | V04 | Error | Skill description is missing, or over 1024 characters. Does not apply to a skill that already exists at work |
 | V05 | Error | Text looks like a secret |
-| V06 | Error | Step cannot be reached, or a loop has no limit |
+| V06 | Error | Step cannot be reached, a step or branch leads nowhere, or a loop has no limit |
 | V07 | Error | Agent used on both sides of a strict gate |
 | V08 | Error | File-pattern instruction has an empty pattern |
 | V09 | Error | Agent before a strict gate has `edit`, `execute`, `agent` or an MCP tool |
@@ -188,7 +188,8 @@ Repository-wide text goes in `.github/copilot-instructions.md`, which needs no f
 | V19 | Error | Agent used in more than one step of a Guided workflow. If V07 also applies, show only V07 |
 | V20 | Error | Agent text over 30,000 characters, the maximum in GitHub's custom agent reference |
 | V21 | Warning | Agent text uses a variable name that Copilot fills in itself, such as `{{cwd}}` |
-| V22 | Warning | Instruction, prompt or skill has no text. Proposed in Phase 4 |
+| V22 | Warning | Instruction, prompt or skill has no text |
+| V23 | Error | Decision without 2 to 10 branches, or question without 2 to 4 choices. A branch has no name, two have the same name, or two are "otherwise". Proposed in Phase 5 |
 
 ## Sources
 

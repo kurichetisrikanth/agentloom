@@ -1,20 +1,26 @@
+import { blocks, bullets, code, numbered, oneLine, section } from '../../compile/markdown.ts';
 import {
-  blocks,
-  bullets,
-  clean,
-  code,
-  list,
-  numbered,
-  oneLine,
-  section,
-  variables,
-} from '../../compile/markdown.ts';
-import { type AgentStep, byId, type InlineStep, type Plan } from '../../compile/plan.ts';
+  type AgentStep,
+  byId,
+  type Exit,
+  type InlineStep,
+  nextOf,
+  type Plan,
+  type Step,
+  type StepsPlan,
+} from '../../compile/plan.ts';
 import type { Agent, Project } from '../../model/project.ts';
 import { withFrontmatter } from './frontmatter.ts';
+import {
+  askForVariables,
+  choiceText,
+  headingOf,
+  inlineTool,
+  inlineWork,
+  isChoice,
+  type Way,
+} from './steps.ts';
 import { builtInTools } from './tools.ts';
-
-export const inlineTool = (server: string, tool: string) => `${server}/${tool}`;
 
 function toolNames(project: Project, agent: Agent) {
   const builtIn = builtInTools
@@ -27,63 +33,84 @@ function toolNames(project: Project, agent: Agent) {
   return [...builtIn, ...new Set(mcp)];
 }
 
-/** Copilot does not fill variables in, so the text has to ask for them. */
-export function askForVariables(text: string) {
-  const found = variables(text);
-  if (found.length === 0) return '';
-  return `Fill in these values from the conversation, and ask for any that are missing: ${list(found.map(code))}.`;
-}
-
-/** What to do in a step that has no agent of its own. */
-export function inlineWork(step: InlineStep) {
-  switch (step.type) {
-    case 'prompt':
-      return clean(step.node.text);
-    case 'skill':
-      // A prompt can only be started by the user, so its text is written out instead.
-      return step.skill.kind === 'prompt'
-        ? blocks(step.skill.body, step.node.task)
-        : blocks(`Use the ${code(step.skill.slug)} skill.`, step.node.task);
-    case 'mcp':
-      return blocks(
-        `Use the ${code(inlineTool(step.server.name, step.node.tool))} tool.`,
-        step.node.task,
-      );
-  }
-}
-
 /** What the user sends to start a step. The first step starts with the user's own request. */
 export const messageFor = (step: AgentStep, first = false) =>
   oneLine(step.node.sendMessage || step.node.task) ||
   (first ? 'Your request' : 'Continue with the Handover above.');
 
-type Place = { step: AgentStep; follow: InlineStep[]; next?: AgentStep };
+/** What one agent does in a Guided workflow: its own step, and the steps up to the next agent. */
+export type Place = {
+  step: AgentStep;
+  /** Steps that always follow the task. */
+  follow: InlineStep[];
+  /** What comes after them: another agent, the end, or steps that choose. */
+  after: AgentStep | 'end' | Step[];
+};
+
+/** The steps from one step up to the next agents, in reading order. */
+function carried(plan: StepsPlan, from: Step): Step[] {
+  const found = new Set<Step>();
+  const visit = (step: Exit['to']) => {
+    if (!step || step === 'end' || step.type === 'agent' || found.has(step)) return;
+    found.add(step);
+    for (const exit of step.exits) visit(exit.to);
+  };
+  visit(from);
+  return plan.steps.filter((step) => found.has(step));
+}
 
 /** Splits a Guided workflow at its agents. Steps without an agent belong to the agent before them. */
 export function guidedPlaces(plan: Plan): Place[] {
-  if (plan.type !== 'line' || plan.flow.mode !== 'guided') return [];
-  const places: Place[] = [];
-  for (const step of plan.steps) {
-    const last = places.at(-1);
-    if (step.type === 'agent') {
-      if (last) last.next = step;
-      places.push({ step, follow: [] });
-    } else last?.follow.push(step);
-  }
-  return places;
+  if (plan.type !== 'steps' || plan.flow.mode !== 'guided') return [];
+  return plan.steps.flatMap((step): Place[] => {
+    if (step.type !== 'agent') return [];
+    const follow: InlineStep[] = [];
+    let next = nextOf(step);
+    while (next && next !== 'end' && next.type !== 'agent' && !isChoice(next)) {
+      if (follow.includes(next)) break;
+      follow.push(next);
+      next = nextOf(next);
+    }
+    if (!next || next === 'end') return [{ step, follow, after: 'end' }];
+    return [{ step, follow, after: next.type === 'agent' ? next : carried(plan, next) }];
+  });
 }
 
-function ending({ step, next }: Place) {
-  const result = 'Give the result under the heading "Handover".';
-  if (!next) {
-    const closing = oneLine(`The workflow is complete. ${step.node.closing ?? ''}`);
-    return numbered([result, `Tell the user: "${closing}"`]);
+const HANDOVER = 'Give the result under the heading "Handover".';
+const completed = ({ node }: AgentStep) =>
+  oneLine(`The workflow is complete. ${node.closing ?? ''}`);
+const nextAgent = (next: AgentStep) =>
+  `Next: select the **${next.agent.name}** agent and send: ${code(messageFor(next))}`;
+
+function ending({ step, after }: Place) {
+  if (after === 'end') return numbered([HANDOVER, `Tell the user: "${completed(step)}"`]);
+  if (!Array.isArray(after)) {
+    return numbered([
+      HANDOVER,
+      'Stop. Do not start the next step yourself.',
+      `Tell the user: "${nextAgent(after)}"`,
+    ]);
   }
-  return numbered([
-    result,
-    'Stop. Do not start the next step yourself.',
-    `Tell the user: "Next: select the **${next.agent.name}** agent and send: ${code(messageFor(next))}"`,
-  ]);
+  const numberOf = (target: Step) => after.indexOf(target) + 1;
+  const way: Way = ({ to, limit }) => {
+    if (!to || to === 'end') return `stop. Tell the user: "${completed(step)}"`;
+    if (to === step) return 'do your task again, using what you found';
+    if (to.type !== 'agent') return `go to step ${numberOf(to)}`;
+    return limit
+      ? `stop. Tell the user: "Next: select the **${to.agent.name}** agent and say what to change."`
+      : `stop. Tell the user: "${nextAgent(to)}"`;
+  };
+  return blocks(
+    `${HANDOVER} Then start at step 1 below and go only where a step sends you. Never start the next agent yourself.`,
+    ...after.flatMap((item) => {
+      if (item.type === 'agent') return [];
+      const heading = `## ${headingOf(item, String(numberOf(item)))}`;
+      if (isChoice(item)) return [heading, choiceText(item, way)];
+      const work = inlineWork(item);
+      const last = way(item.exits[0] ?? { name: '', otherwise: false, to: 'end' });
+      return [heading, askForVariables(work), work, `Then ${last}.`];
+    }),
+  );
 }
 
 export function agentBody(project: Project, agent: Agent, plan: Plan) {
