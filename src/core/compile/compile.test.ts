@@ -57,7 +57,7 @@ describe('expected files', () => {
     const skill = output(triageLine)[path] ?? '';
     const expected = expectedTriage[path] ?? '';
     const part = (text: string, from: string, to: string) => text.split(from)[1]?.split(to)[0];
-    expect(upTo(skill, 'Follow this')).toBe(upTo(expected, 'Follow this'));
+    expect(upTo(skill, '## Steps')).toBe(upTo(expected, '## Steps'));
     expect(part(skill, '### 1. Investigate', '### ')).toBe(
       part(expected, '### 1. Investigate', '### '),
     );
@@ -72,12 +72,16 @@ describe('expected files', () => {
       ?.split('## 4.')[0]
       ?.split('\n')
       .filter((line) => !lines.has(line));
-    // The first is a wording change proposed to the owner. The second is the gate.
-    expect(missing).toEqual([
-      '| Optional | Default agent | `/feature-request` followed by your idea | A clear feature request |',
-      '| **Approval** | - | Check the plan (section 4) | - |',
-    ]);
+    // The gate comes in Phase 5.
+    expect(missing).toEqual(['| **Approval** | - | Check the plan (section 4) | - |']);
   });
+});
+
+it('matches the last section of the run guide', () => {
+  const last = (text = '') => text.split('If something goes wrong')[1];
+  expect(last(output(featureLine)['AGENT-RUN-GUIDE.md'])).toBe(
+    last(expectedFeature['AGENT-RUN-GUIDE.md']),
+  );
 });
 
 describe('safety', () => {

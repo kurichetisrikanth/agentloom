@@ -4,7 +4,7 @@ description: Investigates a bug, then writes a fix plan, an issue or follow-up q
 argument-hint: "[bug description]"
 disable-model-invocation: true
 ---
-Follow this workflow for the bug the user described. Start at step 1 and go only where a step sends you. Before each step, say its number and name. Do not change any files.
+Follow this workflow for the user's request. Start at step 1 and go only where a step sends you. Before each step, say its number and name. Do not change any files.
 
 ## Steps
 
