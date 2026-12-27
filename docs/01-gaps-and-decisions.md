@@ -65,18 +65,18 @@ Copilot has no engine that runs a graph. The model reads the steps and follows t
 | Undo, copy, search | Expected in any canvas tool | Phase 3 |
 | Templates | Avoids starting from an empty canvas | Phase 7 |
 
-### C2. Gaps against CC Workflow Studio
+### C2. Limits of a web page
 
-| It can | A web page cannot, because | Our answer |
+| Not possible | Because | Our answer |
 |---|---|---|
 | Run a workflow with one button | It has no access to Copilot | Run guide, copyable commands, walkthrough |
 | Edit with a connected AI tool | It has no connection to one | Copy and paste loop with any AI chat (Phase 8) |
 | Browse installed skills and MCP servers | It cannot read the work machine | Enter names once and reuse them from the library |
 | Save into the project | Browsers limit file access | ZIP, copy, folder write where supported, or a setup script |
 
-## D. Relation to CC Workflow Studio
+## D. Original work
 
-AgentLoom is similar in purpose and written from scratch. [The comparison](06-reference-studio.md) lists what is matched, changed and left out, and the rule for not reusing its AGPL-licensed code.
+AgentLoom is written from scratch. [The feature list](06-features.md) says what is included and left out, and the rule for not reusing code or assets from other tools.
 
 ## E. Questions for you
 

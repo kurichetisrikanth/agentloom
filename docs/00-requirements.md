@@ -4,13 +4,11 @@
 
 At work, the only AI tool available is VS Code Copilot, with a limited set of models and no permission to install anything. Creating every agent, prompt and instruction through the chat window is slow, and it is hard to see how the pieces connect.
 
-CC Workflow Studio solves a similar problem, but it is a VS Code extension, so it cannot be installed at work.
-
 ## Solution
 
-A separate web app with a similar visual workflow experience, written from scratch. It exports files for a work project, plus a guide saying what to run in Copilot chat.
+A web app with a visual workflow canvas, written from scratch. It exports files for a work project, plus a guide saying what to run in Copilot chat.
 
-See [the feature comparison](06-reference-studio.md) for what is matched, changed and left out.
+See [the feature list](06-features.md) for what is included and left out.
 
 ## Must have (v1, Phases 1 to 6)
 

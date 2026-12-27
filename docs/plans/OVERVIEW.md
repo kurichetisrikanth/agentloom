@@ -1,6 +1,6 @@
 # Plan overview
 
-A web app similar to CC Workflow Studio, written from scratch, that exports to VS Code Copilot. Each phase has its own file, ends in something you can try, and waits for your approval.
+A web app for designing agents and workflows on a canvas, written from scratch, that exports to VS Code Copilot. Each phase has its own file, ends in something you can try, and waits for your approval.
 
 ## Milestones
 

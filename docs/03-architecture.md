@@ -136,7 +136,7 @@ Invalid targets are dimmed during the drag and give a one-line reason.
 
 | Mode | How it runs | Best for | Approval strength |
 |---|---|---|---|
-| **One command** (default) | Exports a `/workflow-name` skill. One chat follows the steps and starts agents as subagents | Everyday workflows. Closest to CC Workflow Studio | Ask only |
+| **One command** (default) | Exports a `/workflow-name` skill. One chat follows the steps and starts agents as subagents | Everyday workflows. | Ask only |
 | **Guided** | You start each agent. Each one ends by naming the next agent and the message to send | Work that needs real approval | Ask or Strict |
 | **Coordinated** | A generated coordinator agent delegates the steps and stops at each gate to ask | Longer workflows with limited tools per agent | Ask only |
 

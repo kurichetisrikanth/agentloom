@@ -1,6 +1,6 @@
 # AgentLoom (working title)
 
-A visual workflow studio for GitHub Copilot, as a separate web app. Similar in purpose to CC Workflow Studio, written from scratch. Design on a canvas, export the files, and run them at work with nothing to install there.
+A visual workflow designer for GitHub Copilot, as a web app. Design on a canvas, export the files, and run them at work with nothing to install there.
 
 **Status:** planning. No application code yet.
 
@@ -22,6 +22,6 @@ A visual workflow studio for GitHub Copilot, as a separate web app. Similar in p
 | [`docs/03-architecture.md`](docs/03-architecture.md) | Data model, compiler, folder layout |
 | [`docs/04-copilot-target-spec.md`](docs/04-copilot-target-spec.md) | Exact Copilot file formats to generate |
 | [`docs/05-ui-design.md`](docs/05-ui-design.md) | Canvas, look and interactions |
-| [`docs/06-reference-studio.md`](docs/06-reference-studio.md) | Comparison with CC Workflow Studio |
+| [`docs/06-features.md`](docs/06-features.md) | Features, and the phase that delivers each |
 | [`docs/plans/`](docs/plans/OVERVIEW.md) | One plan per phase |
 | [`fixtures/`](fixtures/) | Two hand-written examples of the expected output |
