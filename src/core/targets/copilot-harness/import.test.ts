@@ -363,6 +363,29 @@ describe('files from other places', () => {
     );
   });
 
+  it('matches a single file with the item it came from', () => {
+    const plain = edited(exported(feature), agent('planner'), 'You plan', 'You draw');
+    const one = {
+      path: 'planner.agent.md',
+      content: plain.find(({ path }) => path === agent('planner'))?.content ?? '',
+    };
+    expect(belongsTo(feature, [one])).toBe(true);
+    const { project, found } = read([one], { into: feature });
+    expect(entry(found, one.path)).toMatchObject({ status: 'changed' });
+    expect(project.agents).toHaveLength(3);
+  });
+
+  it('leaves out files that are not in the .github folder of the project', () => {
+    const { found } = read([
+      file('repo/.github/agents/a.agent.md', 'Hi'),
+      file('repo/samples/b.agent.md', 'No'),
+      file('repo/samples/.github/agents/c.agent.md', 'No'),
+      file('repo/node_modules/x/.github/agents/d.agent.md', 'No'),
+      file('repo-other/.github/agents/e.agent.md', 'No'),
+    ]);
+    expect(found.map(({ path }) => path)).toEqual(['repo/.github/agents/a.agent.md']);
+  });
+
   it('imports the text of a project that never used AgentLoom', () => {
     const live = file(
       '.github/copilot-instructions.md',

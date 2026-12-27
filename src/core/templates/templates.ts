@@ -168,8 +168,8 @@ const bugTriage = template(
         type: 'prompt',
         title: 'Open questions',
         text: 'List up to three questions for the person who reported the bug. Say for each one what its answer would rule out.',
-        column: 3,
-        row: 1.6,
+        column: 4,
+        row: 1.8,
       },
     ],
     lines: [
@@ -198,7 +198,7 @@ const codeReview = template(
   {
     about:
       'Two agents read the same change: one looks for bugs, one for code that is hard to maintain. You get one list, with the worst first.',
-    hint: 'Run it on your own change before you ask a colleague. It edits nothing.',
+    hint: 'Run it on your own change before you ask a colleague. The agents are told not to edit, but they need the terminal to see what changed.',
   },
   {
     description: 'Reviews the current change for bugs and for maintainability, and gives one list.',

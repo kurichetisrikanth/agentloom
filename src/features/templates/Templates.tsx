@@ -1,6 +1,7 @@
 import { nanoid } from 'nanoid';
 import { templates } from '@/core/templates/templates';
 import { useUi } from '@/state/ui';
+import { fit } from '../canvas/commands';
 import { openTemplate } from '../projects/commands';
 
 const modes = { command: 'One command', guided: 'Guided', coordinated: 'Coordinated' };
@@ -23,7 +24,10 @@ export function Templates() {
                 className="grid w-full gap-1 rounded-xl px-4 py-3 text-left outline outline-line hover:bg-raised"
                 onClick={() => {
                   setDialog(null);
-                  openTemplate({ ...structuredClone(project), id: nanoid() });
+                  openTemplate({ ...structuredClone(project), id: nanoid() }).then(() => {
+                    // The steps have a size only after they are drawn.
+                    setTimeout(fit, 150);
+                  });
                 }}
               >
                 <span className="flex flex-wrap items-baseline gap-x-3">

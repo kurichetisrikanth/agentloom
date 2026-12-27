@@ -17,7 +17,7 @@ import {
 } from '../../model/project.ts';
 import type { OutputFile } from '../../problems.ts';
 import { agentBody, placeOf } from './agents.ts';
-import { endMarker, markerName, startMarker } from './instructions.ts';
+import { markerName } from './instructions.ts';
 import { locate, type Place, PROJECT_FILE } from './locate.ts';
 import { paths } from './paths.ts';
 import {
@@ -761,7 +761,7 @@ function readShared(
   if (around && fresh) {
     changed = importer.mergeShared([{ title: 'Copilot instructions', body: around }]) || changed;
     entry.notes.push(
-      `The text outside ${startMarker('…')} and ${endMarker('…')} became one instruction. When you merge the next export, delete that text from your file, so it is not there twice.`,
+      `${blocks.length > 0 ? 'The text outside the AgentLoom block' : 'Its text'} became one instruction. When you merge the next export, delete that text from your file, so it is not there twice.`,
     );
   } else if (around) entry.notes.push('The rest of the file is your own text and was left alone.');
   if (!changed) entry.status = mine.length > 0 ? 'same' : 'left';

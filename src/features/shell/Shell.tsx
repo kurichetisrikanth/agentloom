@@ -3,9 +3,8 @@ import { Import, LayoutTemplate } from 'lucide-react';
 import { Tabs } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { Toaster } from 'sonner';
-import { mainFlow } from '@/core/edit/flow';
 import { useSave } from '@/state/autosave';
-import { useCanvas } from '@/state/canvas';
+import { canvasIds, useCanvas } from '@/state/canvas';
 import { useOpenFlow, useProject, useShown } from '@/state/project';
 import { useUi, type View } from '@/state/ui';
 import { Canvas, MapAndZoom } from '../canvas/Canvas';
@@ -40,7 +39,7 @@ export function Shell() {
   const tools = view === 'design' && !focusMode;
   const projectId = useProject((s) => s.project.id);
   const openFlow = useOpenFlow((s) => s.flowId);
-  const isEmpty = useShown((project) => mainFlow(project).nodes.length <= 2);
+  const isEmpty = useShown((project) => canvasIds(project).length <= 2);
   const ready = useSave((s) => s.ready);
   // Appears with a selection. When docked it stays, so the canvas does not jump.
   const hasSelection = useCanvas((s) => s.nodes.length > 0 || s.item !== null);

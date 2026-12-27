@@ -10,8 +10,8 @@ export const markerName = (name: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') || 'project';
 
-export const startMarker = (name: string) => `<!-- agentloom:start ${name} -->`;
-export const endMarker = (name: string) => `<!-- agentloom:end ${name} -->`;
+const startMarker = (name: string) => `<!-- agentloom:start ${name} -->`;
+const endMarker = (name: string) => `<!-- agentloom:end ${name} -->`;
 
 export function renderInstructions(project: Project): LinkedFile[] {
   const files: LinkedFile[] = [];

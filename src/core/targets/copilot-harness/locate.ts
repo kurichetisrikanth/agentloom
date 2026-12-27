@@ -38,45 +38,58 @@ const patterns: [RegExp, Extract<Place, { slug: string }>['type']][] = [
 
 const isJunk = (path: string) => /(?:^|\/)(?:__MACOSX|node_modules|\.git)\//.test(path);
 
+/** Where a file with this name belongs, when it was given without its folder. */
+const home = { agent: paths.agent, skill: paths.skill, instruction: paths.instruction };
+
+function placeOf(path: string): Place | null {
+  if (Object.hasOwn(single, path)) {
+    const type = single[path];
+    if (type) return { type, path };
+  }
+  for (const [pattern, type] of patterns) {
+    const slug = pattern.exec(path)?.[1];
+    if (!slug) continue;
+    const isLoose = !path.startsWith('.github/') && type !== 'prompt' && !/chatmode/i.test(path);
+    return { type, slug, path: isLoose ? home[type](slug) : path };
+  }
+  return /^\.github\/skills\/[^/]+\/./.test(path) ? { type: 'skill-file', path } : null;
+}
+
 /**
- * The folder that holds `.github`, for files that come with a folder around them. When `.github`
- * itself was chosen, its name is put back.
+ * Gives paths as seen from the project, for files that come with a folder around them. When
+ * `.github` itself was chosen, its name is put back. Null for files outside the project.
  */
-function rootOf(all: string[]): (path: string) => string | null {
+function insideProject(all: string[]): (path: string) => string | null {
   const roots = all.flatMap((path) => {
     const at = `/${path}`.indexOf('/.github/');
     return at < 0 ? [] : [path.slice(0, at)];
   });
-  const [root] = roots.sort((a, b) => a.length - b.length);
+  const [root] = roots.sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
   if (root !== undefined) {
-    return (path) => (path.startsWith(root) ? path.slice(root.length) : null);
+    return (path) => {
+      const inside = path.startsWith(root) ? path.slice(root.length) : '';
+      return inside.startsWith('.github/') || Object.hasOwn(single, inside) ? inside : null;
+    };
   }
-  const inside = /^(?:.*?\/)?((?:agents|chatmodes|skills|prompts|instructions)\/.*)$/;
+  const folder = /^(?:.*?\/)?((?:agents|chatmodes|skills|prompts|instructions)\/.*)$/;
   return (path) => {
-    const found = inside.exec(path)?.[1];
+    const found = folder.exec(path)?.[1];
     if (found) return `.github/${found}`;
     // A single file, or a folder with only the files around `.github`.
     const name = path.split('/').at(-1) ?? '';
-    return name in single ? name : path;
+    return Object.hasOwn(single, name) ? name : path;
   };
 }
 
 /** Finds the files that can be read. The keys are the paths as they were given. */
 export function locate(all: string[]): Map<string, Place> {
   const wanted = all.filter((path) => !isJunk(path));
-  const inRoot = rootOf(wanted);
-  const places = new Map<string, Place>();
-  for (const given of wanted) {
-    const path = inRoot(given);
-    if (!path) continue;
-    const type = Object.hasOwn(single, path) ? single[path] : undefined;
-    const match = patterns
-      .map(([pattern, kind]) => ({ kind, slug: pattern.exec(path)?.[1] }))
-      .find(({ slug }) => slug);
-    if (type) places.set(given, { type, path });
-    else if (match?.slug) places.set(given, { type: match.kind, slug: match.slug, path });
-    else if (/^\.github\/skills\/[^/]+\/./.test(path))
-      places.set(given, { type: 'skill-file', path });
-  }
-  return places;
+  const inside = insideProject(wanted);
+  return new Map(
+    wanted.flatMap((given): [string, Place][] => {
+      const path = inside(given);
+      const place = path && placeOf(path);
+      return place ? [[given, place]] : [];
+    }),
+  );
 }
