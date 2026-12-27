@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "id": "triage-bug",
+  "name": "Triage bug",
+  "target": {
+    "profile": "copilot-harness",
+    "handoff": "manual",
+    "allowedModels": [],
+    "includeMcpJson": false
+  },
+  "agents": [
+    {
+      "id": "investigator",
+      "slug": "investigator",
+      "name": "Investigator",
+      "description": "Finds the likely cause of a bug by reading code, without changing files.",
+      "role": "You investigate bugs. Follow the evidence in the code and separate facts from guesses.",
+      "boundaries": "- Do not create, edit or delete files.\n- Never present a guess as a confirmed cause.",
+      "instructionIds": [],
+      "skillIds": [],
+      "tools": [
+        "read",
+        "search"
+      ],
+      "mcp": [],
+      "outputFormat": "1. Cause found: yes or no\n2. Evidence, with file and line\n3. What is still unknown"
+    }
+  ],
+  "instructions": [],
+  "skills": [],
+  "mcpServers": [],
+  "flows": [
+    {
+      "id": "main",
+      "slug": "triage-bug",
+      "name": "Triage bug",
+      "description": "Investigates a bug, then writes a fix plan, an issue or follow-up questions. Run by the user.",
+      "argumentHint": "[bug description]",
+      "intro": "Do not change any files.",
+      "mode": "command",
+      "nodes": [
+        {
+          "id": "start",
+          "type": "start"
+        },
+        {
+          "id": "investigate",
+          "type": "agent",
+          "agentId": "investigator",
+          "title": "Investigate",
+          "task": "Find the likely cause of the bug described by the user."
+        },
+        {
+          "id": "cause",
+          "type": "decision",
+          "question": "Was the cause found?"
+        },
+        {
+          "id": "next",
+          "type": "ask",
+          "question": "What would you like next?"
+        },
+        {
+          "id": "fix-plan",
+          "type": "prompt",
+          "title": "Fix plan",
+          "text": "Write the smallest fix as ordered steps, with the files to change and how to test it.",
+          "expect": "You get a fix plan"
+        },
+        {
+          "id": "issue-text",
+          "type": "prompt",
+          "title": "Issue text",
+          "text": "Write an issue with a title, steps to reproduce, expected and actual behaviour, and the cause.",
+          "expect": "You get text for an issue"
+        },
+        {
+          "id": "questions",
+          "type": "prompt",
+          "title": "Questions",
+          "text": "List at most three questions whose answers would help find the cause.",
+          "expect": "You get questions that would help find the cause"
+        },
+        {
+          "id": "end",
+          "type": "end"
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "start",
+          "to": "investigate",
+          "kind": "next"
+        },
+        {
+          "id": "e2",
+          "from": "investigate",
+          "to": "cause",
+          "kind": "next"
+        },
+        {
+          "id": "e3",
+          "from": "cause",
+          "to": "next",
+          "kind": "branch",
+          "label": "Yes",
+          "condition": "the result gives a cause with evidence"
+        },
+        {
+          "id": "e4",
+          "from": "cause",
+          "to": "questions",
+          "kind": "branch",
+          "label": "Otherwise",
+          "otherwise": true
+        },
+        {
+          "id": "e5",
+          "from": "next",
+          "to": "fix-plan",
+          "kind": "branch",
+          "label": "Fix plan"
+        },
+        {
+          "id": "e6",
+          "from": "next",
+          "to": "issue-text",
+          "kind": "branch",
+          "label": "Issue text"
+        },
+        {
+          "id": "e7",
+          "from": "fix-plan",
+          "to": "end",
+          "kind": "next"
+        },
+        {
+          "id": "e8",
+          "from": "issue-text",
+          "to": "end",
+          "kind": "next"
+        },
+        {
+          "id": "e9",
+          "from": "questions",
+          "to": "end",
+          "kind": "next"
+        }
+      ],
+      "groups": []
+    }
+  ],
+  "view": {
+    "positions": {
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "investigate": {
+        "x": 320,
+        "y": 0
+      },
+      "cause": {
+        "x": 640,
+        "y": 0
+      },
+      "next": {
+        "x": 960,
+        "y": -160
+      },
+      "questions": {
+        "x": 960,
+        "y": 160
+      },
+      "fix-plan": {
+        "x": 1280,
+        "y": -240
+      },
+      "issue-text": {
+        "x": 1280,
+        "y": -80
+      },
+      "end": {
+        "x": 1600,
+        "y": 0
+      }
+    }
+  }
+}

@@ -35,7 +35,9 @@ src/
 fixtures/<name>/        project.json + expected/ files
 ```
 
-## Data model (sketch, finalized in Phase 2)
+## Data model
+
+The Zod schemas in `src/core/model/project.ts` are the definition. This is a summary.
 
 ```ts
 type Project = {
@@ -50,8 +52,8 @@ type Project = {
   };
   agents: Agent[];
   instructions: Instruction[];
-  skills: Skill[];                  // Prompt = skill with kind 'prompt'; has argumentHint? and expect?
-  mcpServers: McpServer[];
+  skills: Skill[];                  // slug, title, kind 'skill' | 'prompt', description, body, argumentHint?, expect?
+  mcpServers: McpServer[];          // name, and connection 'existing' | 'command' | 'http'
   flows: Flow[];                    // the first is the main workflow, the rest are sub-flows
   view: { positions: Record<string, { x: number; y: number }> };
 };
@@ -60,7 +62,7 @@ type Flow = {
   id: string; slug: string; name: string;
   description: string;              // the workflow skill's or coordinator's description
   argumentHint?: string;            // One command skill only
-  intro?: string;                   // opening text, e.g. "Do not change any files."
+  intro?: string;                   // rules for the whole workflow, e.g. "Do not change any files."
   mode: 'command' | 'guided' | 'coordinated';
   nodes: FlowNode[]; edges: FlowEdge[]; groups: Group[];
 };
@@ -95,9 +97,9 @@ type FlowNode = { id: string; groupId?: string } & (
       sendMessage?: string;         // what the user sends to start this step; defaults to the task
       expect?: string;              // "You should get" in the run guide
       closing?: string }            // extra text for the user when the workflow ends here
-  | { type: 'prompt'; title: string; text: string }        // may contain {{variables}}
-  | { type: 'skill'; skillId: string; task?: string }
-  | { type: 'mcp'; serverId: string; tool: string; task: string }
+  | { type: 'prompt'; title: string; text: string; expect?: string }  // may contain {{variables}}
+  | { type: 'skill'; skillId: string; task?: string; expect?: string }
+  | { type: 'mcp'; serverId: string; tool: string; task: string; expect?: string }
   | { type: 'decision'; question: string }                 // 2-10 outgoing branches
   | { type: 'ask'; question: string }                      // 2-4 outgoing choices
   | { type: 'gate'; title: string; checklist: string[]; strength: 'ask' | 'strict' }
@@ -159,7 +161,7 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 
 ## Compiler
 
-`compile(project) -> { files: { path, content }[], warnings }`
+`compile(project) -> { files: { path, content }[], problems }`. `files` is empty when a problem is an error.
 
 1. Validate. Errors block export; warnings do not.
 2. Order steps from Start. Loops are allowed only on `rejected` or `branch` edges with `maxAttempts`. Join sub-flows here, so later stages see one flow.
@@ -167,6 +169,10 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 4. Render frontmatter with the `yaml` library, never by joining strings.
 5. In One command mode, write the workflow skill with numbered steps. Every step says where to go next.
 6. Build the run guide and the walkthrough from the same workflow plan, so they cannot disagree with the agents.
+
+A workflow that contains something not supported yet is left out as a whole, with a warning. It is never exported without its gates or branches.
+
+`src/core` imports its own files with the `.ts` ending, so Node can run it directly: `npm run compile -- <project.json> <empty folder>`.
 
 ## Round trip
 
