@@ -53,7 +53,6 @@ export type Worker = {
   outside: Access;
   /** Where it reaches outside: "web pages", or the name of an MCP server. */
   places: string[];
-  startsAgents: boolean;
   notes: string[];
 };
 
@@ -61,6 +60,8 @@ export type Approval = { strength: string; reject: string };
 
 /** What the walkthrough and the overview say about running a workflow. */
 export type Explain = {
+  /** How the workflow is run, in one or two sentences. */
+  how: (plan: StepsPlan) => string;
   /** What the user does before the first step. */
   start: (plan: StepsPlan) => RunStep;
   stop: (project: Project, plan: StepsPlan, stand: Stand) => Stop;

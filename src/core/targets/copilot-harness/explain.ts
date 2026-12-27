@@ -70,7 +70,7 @@ function chatStop(project: Project, plan: StepsPlan, step: Step): Stop {
   };
 }
 
-/** What a list of tool names allows. Names the app does not know could do anything. */
+/** What a list of tool names allows. MCP tools and names the app does not know could do anything. */
 function access(names: string[], unknown: string[]) {
   const has = (...tools: string[]) => tools.some((tool) => names.includes(tool));
   const runs = has('execute');
@@ -78,7 +78,7 @@ function access(names: string[], unknown: string[]) {
     .filter((name) => name.includes('/'))
     .map((name) => name.split('/')[0] ?? '');
   const or = (yes: boolean): Access =>
-    yes ? 'yes' : unknown.length > 0 ? 'unknown' : runs ? 'commands' : 'no';
+    yes ? 'yes' : runs ? 'commands' : unknown.length + servers.length > 0 ? 'unknown' : 'no';
   const places = [...(has('web') ? ['web pages'] : []), ...new Set(servers)];
   return {
     read: or(has('read', 'search')),
@@ -86,8 +86,19 @@ function access(names: string[], unknown: string[]) {
     run: or(runs),
     outside: or(places.length > 0),
     places,
-    startsAgents: has('agent'),
   };
+}
+
+function notesOn(names: string[], unknown: string[]) {
+  const servers = [...new Set(names.filter((name) => name.includes('/')))];
+  return [
+    ...(names.includes('agent')
+      ? ['It can start other agents. They use their own tools, which may do more.']
+      : []),
+    ...(servers.length + unknown.length > 0
+      ? [`AgentLoom cannot tell what these can do: ${[...servers, ...unknown].join(', ')}.`]
+      : []),
+  ];
 }
 
 function workerOf(project: Project, agent: Agent): Worker {
@@ -103,8 +114,7 @@ function workerOf(project: Project, agent: Agent): Worker {
     name: agent.name,
     tools,
     ...access(known, unknown),
-    notes:
-      unknown.length > 0 ? [`AgentLoom does not know what these do: ${unknown.join(', ')}.`] : [],
+    notes: notesOn(known, unknown),
   };
 }
 
@@ -116,8 +126,16 @@ const chatWorker: Worker = {
   run: 'unknown',
   outside: 'unknown',
   places: [],
-  startsAgents: true,
   notes: ['It follows the steps with the tools that are turned on in your chat.'],
+};
+
+const mcpOnly = (tools: string[]) => tools.filter((name) => name.includes('/'));
+
+const how = {
+  guided: 'You start each agent yourself, in one chat. Each one says which agent is next.',
+  command: 'You type one command in Copilot. One chat follows the steps and starts the agents.',
+  coordinated:
+    'You send your request to one agent, the coordinator. It follows the steps and starts the others.',
 };
 
 function workers(project: Project, plan: Plan): Worker[] {
@@ -129,12 +147,13 @@ function workers(project: Project, plan: Plan): Worker[] {
     name: coordinatorName(plan.flow),
     tools,
     ...access(tools, []),
-    notes: ['It follows the steps and starts the other agents.'],
+    notes: ['It follows the steps and starts the other agents.', ...notesOn(mcpOnly(tools), [])],
   };
   return [coordinator, ...agents];
 }
 
 export const explain: Explain = {
+  how: ({ flow }) => how[flow.mode],
   start: (plan) =>
     plan.flow.mode === 'guided'
       ? {
