@@ -32,7 +32,7 @@ import {
 } from './steps.ts';
 import { builtInTools, HANDOFF_TOOL } from './tools.ts';
 
-function toolNames(project: Project, agent: Agent) {
+export function toolNames(project: Project, agent: Agent) {
   const builtIn = builtInTools
     .map((tool) => tool.name)
     .filter((name) => agent.tools.includes(name));

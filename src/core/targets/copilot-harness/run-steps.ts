@@ -29,67 +29,84 @@ const optional = (prompt: Skill): RunStep => ({
   ...(prompt.expect && { expect: prompt.expect }),
 });
 
-function approval(plan: StepsPlan, gate: GateStep, title: string): RunStep {
-  const guided = plan.flow.mode === 'guided';
-  const { reject } = guided ? guidedApproval(plan, gate) : chatApproval(gate);
+type Work = Omit<RunStep, 'title'>;
+
+export const approvalOf = (plan: StepsPlan, gate: GateStep) => {
+  const { strength, reject } =
+    plan.flow.mode === 'guided' ? guidedApproval(plan, gate) : chatApproval(gate);
+  return { strength, reject: plain(reject) };
+};
+
+function approval(plan: StepsPlan, gate: GateStep): Work {
   const next = exitOf(gate, 'approved')?.to;
   const yes =
-    guided && next && next !== 'end' && next.type === 'agent'
+    plan.flow.mode === 'guided' && next && next !== 'end' && next.type === 'agent'
       ? `To approve, continue with ${next.agent.name}.`
       : 'To approve, say so.';
   return {
-    title,
     ...(gate.node.checklist.length > 0 && { checklist: gate.node.checklist.map(oneLine) }),
-    note: `${yes} To reject, ${plain(reject)}`,
+    note: `${yes} To reject, ${approvalOf(plan, gate).reject}`,
   };
 }
+
+/** What the user does in one step. Null when nothing is left to do for them. */
+export function guidedWork(plan: StepsPlan, step: Step): Work | null {
+  switch (step.type) {
+    case 'agent': {
+      const isFirst = step === plan.steps.find(({ type }) => type === 'agent');
+      const message = messageFor(step, isFirst);
+      return {
+        select: step.agent.name,
+        // The first message is the user's own request, so there is nothing to copy.
+        ...(isFirst ? { note: `Send: ${sentence(message)}` } : { send: message }),
+        expect: step.node.expect || 'Its result, under the heading "Handover"',
+      };
+    }
+    case 'gate':
+      return approval(plan, step);
+    case 'ask':
+      return { note: `Answer ${choices(step)}.` };
+    case 'decision':
+      return { note: 'The agent answers and says why.' };
+    default:
+      return null;
+  }
+}
+
+const guidedTitles: Partial<Record<Step['type'], string>> = {
+  gate: 'Approval: ',
+  ask: 'Question: ',
+  decision: 'Decision: ',
+};
 
 function guidedSteps(plan: StepsPlan): RunStep[] {
   let number = 0;
   return plan.steps.flatMap((step): RunStep[] => {
-    switch (step.type) {
-      case 'agent': {
-        number++;
-        const isFirst = number === 1;
-        const message = messageFor(step, isFirst);
-        return [
-          {
-            title: `${number}. ${step.title}`,
-            select: step.agent.name,
-            // The first message is the user's own request, so there is nothing to copy.
-            ...(isFirst ? { note: `Send: ${sentence(message)}` } : { send: message }),
-            expect: step.node.expect || 'Its result, under the heading "Handover"',
-          },
-        ];
-      }
-      case 'gate':
-        return [approval(plan, step, `Approval: ${oneLine(step.title)}`)];
-      case 'ask':
-        return [{ title: `Question: ${step.title}`, note: `Answer ${choices(step)}.` }];
-      case 'decision':
-        return [{ title: `Decision: ${step.title}`, note: 'The agent answers and says why.' }];
-      default:
-        return [];
-    }
+    const work = guidedWork(plan, step);
+    if (!work) return [];
+    const kind = step.type === 'agent' ? `${++number}. ` : guidedTitles[step.type];
+    const title = step.type === 'gate' ? oneLine(step.title) : step.title;
+    return [{ title: `${kind}${title}`, ...work }];
   });
 }
 
-function chatSteps(plan: StepsPlan): RunStep[] {
-  const { flow } = plan;
-  const start: RunStep =
-    flow.mode === 'coordinated'
-      ? { title: 'Start the workflow', select: coordinatorName(flow), note: 'Send your request.' }
-      : { title: 'Start the workflow', ...typed(flow) };
-  const steps = plan.steps.map((step): RunStep => {
-    const title = headingOf(step);
-    if (step.type === 'gate') return approval(plan, step, title);
-    if (step.type === 'ask') return { title, note: `Answer ${choices(step)}.` };
-    if (step.type === 'decision') return { title, note: 'Copilot chooses. Check its reason.' };
-    if (step.type === 'subflow') return { title, note: 'Its own steps follow.' };
-    return { title, expect: step.node.expect || 'Its result' };
-  });
-  return [start, ...steps];
+export function chatWork(plan: StepsPlan, step: Step): Work {
+  if (step.type === 'gate') return approval(plan, step);
+  if (step.type === 'ask') return { note: `Answer ${choices(step)}.` };
+  if (step.type === 'decision') return { note: 'Copilot chooses. Check its reason.' };
+  if (step.type === 'subflow') return { note: 'Its own steps follow.' };
+  return { expect: step.node.expect || 'Its result' };
 }
+
+export const chatStart = ({ flow }: StepsPlan): RunStep =>
+  flow.mode === 'coordinated'
+    ? { title: 'Start the workflow', select: coordinatorName(flow), note: 'Send your request.' }
+    : { title: 'Start the workflow', ...typed(flow) };
+
+const chatSteps = (plan: StepsPlan): RunStep[] => [
+  chatStart(plan),
+  ...plan.steps.map((step) => ({ title: headingOf(step), ...chatWork(plan, step) })),
+];
 
 /** What the user does at work, from the same plan as the run guide. */
 export function runSteps(project: Project, plan: Plan): RunStep[] {

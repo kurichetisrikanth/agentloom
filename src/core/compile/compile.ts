@@ -8,6 +8,9 @@ import { planWorkflow } from './plan.ts';
 
 const targets: Record<Project['target']['profile'], Target> = { 'copilot-harness': copilotHarness };
 
+/** How a project runs at work, in the words of the tool its files are for. */
+export const explainFor = (project: Project) => targets[project.target.profile].explain;
+
 export type CompileResult = {
   /** Empty when there is an error. */
   files: OutputFile[];
