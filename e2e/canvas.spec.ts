@@ -351,7 +351,8 @@ for (const theme of ['light', 'dark'] as const) {
     await shot('triage');
     await openFile(page, fixture('feature-delivery'));
     await expect(node(page, 'Gate')).toHaveCount(1);
-    await expect(page.getByRole('button', { name: 'Add a step between Approve' })).toHaveCount(1);
+    // One on the approval and one on the way back.
+    await expect(page.getByRole('button', { name: 'Add a step between Approve' })).toHaveCount(2);
     await shot('feature');
     await page.keyboard.press('ControlOrMeta+k');
     await page.getByPlaceholder('Find an item or a command').fill('All projects');

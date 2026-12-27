@@ -1,15 +1,17 @@
 import type { ElkNode } from 'elkjs';
 import { cardId, GAP, mainFlow, positionsOf, type XY } from '@/core/edit/flow';
+import { runningOrder } from '@/core/model/graph';
 import type { Project } from '@/core/model/project';
 
-export type Sizes = Map<string, { width: number; height: number }>;
+export type Sizes = Map<string, { width: number; height: number; exits?: Record<string, number> }>;
 
 /** New positions for everything on the canvas: steps from left to right, cards in a row below. */
 export async function tidy(project: Project, sizes: Sizes): Promise<Record<string, XY>> {
   // Large, and only needed here.
   const { default: Elk } = await import('elkjs/lib/elk.bundled.js');
   const flow = mainFlow(project);
-  const size = (id: string) => sizes.get(id) ?? { width: 240, height: 100 };
+  const size = (id: string) => sizes.get(id) ?? { width: 240, height: 100, exits: {} };
+  const rank = new Map(runningOrder(flow).map((node, i) => [node.id, i]));
   const graph: ElkNode = {
     id: 'root',
     layoutOptions: {
@@ -22,7 +24,7 @@ export async function tidy(project: Project, sizes: Sizes): Promise<Record<strin
       'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
     },
     children: flow.nodes.map((node) => {
-      const { width, height } = size(node.id);
+      const { width, height, exits = {} } = size(node.id);
       return {
         id: node.id,
         width,
@@ -32,14 +34,23 @@ export async function tidy(project: Project, sizes: Sizes): Promise<Record<strin
         ports: [
           { id: `${node.id}:in`, x: 0, y: height / 2, width: 0, height: 0 },
           { id: `${node.id}:out`, x: width, y: height / 2, width: 0, height: 0 },
+          // Every branch leaves from its own row.
+          ...Object.entries(exits).map(([id, y]) => ({ id, x: width, y, width: 0, height: 0 })),
         ],
       };
     }),
-    edges: flow.edges.map((edge) => ({
-      id: edge.id,
-      sources: [`${edge.from}:out`],
-      targets: [`${edge.to}:in`],
-    })),
+    // A line that goes back must not pull a step in front of the steps before it.
+    edges: flow.edges.flatMap(({ id, from, to }) =>
+      to && !((rank.get(to) ?? Infinity) <= (rank.get(from) ?? 0))
+        ? [
+            {
+              id: `line:${id}`,
+              sources: [size(from).exits?.[id] === undefined ? `${from}:out` : id],
+              targets: [`${to}:in`],
+            },
+          ]
+        : [],
+    ),
   };
   const { children = [] } = await new Elk().layout(graph);
   // Saved positions are the middle of the left side. ELK gives the top left corner.

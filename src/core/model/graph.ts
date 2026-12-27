@@ -84,3 +84,25 @@ export function endlessLines(edges: FlowEdge[]): FlowEdge[] {
   const unlimited = edges.filter((edge) => !edge.maxAttempts);
   return unlimited.filter((edge) => isInLoop(unlimited, edge));
 }
+
+/**
+ * The steps that can be reached from Start, each one before the steps it leads to. A line to a step
+ * that comes earlier in this list goes back.
+ */
+export function runningOrder(flow: Flow): FlowNode[] {
+  const nodes = new Map(flow.nodes.map((node) => [node.id, node]));
+  const seen = new Set<string>();
+  const order: FlowNode[] = [];
+  const visit = (node: FlowNode) => {
+    seen.add(node.id);
+    // Backwards, because the list is turned around at the end.
+    for (const { to = '' } of exitsOf(flow, node.id).reverse()) {
+      const next = nodes.get(to);
+      if (next && !seen.has(to)) visit(next);
+    }
+    order.push(node);
+  };
+  const start = flow.nodes.find((node) => node.type === 'start');
+  if (start) visit(start);
+  return order.reverse();
+}

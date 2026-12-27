@@ -78,17 +78,23 @@ function editAndGet(result: items.Edited) {
   return result.id;
 }
 
-export const addStep = (source: items.Source & { kind: items.StepKind }, place: items.Place) =>
+export const addStep = (source: items.StepSource, place: items.Place) =>
   editAndGet(items.addStep(currentProject(), source, place, newId));
 export const placeInstruction = (id: string | undefined, at: flows.XY) =>
   editAndGet(items.placeInstruction(currentProject(), id, at, newId));
 export const attach = (agentId: string, source: items.Source) =>
   commit(items.attach(currentProject(), agentId, source, newId));
-export const connect = (from: string, to: string) =>
-  commit(flows.connect(currentProject(), from, to, newId));
+export const connect = (from: string, to: string, exitId?: string) =>
+  commit(flows.connect(currentProject(), from, to, newId, exitId));
+/** Takes away one line. A branch keeps its name and condition. */
+export const disconnect = (edgeId: string) => commit(items.remove(currentProject(), [], [edgeId]));
+export const addBranch = (nodeId: string) =>
+  commit(flows.addBranch(currentProject(), nodeId, newId));
 export const detach = edit(items.detach);
 export const remove = edit(items.remove);
 export const deleteItem = edit(items.deleteItem);
+export const removeBranch = edit(flows.removeBranch);
+export const changeExit = edit(flows.changeExit);
 export const move = edit(flows.withPositions);
 
 export const rename = (id: string, name: string) =>

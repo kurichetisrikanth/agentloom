@@ -61,7 +61,7 @@ export function ContextBar() {
 }
 
 /** The same for a line. `x` and `y` are its middle. */
-export function LineBar(p: { id: string; x: number; y: number; canInsert: boolean }) {
+export function LineBar(p: { id: string; x: number; y: number }) {
   const { id, x, y } = p;
   const alone = useCanvas((s) => s.nodes.length === 0 && s.edges.length === 1 && !s.picker);
   if (!alone) return null;
@@ -69,18 +69,16 @@ export function LineBar(p: { id: string; x: number; y: number; canInsert: boolea
     <EdgeToolbar edgeId={id} x={x} y={y} isVisible>
       <div className="-translate-y-10">
         <Bar>
-          {p.canInsert && (
-            <button
-              type="button"
-              className={button}
-              onClick={(event) => {
-                const rect = event.currentTarget.getBoundingClientRect();
-                openPicker({ type: 'step', edgeId: id, at: { x: rect.left, y: rect.bottom + 8 } });
-              }}
-            >
-              <Plus size={15} aria-hidden /> Add step
-            </button>
-          )}
+          <button
+            type="button"
+            className={button}
+            onClick={(event) => {
+              const rect = event.currentTarget.getBoundingClientRect();
+              openPicker({ type: 'step', edgeId: id, at: { x: rect.left, y: rect.bottom + 8 } });
+            }}
+          >
+            <Plus size={15} aria-hidden /> Add step
+          </button>
           <Delete />
         </Bar>
       </div>

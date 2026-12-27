@@ -1,7 +1,14 @@
-import { Handle, type NodeProps, Position, useConnection } from '@xyflow/react';
+import {
+  Handle,
+  type NodeProps,
+  Position,
+  useConnection,
+  useUpdateNodeInternals,
+} from '@xyflow/react';
 import { Plus } from 'lucide-react';
-import { type DragEvent, memo } from 'react';
+import { type DragEvent, memo, useEffect } from 'react';
 import { cardId, connectProblem, instructionIdOf, mainFlow } from '@/core/edit/flow';
+import { exitName, exitsOf, isBranching } from '@/core/model/graph';
 import { type Dragged, select, useCanvas } from '@/state/canvas';
 import { currentProject, useProject } from '@/state/project';
 import { openAttach } from './commands';
@@ -30,6 +37,7 @@ export function startDrag(event: DragEvent, item: Dragged, name: string) {
 /** How the node reacts to what is being dragged over the canvas. */
 function useLook(id: string, selected: boolean): NodeLook {
   const from = useConnection((connection) => connection.fromNode?.id ?? null);
+  const exit = useConnection((connection) => connection.fromHandle?.id ?? undefined);
   const drag = useCanvas(({ dragged, over }): NodeLook | null => {
     // Agents and later items attach to nothing, so there is nothing to light up.
     if (!dragged || dragged.kind === 'agent') return null;
@@ -39,7 +47,8 @@ function useLook(id: string, selected: boolean): NodeLook {
     return over?.type === 'node' && over.id === id ? 'over' : 'drop';
   });
   if (drag) return drag;
-  if (from && from !== id) return connectProblem(currentProject(), from, id) ? 'dimmed' : 'drop';
+  if (from && from !== id)
+    return connectProblem(currentProject(), from, id, exit) ? 'dimmed' : 'drop';
   return selected ? 'selected' : 'normal';
 }
 
@@ -47,9 +56,12 @@ function Body({ id, item, look }: { id: string; item: Described; look: NodeLook 
   const project = useProject((s) => s.project);
   const landed = useCanvas((s) => (s.landed?.agentId === item.itemId ? s.landed?.itemId : null));
   const node = mainFlow(project).nodes.find((entry) => entry.id === id);
-  const branches = mainFlow(project)
-    .edges.filter((edge) => edge.from === id)
-    .map((edge) => edge.label ?? edge.kind);
+  const exits = exitsOf(mainFlow(project), id).map((edge) => ({
+    id: edge.id,
+    name: exitName(edge),
+    open: !edge.to,
+  }));
+  const handle = (exitId: string) => <Handle type="source" position={Position.Right} id={exitId} />;
   switch (item.kind) {
     case 'start':
     case 'end':
@@ -86,16 +98,27 @@ function Body({ id, item, look }: { id: string; item: Described; look: NodeLook 
         </AgentNode>
       );
     case 'decision':
-      return <DecisionNode question={item.title} branches={branches} look={look} />;
+      return <DecisionNode question={item.title} exits={exits} handle={handle} look={look} />;
     case 'ask':
-      return <AskNode question={item.title} choices={branches} look={look} />;
+      return <AskNode question={item.title} exits={exits} handle={handle} look={look} />;
     case 'gate':
       return (
         <GateNode
           title={item.title}
           strength={node?.type === 'gate' ? node.strength : 'ask'}
           look={look}
-        />
+        >
+          {exits.map((exit, i) => (
+            <Handle
+              key={exit.id}
+              type="source"
+              position={Position.Right}
+              id={exit.id}
+              style={{ top: i === 0 ? '50%' : '86%' }}
+              title={exit.name}
+            />
+          ))}
+        </GateNode>
       );
     case 'subflow':
       return <SubflowNode name={item.title} steps={stepsIn(id)} look={look} />;
@@ -124,15 +147,26 @@ export const CanvasNode = memo(function CanvasNode({ id, selected }: NodeProps) 
   const project = useProject((s) => s.project);
   const look = useLook(id, selected);
   const item = describeItem(project, id);
+  const exits = exitsOf(mainFlow(project), id)
+    .map((edge) => edge.id)
+    .join();
+  const measure = useUpdateNodeInternals();
+  // Lines start at the rows, so they are measured again when rows are added, removed or moved.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `exits` is what changes the rows
+  useEffect(() => measure(id), [measure, id, exits]);
   if (!item) return null;
   const isStep = !instructionIdOf(id);
+  const node = mainFlow(project).nodes.find((entry) => entry.id === id);
+  const hasExits = !!node && isBranching(node);
   return (
     <>
       {isStep && item.kind !== 'start' && (
         <Handle type="target" position={Position.Left} isConnectableStart={false} />
       )}
       <Body id={id} item={item} look={look} />
-      {isStep && item.kind !== 'end' && <Handle type="source" position={Position.Right} />}
+      {isStep && item.kind !== 'end' && !hasExits && (
+        <Handle type="source" position={Position.Right} />
+      )}
     </>
   );
 });

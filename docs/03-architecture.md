@@ -108,7 +108,8 @@ type FlowNode = { id: string; groupId?: string } & (
 );
 
 type FlowEdge = {
-  id: string; from: string; to: string;
+  id: string; from: string;
+  to?: string;                      // left out while a branch leads nowhere, which blocks export
   kind: 'next' | 'approved' | 'rejected' | 'branch';
   label?: string;
   condition?: string;               // plain language, on decision branches
@@ -145,7 +146,7 @@ Invalid targets are dimmed during the drag and give a one-line reason.
 
 In every mode the model reads the steps and follows them. No engine guarantees the path.
 
-**In Guided mode**, consecutive steps that are not agents (prompt, skill, MCP, decision, ask user) are written into the agent before them. If a flow starts with one, the validator asks for an agent first. A decision becomes several possible "next agent" lines.
+**In Guided mode**, consecutive steps that are not agents (prompt, skill, MCP, decision, ask user) are written into the agent before them. If a flow starts with one, the validator asks for an agent first. If one of them is a decision or a question, the agent gets them as numbered steps under "When you finish", and each branch says which agent is next.
 
 **Strict gate rules**
 
@@ -162,8 +163,10 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 
 ## Editing rules
 
-- A step with one way out has one next step, so a new line from it replaces the old one. Loops are refused unless they are limited retries.
-- Removing a step joins the steps around it. An agent is removed with its last step.
+- Each way out of a step has one next step, so a new line from it replaces the old one.
+- A line that closes a loop puts a limit of 3 attempts on the last branch in that loop. Without a branch there, the line is refused. A limit on a line outside a loop has no effect.
+- A branch belongs to its decision or question. Deleting its line, or the step it leads to, leaves the branch open with its name and condition, and export is blocked until it leads somewhere.
+- Removing a step joins the steps around it. For a decision, question or gate, the first branch or the approval is joined. An agent is removed with its last step.
 - An instruction card means "whole project" or "matching files". Attaching a whole-project instruction to an agent takes it off the canvas, so the agent does not get the text twice.
 - Copying a step copies its agent but shares its instructions and skills.
 - A field never puts anything into the project that could not be opened again. A file name that is taken, or a value for an MCP server that looks like a secret, stays in the field with a reason until it is corrected.
@@ -176,13 +179,13 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 `compile(project) -> { files: { path, content }[], problems }`. `files` is empty when a problem is an error.
 
 1. Validate. Errors block export; warnings do not.
-2. Order steps from Start. Loops are allowed only on `rejected` or `branch` edges with `maxAttempts`. Join sub-flows here, so later stages see one flow.
+2. Order steps from Start, each one before the steps it leads to. Loops are allowed only on `rejected` or `branch` edges with `maxAttempts`. Join sub-flows here, so later stages see one flow.
 3. Build each agent body in this order: role, boundaries, attached instructions, attached prompts, skills to use, task per step, output format, next step.
 4. Render frontmatter with the `yaml` library, never by joining strings.
 5. In One command mode, write the workflow skill with numbered steps. Every step says where to go next.
 6. Build the run guide and the walkthrough from the same workflow plan, so they cannot disagree with the agents.
 
-A workflow that contains something not supported yet is left out as a whole, with a warning. It is never exported without its gates or branches.
+A workflow that contains something not supported yet is left out as a whole, with a warning. It is never exported without its gates or branches. A workflow with steps that are not connected blocks export.
 
 `src/core` imports its own files with the `.ts` ending, so Node can run it directly: `npm run compile -- <project.json> <empty folder>`.
 

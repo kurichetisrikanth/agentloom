@@ -4,15 +4,15 @@ import {
   nounOf,
   placeInstructionProblem,
   type Source,
-  type StepKind,
+  type StepSource,
 } from '@/core/edit/items';
 import type { BuiltInTool, Project } from '@/core/model/project';
 import type { Dragged, Over } from '@/state/canvas';
-import { items } from '../items';
+import { canAdd, type ItemKind, isStepKind, items } from '../items';
 
 /** What a drop here would do, or why it is not possible. */
 export type Drop =
-  | { ok: true; text: string; action: 'step'; source: Source & { kind: StepKind }; edgeId?: string }
+  | { ok: true; text: string; action: 'step'; source: StepSource; edgeId?: string }
   | { ok: true; text: string; action: 'place'; id?: string }
   | { ok: true; text: string; action: 'attach'; agentId: string; source: Source }
   | { ok: true; text: string; action: 'tool'; agentId: string; tool: BuiltInTool }
@@ -34,9 +34,32 @@ function checkTool(project: Project, tool: BuiltInTool, over: Exclude<Over, null
   return { ok: true, text, action: 'tool', agentId: agent.id, tool };
 }
 
+/** Decisions, questions and gates are only steps. They cannot be attached or reused. */
+function checkLogic(kind: ItemKind, over: Exclude<Over, null>): Drop {
+  const label = items[kind].label;
+  if (!canAdd(kind) || !isStepKind(kind)) return no(`${label} cannot be added yet.`);
+  if (over.type === 'node') return no(`${label} is a step. Drop it on a line or on empty canvas.`);
+  const source = { kind };
+  if (over.type === 'edge') {
+    return {
+      ok: true,
+      text: `Insert ${items[kind].insert} here`,
+      action: 'step',
+      source,
+      edgeId: over.id,
+    };
+  }
+  return {
+    ok: true,
+    text: 'Add as a step. Drop it on a line to insert it.',
+    action: 'step',
+    source,
+  };
+}
+
 export function checkDrop(project: Project, dragged: Dragged, over: Exclude<Over, null>): Drop {
   if (dragged.kind === 'tool') return checkTool(project, dragged.id, over);
-  if (!isSource(dragged)) return no(`${items[dragged.kind].label} cannot be added yet.`);
+  if (!isSource(dragged)) return checkLogic(dragged.kind, over);
   const { kind, id } = dragged;
   const source = { kind, ...(id && { id }) };
   const name = nounOf(kind);
@@ -56,10 +79,6 @@ export function checkDrop(project: Project, dragged: Dragged, over: Exclude<Over
       source,
     };
   }
-  if (over.type === 'edge') {
-    const line = mainFlow(project).edges.find((edge) => edge.id === over.id);
-    if (line?.maxAttempts) return no('A step cannot be added to a retry line.');
-  }
   if (kind === 'instruction') {
     if (over.type === 'edge') return no('An instruction is not a step. Drop it on an agent.');
     const problem = placeInstructionProblem(project, id);
@@ -75,7 +94,7 @@ export function checkDrop(project: Project, dragged: Dragged, over: Exclude<Over
   if (over.type === 'edge') {
     return {
       ok: true,
-      text: `Insert the ${kind === 'mcp' ? 'MCP tool' : name} here`,
+      text: `Insert ${items[kind].insert} here`,
       action: 'step',
       source: step,
       edgeId: over.id,

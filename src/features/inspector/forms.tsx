@@ -1,6 +1,5 @@
 import { ArrowUp, X } from 'lucide-react';
 import { Tabs } from 'radix-ui';
-import type { ReactNode } from 'react';
 import type { At } from '@/core/edit/fields';
 import { mainFlow } from '@/core/edit/flow';
 import type { Agent, FlowNode, Instruction, McpServer, Skill } from '@/core/model/project';
@@ -22,14 +21,20 @@ import { attachedTo } from '../canvas/describe';
 import { hueOf, items, listFor } from '../items';
 import { secondary } from '../projects/ProjectDialogs';
 import { IconButton } from '../shell/IconButton';
-import { Choices, Field, Input, Lines, labelText, linkButton, Select, Switch } from './fields';
+import {
+  Choices,
+  Field,
+  Input,
+  Lines,
+  labelText,
+  linkButton,
+  Select,
+  Stack,
+  Switch,
+} from './fields';
 import { ServerAccess, ToolSwitches } from './Tools';
 
 type StepOf<T extends FlowNode['type']> = Extract<FlowNode, { type: T }>;
-
-const Stack = ({ children }: { children: ReactNode }) => (
-  <div className="mt-3 grid gap-3">{children}</div>
-);
 
 const settings = () => useUi.getState().setDialog('settings');
 

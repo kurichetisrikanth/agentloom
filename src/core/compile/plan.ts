@@ -1,4 +1,4 @@
-import { exitName, exitsOf, isInLoop } from '../model/graph.ts';
+import { exitName, exitsOf, isInLoop, runningOrder } from '../model/graph.ts';
 import type { Agent, Flow, FlowNode, McpServer, Project, Skill } from '../model/project.ts';
 
 type NodeOf<T extends FlowNode['type']> = Extract<FlowNode, { type: T }>;
@@ -61,25 +61,13 @@ export function planWorkflow(project: Project): Plan {
 /** Every step that can be reached, each one before the steps it leads to, apart from loops. */
 function stepsOf(project: Project, flow: Flow): Step[] {
   const nodes = new Map(flow.nodes.map((node) => [node.id, node]));
-  const start = flow.nodes.find((node) => node.type === 'start');
-  const steps = new Map<string, Step>();
-  const order: Step[] = [];
-  const visit = (node: FlowNode) => {
-    const step = toStep(project, node);
-    if (step) steps.set(node.id, step);
-    // Backwards, because the list is turned around at the end.
-    for (const { to = '' } of exitsOf(flow, node.id).reverse()) {
-      const next = nodes.get(to);
-      if (next && !steps.has(to) && next.type !== 'start') visit(next);
-    }
-    if (step) order.push(step);
-  };
-  if (start) visit(start);
+  const order = runningOrder(flow).flatMap((node) => toStep(project, node) ?? []);
+  const steps = new Map(order.map((step) => [step.node.id, step]));
   const target = (id: string | undefined) => {
     const node = nodes.get(id ?? '');
     return node?.type === 'end' ? 'end' : (steps.get(id ?? '') ?? null);
   };
-  order.reverse().forEach((step, i) => {
+  order.forEach((step, i) => {
     step.number = String(i + 1);
     const exits = exitsOf(flow, step.node.id);
     step.exits = exits.map((edge) => ({

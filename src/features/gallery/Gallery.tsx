@@ -22,6 +22,8 @@ const looks: [NodeLook, string][] = [
   ['problem', 'Problem'],
 ];
 
+const rows = (...names: string[]) => names.map((name) => ({ id: name, name }));
+
 const nodes: [string, (look: NodeLook) => ReactNode][] = [
   [
     'Agent',
@@ -67,9 +69,9 @@ const nodes: [string, (look: NodeLook) => ReactNode][] = [
   ],
   [
     'Decision',
-    (look) => <DecisionNode look={look} question="Tests pass?" branches={['Yes', 'No']} />,
+    (look) => <DecisionNode look={look} question="Tests pass?" exits={rows('Yes', 'No')} />,
   ],
-  ['Ask user', (look) => <AskNode look={look} question="Which area?" choices={['API', 'UI']} />],
+  ['Ask user', (look) => <AskNode look={look} question="Which area?" exits={rows('API', 'UI')} />],
   ['Gate, Strict', (look) => <GateNode look={look} title="Approve the plan" strength="strict" />],
   ['Gate, Ask', (look) => <GateNode look={look} title="Approve the plan" strength="ask" />],
   ['Sub-flow', (look) => <SubflowNode look={look} name="Code review" steps={4} />],

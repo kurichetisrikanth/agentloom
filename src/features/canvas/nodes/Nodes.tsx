@@ -96,33 +96,49 @@ export function CompactNode(
   );
 }
 
-export function DecisionNode(p: Look & { question: string; branches: string[] }) {
+/** A way out of a step. `open` means that it does not lead anywhere yet. */
+export type ExitRow = { id: string; name: string; open?: boolean };
+
+/** One row for each way out. `handle` draws the point where its line starts. */
+function Exits({ exits, handle }: { exits: ExitRow[]; handle?: (id: string) => ReactNode }) {
+  return (
+    <ul>
+      {exits.map(({ id, name, open }) => (
+        <li key={id} data-open={open} title={open ? 'Not connected yet' : undefined}>
+          <span>{name || 'No name'}</span>
+          {handle ? handle(id) : <i />}
+        </li>
+      ))}
+    </ul>
+  );
+}
+type WithExits = Look & {
+  question: string;
+  exits: ExitRow[];
+  handle?: (id: string) => ReactNode;
+};
+
+export function DecisionNode(p: WithExits) {
   return (
     <Frame form="decision" kind="decision" look={p.look}>
       <Head kind="decision" title={p.question} />
-      <ul>
-        {p.branches.map((branch) => (
-          <li key={branch}>{branch}</li>
-        ))}
-      </ul>
+      <Exits exits={p.exits} handle={p.handle} />
     </Frame>
   );
 }
 
-export function AskNode(p: Look & { question: string; choices: string[] }) {
+export function AskNode(p: WithExits) {
   return (
     <Frame form="ask" kind="ask" look={p.look}>
       <Head kind="ask" title={p.question} />
-      <ul>
-        {p.choices.map((choice) => (
-          <li key={choice}>{choice}</li>
-        ))}
-      </ul>
+      <Exits exits={p.exits} handle={p.handle} />
     </Frame>
   );
 }
 
-export function GateNode(p: Look & { title: string; strength: 'ask' | 'strict' }) {
+export function GateNode(
+  p: Look & { title: string; strength: 'ask' | 'strict'; children?: ReactNode },
+) {
   const Icon = items.gate.icon;
   return (
     <Frame form="gate" kind="gate" look={p.look}>
@@ -130,6 +146,7 @@ export function GateNode(p: Look & { title: string; strength: 'ask' | 'strict' }
       <Icon size={22} aria-hidden />
       <span className="al-title">{p.title}</span>
       <span className="al-strength">{p.strength === 'strict' ? 'Strict' : 'Ask'}</span>
+      {p.children}
     </Frame>
   );
 }

@@ -2,12 +2,13 @@ import { Command } from 'cmdk';
 import { Popover } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { connectProblem, mainFlow, type XY } from '@/core/edit/flow';
-import { attachProblem, nounOf, type Source, type StepKind } from '@/core/edit/items';
+import { attachProblem, nounOf, type Source, type StepSource } from '@/core/edit/items';
+import { exitName, exitsOf } from '@/core/model/graph';
 import type { Project } from '@/core/model/project';
 import { openPicker, type Picker as PickerState, selectAndFocus, useCanvas } from '@/state/canvas';
-import { addStep, connect, currentProject, useProject } from '@/state/project';
-import { hueOf, type ItemKind, items } from '../items';
-import { attachCard, attachWithNotice, elementOf } from './commands';
+import { addStep, currentProject, useProject } from '@/state/project';
+import { canAdd, hueOf, type ItemKind, isStepKind, itemKinds, items } from '../items';
+import { attachCard, attachWithNotice, connect, elementOf } from './commands';
 import { describeItem, labelOf } from './describe';
 
 type Choice = { key: string; kind: ItemKind | null; text: string; run: () => void };
@@ -24,7 +25,7 @@ function sectionsFor(picker: PickerState, project: Project): Section[] {
   switch (picker.type) {
     case 'step': {
       const { from, edgeId, place } = picker;
-      const add = (source: Source & { kind: StepKind }) =>
+      const add = (source: StepSource) =>
         selectAndFocus(
           addStep(source, {
             ...(place && { at: place }),
@@ -35,12 +36,14 @@ function sectionsFor(picker: PickerState, project: Project): Section[] {
       return [
         {
           heading: 'New step',
-          choices: (['agent', 'prompt', 'skill', 'mcp'] as const).map((kind) => ({
-            key: `new-${kind}`,
-            kind,
-            text: items[kind].label,
-            run: () => add({ kind }),
-          })),
+          choices: itemKinds
+            .filter((kind) => canAdd(kind) && isStepKind(kind))
+            .map((kind) => ({
+              key: `new-${kind}`,
+              kind,
+              text: items[kind].label,
+              run: () => isStepKind(kind) && add({ kind }),
+            })),
         },
         {
           heading: 'From the library',
@@ -96,18 +99,27 @@ function sectionsFor(picker: PickerState, project: Project): Section[] {
     }
     case 'connect': {
       const { from } = picker;
-      return [
-        {
-          heading: 'Connect to',
-          choices: mainFlow(project).nodes.flatMap((node) => {
-            const item = describeItem(project, node.id);
-            if (!item || connectProblem(project, from, node.id)) return [];
-            const kind = item.kind === 'start' || item.kind === 'end' ? null : item.kind;
-            const text = kind ? item.title : labelOf(item.kind);
-            return [{ key: node.id, kind, text, run: () => connect(from, node.id) }];
-          }),
-        },
-      ];
+      const flow = mainFlow(project);
+      const exits = exitsOf(flow, from).filter((edge) => edge.kind !== 'next');
+      // A step with branches offers every step once for each of them.
+      const ways = exits.length > 0 ? exits : [undefined];
+      return ways.map((exit) => ({
+        heading: exit ? `${exitName(exit)}: connect to` : 'Connect to',
+        choices: flow.nodes.flatMap((node) => {
+          const item = describeItem(project, node.id);
+          if (!item || connectProblem(project, from, node.id, exit?.id)) return [];
+          const kind = item.kind === 'start' || item.kind === 'end' ? null : item.kind;
+          const text = kind ? item.title : labelOf(item.kind);
+          return [
+            {
+              key: `${exit?.id ?? ''} ${node.id}`,
+              kind,
+              text,
+              run: () => connect(from, node.id, exit?.id),
+            },
+          ];
+        }),
+      }));
     }
   }
 }

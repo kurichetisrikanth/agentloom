@@ -220,8 +220,7 @@
   display: grid;
   gap: 4px;
 }
-.al-decision li::after {
-  content: "";
+.al-node li > i {
   position: absolute;
   right: -13px;
   width: 10px;
@@ -229,6 +228,17 @@
   background: var(--surface);
   border: 2px solid var(--hue);
   border-radius: 50%;
+}
+:is(.al-decision, .al-ask) li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A way out that does not lead anywhere yet */
+.al-node li[data-open="true"] {
+  background: transparent;
+  outline: 1.5px dashed var(--wire);
+  outline-offset: -1.5px;
 }
 
 /* Ask user: a speech shape */
@@ -252,18 +262,27 @@
 .al-ask[data-look="problem"]::before {
   background: var(--problem);
 }
+.al-ask {
+  padding: 14px 8px 8px;
+}
+.al-ask .al-head {
+  padding: 0 6px 10px;
+}
 .al-ask ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
+  display: grid;
+  gap: 4px;
 }
 .al-ask li {
-  height: 28px;
-  padding: 0 11px;
-  border: 1.5px solid var(--hue);
-  border-radius: 14px;
+  position: relative;
+  justify-content: flex-end;
+  height: 32px;
+  padding: 0 14px;
+  border: 1.5px solid color-mix(in srgb, var(--hue) 55%, transparent);
+  border-radius: 16px;
   font-weight: 600;
+}
+.al-ask li[data-open="true"] {
+  border-color: transparent;
 }
 
 /* Approval gate: a lit barrier across the line. Solid beam is Strict, broken beam is Ask. */
@@ -465,6 +484,17 @@
 .react-flow__handle.connectingfrom {
   border-color: var(--accent);
 }
+.al-node li > .react-flow__handle {
+  right: -8px;
+  border-color: var(--hue);
+}
+.al-ask li > .react-flow__handle {
+  right: -9.5px;
+}
+.al-node .react-flow__handle:hover,
+.al-node .react-flow__handle.connectingfrom {
+  border-color: var(--accent);
+}
 /* The compact outlines start or end outside their box. */
 .react-flow__node[data-kind="mcp"] .react-flow__handle-left {
   left: 0;
@@ -511,7 +541,7 @@
 
 /* Zoom levels. Far: name and icon. Middle: description and counts. Near: every attached item. */
 [data-zoom="middle"] .al-agent ul,
-[data-zoom="far"] :is(.al-node p, .al-node ul, .al-count) {
+[data-zoom="far"] :is(.al-node p, .al-agent ul, .al-count) {
   display: none;
 }
 [data-zoom="middle"] .al-count {
