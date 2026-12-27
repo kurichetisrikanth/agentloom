@@ -1,7 +1,8 @@
 import { Command } from 'cmdk';
 import { Group, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
+import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { canvasIds, selectAndFocus, useCanvas } from '@/state/canvas';
 import { endTyping, redo, undo, useOpenFlow, useShown } from '@/state/project';
@@ -153,6 +154,15 @@ function CommandMenu() {
           <Command.Item className={row} onSelect={view('overview')}>
             Go to Overview
           </Command.Item>
+          <Command.Item
+            className={row}
+            onSelect={onCanvas(() => {
+              ui.setProblems(true);
+              document.getElementById('open-problems')?.focus();
+            })}
+          >
+            Show problems
+          </Command.Item>
           <Command.Item className={row} onSelect={toggle('library')}>
             {ui.library.open ? 'Close library' : 'Open library'}
           </Command.Item>
@@ -237,6 +247,10 @@ export function Dialogs() {
   const incoming = useIncoming((s) => s.project);
   /** What had the focus before, to go back there. */
   const opener = useRef<Element | null>(null);
+  // A message from before would cover the buttons of the dialog.
+  useEffect(() => {
+    if (dialog) toast.dismiss();
+  }, [dialog]);
   const close = () => {
     setDialog(null);
     endTyping();
@@ -253,7 +267,11 @@ export function Dialogs() {
           aria-describedby={undefined}
           className={cn(
             'floating panel-in fixed inset-x-0 z-30 mx-auto overflow-hidden outline-none',
-            dialog === 'text' ? 'top-[6vh] w-[min(920px,94vw)]' : 'top-[14vh] w-[min(560px,92vw)]',
+            dialog === 'text'
+              ? 'top-[6vh] w-[min(920px,94vw)]'
+              : dialog === 'export'
+                ? 'top-[6vh] w-[min(720px,94vw)]'
+                : 'top-[14vh] w-[min(560px,92vw)]',
           )}
           onOpenAutoFocus={(event) => {
             opener.current = document.activeElement;
