@@ -1,6 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import { centre, dock, downloadText, drag, line, node, openFile, threeAgents } from './helpers';
+import {
+  centre,
+  dock,
+  downloadText,
+  drag,
+  line,
+  node,
+  openFile,
+  start,
+  threeAgents,
+} from './helpers';
 
 const fixture = (name: string) => readFileSync(`fixtures/${name}/project.json`, 'utf8');
 const inspector = (page: Page) => page.locator('#inspector');
@@ -68,7 +78,7 @@ test('branches are edited in the inspector, without a mouse', async ({ page }) =
 });
 
 test('a branch without a line stays, and blocks export', async ({ page }) => {
-  await page.goto('/');
+  await start(page);
   await openFile(page, fixture('triage-bug'));
   await line(page, 'Was the cause found?', 'Questions, Otherwise').focus();
   await page.keyboard.press('Enter');
@@ -87,7 +97,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.waitForTimeout(350);
       await page.screenshot({ path: info.outputPath(`${name}-${theme}.png`) });
     };
-    await page.goto('/');
+    await start(page);
     await openFile(page, fixture('triage-bug'));
     await node(page, 'Decision').click();
     await shot('decision');
@@ -131,7 +141,7 @@ test('G puts a gate on a line, and Strict offers to switch to Guided', async ({ 
 });
 
 test('settings explain a Strict gate that does not fit the run mode', async ({ page }) => {
-  await page.goto('/');
+  await start(page);
   await openFile(page, fixture('feature-delivery'));
   await expect(node(page, 'Gate')).toHaveCount(1);
   await page.keyboard.press('ControlOrMeta+k');
@@ -149,7 +159,7 @@ test('settings explain a Strict gate that does not fit the run mode', async ({ p
 });
 
 test('an unsafe agent before a Strict gate blocks export', async ({ page }) => {
-  await page.goto('/');
+  await start(page);
   await openFile(page, fixture('feature-delivery'));
   await node(page, 'Agent Planner').click();
   await inspector(page).getByRole('tab', { name: 'Tools' }).click();
@@ -170,7 +180,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.waitForTimeout(350);
       await page.screenshot({ path: info.outputPath(`${name}-${theme}.png`) });
     };
-    await page.goto('/');
+    await start(page);
     await openFile(page, fixture('feature-delivery'));
     await node(page, 'Gate').click();
     await page.keyboard.press('f');

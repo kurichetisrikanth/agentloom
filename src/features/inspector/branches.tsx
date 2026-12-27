@@ -10,7 +10,9 @@ import {
   removeBranch,
   setStrength,
   update,
+  useOpenFlow,
   useProject,
+  useShown,
 } from '@/state/project';
 import { connect } from '../canvas/commands';
 import { describeItem, spokenName } from '../canvas/describe';
@@ -22,7 +24,7 @@ type StepOf<T extends FlowNode['type']> = Extract<FlowNode, { type: T }>;
 
 /** Where one way out of a step leads. The same as dragging its line on the canvas. */
 export function LeadsTo({ edge, label }: { edge: FlowEdge; label: string }) {
-  const project = useProject((s) => s.project);
+  const project = useShown((shown) => shown);
   const { nodes, edges } = mainFlow(project);
   const options = nodes.flatMap((node): [string, string][] => {
     const item = describeItem(project, node.id);
@@ -52,7 +54,7 @@ export function LeadsTo({ edge, label }: { edge: FlowEdge; label: string }) {
 }
 
 function BranchFields({ edge, canRemove }: { edge: FlowEdge; canRemove: boolean }) {
-  const step = useProject((s) => mainFlow(s.project).nodes.find((node) => node.id === edge.from));
+  const step = useShown((project) => mainFlow(project).nodes.find((node) => node.id === edge.from));
   const isDecision = step?.type === 'decision';
   const name = exitName(edge) || 'without a name';
   return (
@@ -101,7 +103,7 @@ function BranchFields({ edge, canRemove }: { edge: FlowEdge; canRemove: boolean 
 
 /** A decision, which Copilot answers, or a question, which the user answers. */
 export function ChoiceForm({ step }: { step: StepOf<'decision' | 'ask'> }) {
-  const flow = useProject((s) => mainFlow(s.project));
+  const flow = useShown(mainFlow);
   const exits = exitsOf(flow, step.id);
   const [least, most] = branchLimits[step.type];
   const isDecision = step.type === 'decision';
@@ -143,12 +145,13 @@ type Strength = StepOf<'gate'>['strength'];
 
 /** An approval. Says honestly how strong it is, and offers what a Strict gate needs. */
 export function GateForm({ step }: { step: StepOf<'gate'> }) {
-  const flow = useProject((s) => mainFlow(s.project));
+  const flow = useShown(mainFlow);
   const [offer, setOffer] = useState(false);
   const at = { list: 'steps' as const, id: step.id };
-  const isGuided = flow.mode === 'guided';
+  const isGuided = useProject((s) => mainFlow(s.project).mode === 'guided');
+  const inSubflow = useOpenFlow((s) => s.flowId !== null);
   const choose = (strength: Strength) => {
-    if (strength === 'strict' && !isGuided) return setOffer(true);
+    if (strength === 'strict' && (inSubflow || !isGuided)) return setOffer(true);
     setOffer(false);
     setStrength(step.id, strength);
   };
@@ -186,7 +189,13 @@ export function GateForm({ step }: { step: StepOf<'gate'> }) {
           },
         ]}
       />
-      {offer && !isGuided && (
+      {offer && inSubflow && (
+        <p role="alert" className="rounded-xl bg-raised p-3">
+          A sub-flow cannot contain a Strict gate. Put the gate in the main workflow, before or
+          after this sub-flow.
+        </p>
+      )}
+      {offer && !inSubflow && !isGuided && (
         <section role="alert" className="grid gap-2 rounded-xl bg-raised p-3">
           <p>
             A Strict gate works only in a <strong>Guided</strong> workflow, where you start each

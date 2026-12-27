@@ -35,9 +35,15 @@ export async function drag(
   await page.mouse.up();
 }
 
+/** Opens the app and waits until it is drawn. A key pressed before that goes nowhere. */
+export async function start(page: Page) {
+  await page.goto('/');
+  await expect(page.getByRole('tablist', { name: 'View' })).toBeVisible();
+}
+
 /** Start > Agent > Agent 2 > Agent 3 > End, with everything in view. */
 export async function threeAgents(page: Page) {
-  await page.goto('/');
+  await start(page);
   await expect(nodes(page)).toHaveCount(2);
   for (const name of ['Agent', 'Agent 2', 'Agent 3']) {
     await page.keyboard.press('1');

@@ -1,10 +1,10 @@
 import { type At, find } from '@/core/edit/fields';
-import { mainFlow } from '@/core/edit/flow';
+import { itemOf } from '@/core/edit/items';
 import type { Project } from '@/core/model/project';
 
 /** "Planner and Reviewer", "2 steps", or nothing if an item is not used. */
 export function usesOf(project: Project, { list, id }: At): { names: string[]; shared: boolean } {
-  if (list === 'flows' || list === 'steps') return { names: [], shared: false };
+  if (list === 'steps') return { names: [], shared: false };
   const agents = project.agents.filter((agent) =>
     [
       ...agent.instructionIds,
@@ -12,12 +12,9 @@ export function usesOf(project: Project, { list, id }: At): { names: string[]; s
       ...agent.mcp.map((entry) => entry.serverId),
     ].includes(id),
   );
-  const steps = mainFlow(project).nodes.filter(
-    (node) =>
-      (list === 'agents' && node.type === 'agent' && node.agentId === id) ||
-      (list === 'skills' && node.type === 'skill' && node.skillId === id) ||
-      (list === 'mcpServers' && node.type === 'mcp' && node.serverId === id),
-  ).length;
+  const steps = project.flows
+    .flatMap((flow) => flow.nodes)
+    .filter((node) => itemOf(node) === id).length;
   const scope =
     list === 'instructions' ? find(project, { list: 'instructions', id })?.scope : undefined;
   return {

@@ -151,7 +151,8 @@ function ending({ step, after }: Place, buttons: boolean) {
   return blocks(
     `${HANDOVER} Then start at step 1 below and go only where a step sends you. Never start the next agent yourself.`,
     ...after.flatMap((item) => {
-      if (item.type === 'agent') return [];
+      // The steps of a sub-flow are already joined to the rest.
+      if (item.type === 'agent' || item.type === 'subflow') return [];
       const heading = `## ${headingOf(item, String(numberOf(item)))}`;
       if (isChoice(item)) return [heading, choiceText(item, way)];
       if (item.type === 'gate') return [heading, gateText(item, way)];

@@ -3,6 +3,7 @@ import type { Project } from '../model/project.ts';
 import type { Problem } from '../problems.ts';
 import { modeRules } from './modes.ts';
 import { containsSecret } from './secrets.ts';
+import { partsOf, subflowRules } from './subflows.ts';
 import { workflowRules } from './workflow.ts';
 
 /** Rules about the project itself, whichever tool the files are for. */
@@ -46,15 +47,18 @@ export function projectRules(project: Project, plan: Plan): Problem[] {
     }
   }
 
-  const flow = project.flows[0];
+  // A sub-flow that is not used is not exported either, so it may be unfinished.
+  const flows = [...project.flows.slice(0, 1), ...partsOf(project)];
   const empty = [
     ...project.instructions.map(({ id, title, body }) => ({ id, title, text: body })),
     ...project.skills
       .filter((skill) => !skill.existing)
       .map(({ id, title, body }) => ({ id, title, text: body })),
-    ...(flow?.nodes ?? []).flatMap((node) =>
-      node.type === 'prompt' ? [{ id: node.id, title: node.title, text: node.text }] : [],
-    ),
+    ...flows
+      .flatMap(({ nodes }) => nodes)
+      .flatMap((node) =>
+        node.type === 'prompt' ? [{ id: node.id, title: node.title, text: node.text }] : [],
+      ),
   ].filter(({ text }) => !text.trim());
   for (const { id, title } of empty) {
     problems.push({
@@ -64,7 +68,8 @@ export function projectRules(project: Project, plan: Plan): Problem[] {
       itemId: id,
     });
   }
-  if (flow) problems.push(...workflowRules(project, flow));
+  for (const flow of flows) problems.push(...workflowRules(project, flow));
+  problems.push(...subflowRules(project));
   if (plan.type === 'steps') problems.push(...modeRules(plan));
   return problems;
 }

@@ -1,5 +1,5 @@
 import { parseProject } from '../model/parse.ts';
-import type { FlowNode, Project } from '../model/project.ts';
+import type { Flow, FlowNode, Project } from '../model/project.ts';
 import {
   cardId,
   disconnected,
@@ -11,27 +11,32 @@ import {
   withPositions,
   type XY,
 } from './flow.ts';
-import { freeSlug } from './items.ts';
+import { groupCardId } from './groups.ts';
+import { freeSlug, itemOf } from './items.ts';
 import { unique } from './names.ts';
 
-/** Start and End exist once. Sub-flows can be copied when they can be edited. */
-const copies = (node: FlowNode) => !['start', 'end', 'subflow'].includes(node.type);
+/** Start and End exist once in every workflow. */
+const copies = (node: FlowNode) => node.type !== 'start' && node.type !== 'end';
+
+/** The library items that some steps use. */
+const usedBy = (nodes: FlowNode[]) => new Set(nodes.flatMap((node) => itemOf(node) ?? []));
 
 /** A small project holding only the chosen steps and cards, and everything they use. */
 export function extract(project: Project, canvasIds: string[]): Project | null {
   const flow = mainFlow(project);
   const chosen = new Set(canvasIds);
+  const groups = flow.groups.filter((group) => chosen.has(groupCardId(group.id)));
+  const inGroup = (node: FlowNode) => groups.some((group) => group.id === node.groupId);
   const nodes = flow.nodes
-    .filter((node) => chosen.has(node.id) && copies(node))
-    .map(({ groupId: _, ...node }) => node as FlowNode);
+    .filter((node) => (chosen.has(node.id) || inGroup(node)) && copies(node))
+    .map((node) => {
+      const { groupId: _, ...rest } = node;
+      return inGroup(node) ? node : (rest as FlowNode);
+    });
   const inside = new Set(nodes.map((node) => node.id));
-  const used = new Set(
-    nodes.flatMap((node) => {
-      if (node.type === 'agent') return [node.agentId];
-      if (node.type === 'skill') return [node.skillId];
-      return node.type === 'mcp' ? [node.serverId] : [];
-    }),
-  );
+  const flowIds = usedBy(nodes);
+  const subflows = project.flows.filter((item) => item !== flow && flowIds.has(item.id));
+  const used = usedBy([...nodes, ...subflows.flatMap((item) => item.nodes)]);
   const agents = project.agents.filter((agent) => used.has(agent.id));
   for (const agent of agents) {
     for (const id of [...agent.instructionIds, ...agent.skillIds]) used.add(id);
@@ -56,12 +61,18 @@ export function extract(project: Project, canvasIds: string[]): Project | null {
           if (edge.to && inside.has(edge.to)) return [edge];
           return edge.kind === 'next' ? [] : [disconnected(edge)];
         }),
-        groups: [],
+        groups,
       },
+      ...subflows,
     ],
     view: {
       positions: Object.fromEntries(
-        [...inside, ...cards].flatMap((id) => (places[id] ? [[id, places[id]]] : [])),
+        [
+          ...[...inside, ...cards].map((id) => [id, places[id]]),
+          ...subflows.flatMap(({ nodes }) =>
+            nodes.map(({ id }) => [id, project.view.positions[id]]),
+          ),
+        ].filter(([, place]) => place),
       ),
     },
   };
@@ -116,7 +127,12 @@ export function paste(project: Project, clip: Project, offset: XY, newId: NewId)
     };
     draft = { ...draft, skills: [...draft.skills, copy] };
   }
-  for (const agent of clip.agents) {
+  const [source, ...others] = clip.flows;
+  if (!source) return { project, ids: [] };
+  const subflows = others.filter((item) => !shared(draft.flows, item));
+  // The agents of a shared sub-flow are already here.
+  const needed = usedBy([source, ...subflows].flatMap((item) => item.nodes));
+  for (const agent of clip.agents.filter((item) => needed.has(item.id))) {
     ids.set(agent.id, newId());
     const names = draft.agents.map((other) => other.name);
     const copy = {
@@ -131,32 +147,67 @@ export function paste(project: Project, clip: Project, offset: XY, newId: NewId)
     draft = { ...draft, agents: [...draft.agents, copy] };
   }
 
-  const source = mainFlow(clip);
-  const steps = new Map(source.nodes.filter(copies).map((node) => [node.id, newId()]));
-  const nodes = source.nodes.filter(copies).map((node): FlowNode => {
-    const { groupId: _, ...rest } = node;
-    const copy = { ...rest, id: steps.get(node.id) ?? node.id } as FlowNode;
-    if (copy.type === 'agent') copy.agentId = at(copy.agentId);
-    if (copy.type === 'skill') copy.skillId = at(copy.skillId);
-    if (copy.type === 'mcp') copy.serverId = at(copy.serverId);
-    return copy;
-  });
-  const edges = source.edges.flatMap((edge) => {
-    const from = steps.get(edge.from);
-    const to = edge.to && steps.get(edge.to);
-    if (!from || (!to && edge.kind === 'next')) return [];
-    return [{ ...edge, id: newId(), from, ...(to && { to }) }];
-  });
+  const steps = new Map<string, string>();
+  /** The same steps and lines with new IDs. */
+  const copyOf = (flow: Flow, isWhole: boolean) => {
+    const chosen = isWhole ? flow.nodes : flow.nodes.filter(copies);
+    for (const { id } of chosen) steps.set(id, newId());
+    const groups = flow.groups.map((group) => {
+      ids.set(group.id, newId());
+      return { ...group, id: at(group.id) };
+    });
+    const nodes = chosen.map((node): FlowNode => {
+      const copy = { ...node, id: steps.get(node.id) ?? node.id };
+      if (copy.groupId) copy.groupId = at(copy.groupId);
+      if (copy.type === 'agent') copy.agentId = at(copy.agentId);
+      if (copy.type === 'skill') copy.skillId = at(copy.skillId);
+      if (copy.type === 'mcp') copy.serverId = at(copy.serverId);
+      if (copy.type === 'subflow') copy.flowId = at(copy.flowId);
+      return copy;
+    });
+    const edges = flow.edges.flatMap(({ to: end, ...edge }) => {
+      const from = steps.get(edge.from);
+      const to = end && steps.get(end);
+      if (!from || (!to && edge.kind === 'next')) return [];
+      return [{ ...edge, id: newId(), from, ...(to && { to }) }];
+    });
+    return { nodes, edges, groups };
+  };
+
+  for (const item of subflows) {
+    ids.set(item.id, newId());
+    const names = draft.flows.map((other) => other.name);
+    const copy = {
+      ...item,
+      ...copyOf(item, true),
+      id: at(item.id),
+      name: unique(item.name, names, ' '),
+      slug: freeSlug(draft, 'skills', item.slug, 'workflow'),
+    };
+    draft = { ...draft, flows: [...draft.flows, copy] };
+  }
+  const { nodes, edges, groups } = copyOf(source, false);
   const flow = mainFlow(draft);
-  draft = withFlow(draft, { nodes: [...flow.nodes, ...nodes], edges: [...flow.edges, ...edges] });
+  draft = withFlow(draft, {
+    nodes: [...flow.nodes, ...nodes],
+    edges: [...flow.edges, ...edges],
+    groups: [...flow.groups, ...groups],
+  });
 
   const moved: Record<string, XY> = {};
+  const own = new Set(source.nodes.map((node) => node.id));
   for (const [id, { x, y }] of Object.entries(clip.view.positions)) {
     const instructionId = instructionIdOf(id);
     const copy = instructionId ? cardId(at(instructionId)) : steps.get(id);
-    if (copy) moved[copy] = { x: x + offset.x, y: y + offset.y };
+    const by = instructionId || own.has(id) ? offset : { x: 0, y: 0 };
+    if (copy) moved[copy] = { x: x + by.x, y: y + by.y };
   }
-  return { project: withPositions(draft, moved), ids: Object.keys(moved) };
+  const added = [
+    ...nodes.filter((node) => !node.groupId).map((node) => node.id),
+    ...groups.map((group) => groupCardId(group.id)),
+    ...[...cards].map((id) => cardId(at(id))),
+  ];
+  return { project: withPositions(draft, moved), ids: added };
 }
 
 const MARK = 'agentloom-clip';
@@ -166,7 +217,7 @@ export const clipToText = (clip: Project) => JSON.stringify({ [MARK]: clip });
 export function clipFromText(text: string): Project | null {
   try {
     const result = parseProject(JSON.parse(text)?.[MARK]);
-    return result.ok && result.project.flows.length === 1 ? result.project : null;
+    return result.ok && result.project.flows.length > 0 ? result.project : null;
   } catch {
     return null;
   }

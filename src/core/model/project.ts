@@ -217,6 +217,7 @@ export const projectSchema = projectShape.superRefine((project, ctx) => {
   const skills = collect(['skills'], project.skills);
   const servers = collect(['mcpServers'], project.mcpServers);
   const flows = collect(['flows'], project.flows);
+  const steps = new Set<string>();
   const need = (known: Set<string>, ref: string, path: (string | number)[], what: string) => {
     if (!known.has(ref)) report(path, `Refers to ${what} "${ref}", which does not exist`);
   };
@@ -236,6 +237,11 @@ export const projectSchema = projectShape.superRefine((project, ctx) => {
     const nodes = collect(['flows', String(f), 'nodes'], flow.nodes);
     const groups = collect(['flows', String(f), 'groups'], flow.groups);
     collect(['flows', String(f), 'edges'], flow.edges);
+    // Positions are kept by step ID, so a step ID cannot be used in two workflows.
+    for (const node of nodes) {
+      if (steps.has(node)) report(['flows', f, 'nodes'], `Duplicate ID "${node}"`);
+      steps.add(node);
+    }
     flow.nodes.forEach((node, n) => {
       const path = ['flows', f, 'nodes', n];
       if (node.groupId) need(groups, node.groupId, path, 'group');

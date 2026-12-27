@@ -1,5 +1,5 @@
 import { blocks, bullets, clean, code, oneLine, quote, variables } from '../../compile/markdown.ts';
-import type { Step, StepsPlan } from '../../compile/plan.ts';
+import type { Exit, Step, StepsPlan } from '../../compile/plan.ts';
 import type { Skill } from '../../model/project.ts';
 import { withFrontmatter } from './frontmatter.ts';
 import {
@@ -29,9 +29,16 @@ export function renderSkill(skill: Skill) {
 
 const way: Way = ({ to }) => (to && to !== 'end' ? `go to step ${to.number}` : 'finish');
 
+const enter = (to: Exit['to']) =>
+  to && to !== 'end' ? `Start at step ${to.number}.` : 'There is nothing to do.';
+
 function stepText(step: Step, first: boolean) {
   if (isChoice(step)) return choiceText(step, way);
   if (step.type === 'gate') return gateText(step, way);
+  if (step.type === 'subflow') {
+    const { to } = step.exits[0] ?? NOWHERE;
+    return blocks(step.flow.description, `This step has steps of its own. ${enter(to)}`);
+  }
   const then = `Then ${way(step.exits[0] ?? NOWHERE)}.`;
   if (step.type !== 'agent') {
     const work = inlineWork(step);
@@ -53,7 +60,13 @@ function stepText(step: Step, first: boolean) {
 }
 
 const textOf = (step: Step) =>
-  step.type === 'agent' ? step.node.task : isInline(step) ? inlineWork(step) : '';
+  step.type === 'agent'
+    ? step.node.task
+    : step.type === 'subflow'
+      ? step.flow.description
+      : isInline(step)
+        ? inlineWork(step)
+        : '';
 
 /** Every step as a numbered section, and what the user has to provide first. */
 export function workflowText({ steps }: StepsPlan) {
@@ -66,7 +79,13 @@ export function workflowText({ steps }: StepsPlan) {
         "Take these from the user's message. Before step 1, ask for any that are missing.",
       ),
     '## Steps',
-    ...steps.flatMap((step, i) => [`### ${headingOf(step)}`, stepText(step, i === 0)]),
+    ...steps.flatMap((step, i) => [
+      `${step.part ? '####' : '###'} ${headingOf(step)}`,
+      stepText(
+        step,
+        steps.slice(0, i).every((other) => other.type === 'subflow'),
+      ),
+    ]),
   );
 }
 

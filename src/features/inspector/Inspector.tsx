@@ -2,9 +2,10 @@ import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { type At, find } from '@/core/edit/fields';
 import { instructionIdOf, mainFlow } from '@/core/edit/flow';
+import { groupIdOf } from '@/core/edit/groups';
 import type { Project } from '@/core/model/project';
 import { useCanvas } from '@/state/canvas';
-import { useProject } from '@/state/project';
+import { isInSubflow, useShown } from '@/state/project';
 import { describeItem, labelOf } from '../canvas/describe';
 import { items } from '../items';
 import { Panel } from '../shell/Panel';
@@ -18,6 +19,7 @@ import {
   SkillForm,
   WorkflowForm,
 } from './forms';
+import { GroupForm, SubflowForm } from './parts';
 import { UsedBy } from './UsedBy';
 
 type Shown = { title: string; about?: string; form?: ReactNode; at?: At };
@@ -48,6 +50,10 @@ function showItem(project: Project, at: At): Shown | null {
         ? { title: 'MCP server', form: <ServerForm key={id} server={server} />, at }
         : null;
     }
+    case 'flows': {
+      const flow = find(project, { list: 'flows', id });
+      return flow ? { title: 'Sub-flow', form: <SubflowForm key={id} flow={flow} />, at } : null;
+    }
     default:
       return null;
   }
@@ -57,13 +63,25 @@ function showItem(project: Project, at: At): Shown | null {
 function showSelected(project: Project, canvasId: string): Shown | null {
   const instructionId = instructionIdOf(canvasId);
   if (instructionId) return showItem(project, { list: 'instructions', id: instructionId });
-  const node = mainFlow(project).nodes.find((item) => item.id === canvasId);
+  const flow = mainFlow(project);
+  const group = flow.groups.find((item) => item.id === groupIdOf(canvasId));
+  if (group) return { title: 'Group', form: <GroupForm key={canvasId} group={group} /> };
+  const node = flow.nodes.find((item) => item.id === canvasId);
   if (!node) return null;
   switch (node.type) {
     case 'start':
-      return { title: 'Workflow', form: <WorkflowForm key={canvasId} /> };
+      return isInSubflow()
+        ? showItem(project, { list: 'flows', id: flow.id })
+        : { title: 'Workflow', form: <WorkflowForm key={canvasId} /> };
     case 'end':
-      return { title: 'End', about: 'The workflow ends here.' };
+      return {
+        title: 'End',
+        about: isInSubflow()
+          ? 'The sub-flow ends here. The workflow continues after it.'
+          : 'The workflow ends here.',
+      };
+    case 'subflow':
+      return showItem(project, { list: 'flows', id: node.flowId });
     case 'agent': {
       const agent = find(project, { list: 'agents', id: node.agentId });
       return agent
@@ -93,16 +111,11 @@ function showSelected(project: Project, canvasId: string): Shown | null {
       return { title: 'Approval gate', form: <GateForm key={node.id} step={node} /> };
     case 'mcp':
       return { title: 'MCP tool', form: <McpStepForm key={node.id} step={node} /> };
-    default:
-      return {
-        title: labelOf(node.type),
-        about: `${describeItem(project, canvasId)?.title} cannot be edited yet.`,
-      };
   }
 }
 
 export function Inspector() {
-  const project = useProject((s) => s.project);
+  const project = useShown((shown) => shown);
   const nodes = useCanvas((s) => s.nodes);
   const item = useCanvas((s) => s.item);
   const [only] = nodes;

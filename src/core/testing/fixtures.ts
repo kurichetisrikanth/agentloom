@@ -46,3 +46,45 @@ export function first<T>(list: T[]): T {
   if (item === undefined) throw new Error('Empty list');
   return item;
 }
+
+/**
+ * The same project with one straight run of steps moved into the sub-flow "Part", which takes their
+ * place as the step `use`.
+ */
+export function intoSubflow(project: Project, stepIds: string[]): Project {
+  const copy = structuredClone(project);
+  const flow = first(copy.flows);
+  const inside = (id: string | undefined) => id !== undefined && stepIds.includes(id);
+  copy.flows.push({
+    id: 'part',
+    slug: 'part',
+    name: 'Part',
+    description: '',
+    mode: 'command',
+    nodes: [
+      { id: 'part-start', type: 'start' },
+      ...flow.nodes.filter((node) => inside(node.id)),
+      { id: 'part-end', type: 'end' },
+    ],
+    edges: [
+      { id: 'part-first', from: 'part-start', to: first(stepIds), kind: 'next' },
+      ...flow.edges
+        .filter((edge) => inside(edge.from))
+        .map((edge) => (inside(edge.to) ? edge : { ...edge, to: 'part-end' })),
+    ],
+    groups: [],
+  });
+  const next = flow.edges.find((edge) => inside(edge.from) && !inside(edge.to))?.to;
+  if (!next) throw new Error('The steps lead nowhere');
+  flow.nodes = [
+    ...flow.nodes.filter((node) => !inside(node.id)),
+    { id: 'use', type: 'subflow', flowId: 'part' },
+  ];
+  flow.edges = [
+    ...flow.edges
+      .filter((edge) => !inside(edge.from))
+      .map((edge) => (inside(edge.to) ? { ...edge, to: 'use' } : edge)),
+    { id: 'use-next', from: 'use', to: next, kind: 'next' },
+  ];
+  return copy;
+}

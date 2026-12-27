@@ -10,7 +10,7 @@ import { type DragEvent, memo, useEffect } from 'react';
 import { cardId, connectProblem, instructionIdOf, mainFlow } from '@/core/edit/flow';
 import { exitName, exitsOf, isBranching } from '@/core/model/graph';
 import { type Dragged, select, useCanvas } from '@/state/canvas';
-import { currentProject, useProject } from '@/state/project';
+import { shownProject, useShown } from '@/state/project';
 import { openAttach } from './commands';
 import { countOf, type Described, describeItem } from './describe';
 import { checkDrop, isSource } from './drop';
@@ -43,17 +43,17 @@ function useLook(id: string, selected: boolean): NodeLook {
     if (!dragged || dragged.kind === 'agent') return null;
     if (dragged.kind !== 'tool' && !isSource(dragged)) return null;
     if (dragged.id && id === cardId(dragged.id)) return null;
-    if (!checkDrop(currentProject(), dragged, { type: 'node', id }).ok) return 'dimmed';
+    if (!checkDrop(shownProject(), dragged, { type: 'node', id }).ok) return 'dimmed';
     return over?.type === 'node' && over.id === id ? 'over' : 'drop';
   });
   if (drag) return drag;
   if (from && from !== id)
-    return connectProblem(currentProject(), from, id, exit) ? 'dimmed' : 'drop';
+    return connectProblem(shownProject(), from, id, exit) ? 'dimmed' : 'drop';
   return selected ? 'selected' : 'normal';
 }
 
 function Body({ id, item, look }: { id: string; item: Described; look: NodeLook }) {
-  const project = useProject((s) => s.project);
+  const project = useShown((shown) => shown);
   const landed = useCanvas((s) => (s.landed?.agentId === item.itemId ? s.landed?.itemId : null));
   const node = mainFlow(project).nodes.find((entry) => entry.id === id);
   const exits = exitsOf(mainFlow(project), id).map((edge) => ({
@@ -120,8 +120,10 @@ function Body({ id, item, look }: { id: string; item: Described; look: NodeLook 
           ))}
         </GateNode>
       );
+    case 'group':
+      return null;
     case 'subflow':
-      return <SubflowNode name={item.title} steps={stepsIn(id)} look={look} />;
+      return <SubflowNode name={item.title} steps={item.preview} look={look} />;
     default: {
       const empty = item.kind === 'prompt' ? 'No text yet' : 'No description yet';
       return (
@@ -136,15 +138,8 @@ function Body({ id, item, look }: { id: string; item: Described; look: NodeLook 
   }
 }
 
-function stepsIn(id: string) {
-  const project = currentProject();
-  const node = mainFlow(project).nodes.find((entry) => entry.id === id);
-  const flow = node?.type === 'subflow' && project.flows.find((entry) => entry.id === node.flowId);
-  return flow ? flow.nodes.filter(({ type }) => type !== 'start' && type !== 'end').length : 0;
-}
-
 export const CanvasNode = memo(function CanvasNode({ id, selected }: NodeProps) {
-  const project = useProject((s) => s.project);
+  const project = useShown((shown) => shown);
   const look = useLook(id, selected);
   const item = describeItem(project, id);
   const exits = exitsOf(mainFlow(project), id)

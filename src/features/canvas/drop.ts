@@ -8,7 +8,8 @@ import {
 } from '@/core/edit/items';
 import type { BuiltInTool, Project } from '@/core/model/project';
 import type { Dragged, Over } from '@/state/canvas';
-import { canAdd, type ItemKind, isStepKind, items } from '../items';
+import { isInSubflow } from '@/state/project';
+import { type ItemKind, isStepKind, items } from '../items';
 
 /** What a drop here would do, or why it is not possible. */
 export type Drop =
@@ -34,12 +35,26 @@ function checkTool(project: Project, tool: BuiltInTool, over: Exclude<Over, null
   return { ok: true, text, action: 'tool', agentId: agent.id, tool };
 }
 
-/** Decisions, questions and gates are only steps. They cannot be attached or reused. */
-function checkLogic(kind: ItemKind, over: Exclude<Over, null>): Drop {
+/** Why an item cannot be placed in the workflow that is on the canvas, or null when it can. */
+export function placeProblem(kind: ItemKind): string | null {
+  if (!isInSubflow()) return null;
+  if (kind === 'subflow') return 'A sub-flow cannot contain another sub-flow.';
+  return kind === 'instruction'
+    ? 'Drop an instruction on an agent. One for the whole project belongs in the main workflow.'
+    : null;
+}
+
+/** Decisions, questions, gates and sub-flows are only steps. They cannot be attached. */
+function checkLogic(
+  { kind, id }: Extract<Dragged, { kind: ItemKind }>,
+  over: Exclude<Over, null>,
+): Drop {
   const label = items[kind].label;
-  if (!canAdd(kind) || !isStepKind(kind)) return no(`${label} cannot be added yet.`);
+  const problem = placeProblem(kind);
+  if (problem) return no(problem);
+  if (!isStepKind(kind)) return no(`${label} is not a step.`);
   if (over.type === 'node') return no(`${label} is a step. Drop it on a line or on empty canvas.`);
-  const source = { kind };
+  const source = { kind, ...(id && { id }) };
   if (over.type === 'edge') {
     return {
       ok: true,
@@ -59,7 +74,7 @@ function checkLogic(kind: ItemKind, over: Exclude<Over, null>): Drop {
 
 export function checkDrop(project: Project, dragged: Dragged, over: Exclude<Over, null>): Drop {
   if (dragged.kind === 'tool') return checkTool(project, dragged.id, over);
-  if (!isSource(dragged)) return checkLogic(dragged.kind, over);
+  if (!isSource(dragged)) return checkLogic(dragged, over);
   const { kind, id } = dragged;
   const source = { kind, ...(id && { id }) };
   const name = nounOf(kind);
@@ -81,7 +96,7 @@ export function checkDrop(project: Project, dragged: Dragged, over: Exclude<Over
   }
   if (kind === 'instruction') {
     if (over.type === 'edge') return no('An instruction is not a step. Drop it on an agent.');
-    const problem = placeInstructionProblem(project, id);
+    const problem = placeProblem(kind) ?? placeInstructionProblem(project, id);
     if (problem) return no(problem);
     return {
       ok: true,

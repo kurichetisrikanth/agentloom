@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { select, useCanvas } from '@/state/canvas';
-import { redo, undo } from '@/state/project';
+import { isInSubflow, redo, undo } from '@/state/project';
 import { useUi } from '@/state/ui';
 import {
   addItem,
@@ -9,13 +9,17 @@ import {
   deleteSelection,
   duplicateSelection,
   fit,
+  groupSelection,
+  leaveSubflow,
   nudge,
   openAttach,
   openConnect,
+  openSelected,
   pasteText,
   selectAll,
   step,
   tidyLayout,
+  ungroupSelection,
 } from '../canvas/commands';
 import { focusInspector } from '../inspector/focus';
 import { itemKinds } from '../items';
@@ -40,6 +44,7 @@ const arrows: Record<string, [Direction, number, number]> = {
 function withModifier(event: KeyboardEvent): (() => void) | undefined {
   const key = event.key.toLowerCase();
   if (key === 'z') return event.shiftKey ? redo : undo;
+  if (key === 'g') return event.shiftKey ? ungroupSelection : groupSelection;
   if (event.shiftKey) return;
   if (key === 'y') return redo;
   if (key === 'd') return duplicateSelection;
@@ -60,6 +65,7 @@ function plain(event: KeyboardEvent): (() => void) | undefined {
   if (key === 'c') return openConnect;
   if (key === 'g') return () => addItem({ kind: 'gate' });
   if (key === 'f') return fit;
+  if (key === 'o') return openSelected;
   const kind = itemKinds[Number(key) - 1];
   if (kind) return () => addItem({ kind });
 }
@@ -82,7 +88,9 @@ function onKey(event: KeyboardEvent) {
   if (event.key === 'Escape') {
     const { nodes, edges } = useCanvas.getState();
     if (nodes.length + edges.length > 0) return select([]);
-    return ui.setFocusMode(false);
+    if (ui.focusMode) return ui.setFocusMode(false);
+    if (isInSubflow()) leaveSubflow();
+    return;
   }
   if (ui.view !== 'design' && !ui.focusMode) return;
   run(mainKey ? withModifier(event) : plain(event));
@@ -150,6 +158,9 @@ export const shortcuts = [
   ['Attach to the selected agent', 'A'],
   ['Connect to another step', 'C'],
   ['Add a gate on the selected line', 'G'],
+  ['Open a sub-flow, or collapse a group', 'O'],
+  ['Leave a sub-flow', 'Escape'],
+  ['Group, ungroup', `${mod} G, ${mod} Shift G`],
   ['Undo', `${mod} Z`],
   ['Redo', `${mod} Shift Z`],
   ['Copy, cut, paste', `${mod} C, X, V`],

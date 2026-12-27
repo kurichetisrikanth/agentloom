@@ -11,13 +11,14 @@ import {
   nodes,
   openFile,
   saved,
+  start,
   threeAgents,
 } from './helpers';
 
 const fixture = (name: string) => readFileSync(`fixtures/${name}/project.json`, 'utf8');
 
 test('drop on a line inserts a step, and drop on empty canvas adds one', async ({ page }) => {
-  await page.goto('/');
+  await start(page);
   const target = await centre(line(page, 'Start', 'End'));
   await drag(page, await centre(dock(page, 'Agent')), { x: target.x + 60, y: target.y }, () =>
     expect(page.getByText('Insert the agent here')).toBeVisible(),
@@ -154,8 +155,8 @@ test('one drag is one undo step, and positions survive a reload', async ({ page 
 });
 
 test('everything can be undone, redone and reloaded', async ({ page }) => {
-  await page.goto('/');
-  const start = await downloadText(page);
+  await start(page);
+  const before = await downloadText(page);
   await page.keyboard.press('Escape');
   for (const key of ['1', '2', '1', '1', '4']) {
     await page.keyboard.press(key);
@@ -165,7 +166,7 @@ test('everything can be undone, redone and reloaded', async ({ page }) => {
   const undo = page.getByRole('button', { name: 'Undo', exact: true }).first();
   const redo = page.getByRole('button', { name: 'Redo' });
   while (await undo.isEnabled()) await undo.click();
-  expect(await downloadText(page)).toBe(start);
+  expect(await downloadText(page)).toBe(before);
   while (await redo.isEnabled()) await redo.click();
   expect(await downloadText(page)).toBe(end);
   await saved(page);
@@ -275,7 +276,7 @@ test('zoom levels change what an agent shows', async ({ page }) => {
 });
 
 test('projects are listed, opened, copied and deleted', async ({ page }) => {
-  await page.goto('/');
+  await start(page);
   for (const name of ['feature-delivery', 'triage-bug']) {
     await openFile(page, fixture(name));
     await saved(page);
@@ -312,7 +313,7 @@ test('two tabs with the same project never overwrite each other', async ({ page,
   await threeAgents(page);
   await saved(page);
   const other = await context.newPage();
-  await other.goto('/');
+  await start(other);
   await expect(nodes(other)).toHaveCount(5);
   await other.keyboard.press('1');
   await saved(other);
@@ -383,7 +384,7 @@ test('dragging stays smooth with 100 nodes', async ({ page }) => {
   project.view.positions = Object.fromEntries(
     all.map((id, i) => [id, { x: (i % 10) * 320, y: Math.floor(i / 10) * 220 }]),
   );
-  await page.goto('/');
+  await start(page);
   await openFile(page, JSON.stringify(project));
   await expect(nodes(page)).toHaveCount(100);
   await page.waitForTimeout(500);

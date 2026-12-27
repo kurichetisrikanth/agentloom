@@ -7,24 +7,26 @@ import {
   connectProblem,
   instructionIdOf,
   mainFlow,
-  positionsOf,
+  startOf,
   type XY,
 } from '@/core/edit/flow';
+import { groupable, groupCardId, groupIdOf, shownAs } from '@/core/edit/groups';
 import { attachProblem, canRemove, placeInstructionProblem, type Source } from '@/core/edit/items';
 import { DEFAULT_ATTEMPTS } from '@/core/model/graph';
 import {
   canvasIds,
   type Dragged,
   openPicker,
+  placesOf,
   select,
   selectAndFocus,
   useCanvas,
 } from '@/state/canvas';
 import * as store from '@/state/project';
 import { useUi } from '@/state/ui';
-import { canAdd, isStepKind, items } from '../items';
+import { isStepKind, items } from '../items';
 import { describeItem } from './describe';
-import { checkDrop } from './drop';
+import { checkDrop, placeProblem } from './drop';
 import { tidy } from './layout';
 
 let view: ReactFlowInstance | null = null;
@@ -93,12 +95,12 @@ function selected() {
 }
 function selectedAgent() {
   const id = selected();
-  const node = mainFlow(store.currentProject()).nodes.find((item) => item.id === id);
+  const node = mainFlow(store.shownProject()).nodes.find((item) => item.id === id);
   return node?.type === 'agent' ? node.agentId : null;
 }
 
-function below(project = store.currentProject()): XY {
-  const places = positionsOf(project);
+function below(project = store.shownProject()): XY {
+  const places = placesOf(project);
   const cards = Object.keys(places).filter((id) => instructionIdOf(id));
   const last = places[cards.at(-1) ?? ''];
   if (last) return { x: last.x + 240, y: last.y };
@@ -106,7 +108,7 @@ function below(project = store.currentProject()): XY {
 }
 
 export function attachWithNotice(agentId: string, source: Source) {
-  const project = store.currentProject();
+  const project = store.shownProject();
   const problem = attachProblem(project, agentId, source);
   if (problem) return notify(problem);
   attachAndLand(agentId, source);
@@ -117,17 +119,18 @@ export function attachWithNotice(agentId: string, source: Source) {
 /** Adds an item from the dock, library or command menu, at the place that fits the selection. */
 export function addItem(dragged: Dragged) {
   if (dragged.kind === 'tool') return;
-  if (!canAdd(dragged.kind)) return notify(`${items[dragged.kind].label} cannot be added yet.`);
-  const project = store.currentProject();
+  const project = store.shownProject();
   const { kind, id } = dragged;
   if (dragged.kind === 'instruction') {
     const agentId = selectedAgent();
     if (agentId) return attachWithNotice(agentId, { kind: 'instruction', ...(id && { id }) });
-    const problem = placeInstructionProblem(project, id);
+    const problem = placeProblem(kind) ?? placeInstructionProblem(project, id);
     if (problem) return notify(problem);
     return selectAndFocus(store.placeInstruction(id, below(project)));
   }
   if (!isStepKind(kind)) return;
+  const refused = placeProblem(kind);
+  if (refused) return notify(refused);
   const flow = mainFlow(project);
   const { edges } = useCanvas.getState();
   const node = flow.nodes.find((item) => item.id === selected());
@@ -152,7 +155,7 @@ export function addItem(dragged: Dragged) {
 /** Attaches and remembers what was attached, so the node can show it landing. */
 function attachAndLand(agentId: string, source: Source) {
   store.attach(agentId, source);
-  const agent = store.currentProject().agents.find((item) => item.id === agentId);
+  const agent = store.shownProject().agents.find((item) => item.id === agentId);
   const itemId =
     source.kind === 'mcp'
       ? agent?.mcp.at(-1)?.serverId
@@ -160,12 +163,21 @@ function attachAndLand(agentId: string, source: Source) {
   if (itemId) useCanvas.setState({ landed: { agentId, itemId } });
 }
 
+/** The open group whose area is at a point in the window. */
+export function groupUnder({ x, y }: XY) {
+  const frame = document
+    .elementsFromPoint(x, y)
+    .find((element) => element.classList.contains('al-group'));
+  const id = frame?.closest<HTMLElement>('.react-flow__node')?.dataset.id;
+  return id ? groupIdOf(id) : null;
+}
+
 /** Finishes a drag at a point in the window. */
 export function drop(point: XY) {
   const { over, dragged } = useCanvas.getState();
   useCanvas.setState({ dragged: null, over: null });
   if (!over || !dragged || !view) return;
-  const result = checkDrop(store.currentProject(), dragged, over);
+  const result = checkDrop(store.shownProject(), dragged, over);
   if (!result.ok) return notify(result.text);
   const { x, y } = view.screenToFlowPosition(point);
   const at = { x: x - 100, y };
@@ -175,12 +187,17 @@ export function drop(point: XY) {
   } else if (result.action === 'tool') {
     store.setTool(result.agentId, result.tool, true);
     if (over.type === 'node') select([over.id]);
-    const agent = store.currentProject().agents.find((item) => item.id === result.agentId);
+    const agent = store.shownProject().agents.find((item) => item.id === result.agentId);
     undoable(`${agent?.name} can use ${result.tool}`);
   } else if (result.action === 'place') {
     selectAndFocus(store.placeInstruction(result.id, at));
   } else {
-    const place = result.edgeId ? { at, edgeId: result.edgeId } : { at };
+    const groupId = groupUnder(point);
+    const place = {
+      at,
+      ...(result.edgeId && { edgeId: result.edgeId }),
+      ...(groupId && { groupId }),
+    };
     selectAndFocus(store.addStep(result.source, place));
   }
 }
@@ -191,44 +208,104 @@ export function openItem(at: At) {
   useUi.getState().setPanel('inspector', { open: true });
 }
 
+/** Opens a sub-flow in place of the workflow, and goes to its Start. */
+export function openSubflow(flowId: string) {
+  useCanvas.setState({ picker: null });
+  store.showFlow(flowId);
+  selectAndFocus(startOf(store.shownProject()));
+}
+
+/** Goes back to the main workflow, to the step that uses the sub-flow. */
+export function leaveSubflow() {
+  const { flowId } = store.useOpenFlow.getState();
+  if (!flowId) return;
+  useCanvas.setState({ picker: null });
+  store.showFlow(null);
+  const project = store.shownProject();
+  const flow = mainFlow(project);
+  const use = flow.nodes.find((node) => node.type === 'subflow' && node.flowId === flowId);
+  if (use) selectAndFocus(shownAs(flow, use.id));
+  else select([]);
+}
+
+/** Opens the selected sub-flow, or opens or collapses the selected group. */
+export function openSelected() {
+  const flow = mainFlow(store.shownProject());
+  const id = selected() ?? '';
+  const node = flow.nodes.find((item) => item.id === id);
+  if (node?.type === 'subflow') return openSubflow(node.flowId);
+  const group = flow.groups.find((item) => groupCardId(item.id) === id);
+  if (!group) return notify('Select a sub-flow or a group first.');
+  store.changeGroup(group.id, { collapsed: !group.collapsed });
+  selectAndFocus(id);
+}
+
+/** Puts the selected steps in one group. */
+export function groupSelection() {
+  const { nodes } = useCanvas.getState();
+  if (groupable(store.shownProject(), nodes).length === 0) {
+    return notify('Select the steps to group first.');
+  }
+  selectAndFocus(store.group(nodes));
+}
+
+export function ungroupSelection() {
+  const { nodes } = useCanvas.getState();
+  const ids = nodes.flatMap((id) => groupIdOf(id) ?? []);
+  if (ids.length === 0) return notify('Select a group first.');
+  store.ungroup(ids);
+  undoable('Ungrouped. The steps stay.');
+}
+
 /** Shows the item a problem is about: on the canvas if it is there, or else in the inspector. */
 export function goTo(itemId: string) {
-  const project = store.currentProject();
   useUi.getState().setView('design');
   useUi.getState().setPanel('inspector', { open: true });
-  const { nodes, id: flowId } = mainFlow(project);
-  const node = nodes.find(
-    (item) => item.id === itemId || (item.type === 'agent' && item.agentId === itemId),
-  );
-  if (node) return selectAndFocus(node.id);
-  if (itemId === flowId) return selectAndFocus('start');
-  if (canvasIds(project).includes(cardId(itemId))) return selectAndFocus(cardId(itemId));
+  const { flows } = store.currentProject();
+  const uses = (node: (typeof flows)[number]['nodes'][number]) =>
+    node.id === itemId || (node.type === 'agent' && node.agentId === itemId);
+  const flow =
+    flows.find((item) => item.id === itemId) ?? flows.find((item) => item.nodes.some(uses));
+  if (flow) {
+    store.showFlow(flow === flows[0] ? null : flow.id);
+    const node = flow.nodes.find(uses);
+    // A step in a collapsed group has to be visible to be selected.
+    if (node?.groupId) store.changeGroup(node.groupId, { collapsed: false });
+    return selectAndFocus(node?.id ?? startOf(store.shownProject()));
+  }
+  const project = store.currentProject();
+  if (project.instructions.some((item) => item.id === itemId && item.scope.type !== 'attached')) {
+    store.showFlow(null);
+    return selectAndFocus(cardId(itemId));
+  }
   for (const list of ['agents', 'instructions', 'skills', 'mcpServers'] as const) {
     if (project[list].some((item) => item.id === itemId)) return openItem({ list, id: itemId });
   }
 }
 
 export function connect(from: string, to: string, exitId?: string) {
-  const before = store.currentProject();
+  const before = store.shownProject();
   const problem = connectProblem(before, from, to, exitId);
   if (problem) return notify(problem);
   store.connect(from, to, exitId);
   const limits = (project: typeof before) =>
     mainFlow(project).edges.filter((edge) => edge.maxAttempts).length;
-  if (limits(store.currentProject()) > limits(before)) {
+  if (limits(store.shownProject()) > limits(before)) {
     undoable(`This goes back, so it is limited to ${DEFAULT_ATTEMPTS} attempts`);
   }
 }
 
 export function deleteSelection() {
   const { nodes, edges } = useCanvas.getState();
-  const project = store.currentProject();
+  const project = store.shownProject();
   if (nodes.length + edges.length === 0) return;
   const removable = nodes.filter((id) => canRemove(project, id));
   if (removable.length + edges.length === 0) return notify('Start and End always stay.');
   const name = selected() && describeItem(project, selected() ?? '')?.title;
   store.remove(removable, edges);
   document.querySelector<HTMLElement>('.react-flow')?.focus({ preventScroll: true });
+  const groups = removable.filter(groupIdOf).length;
+  if (groups === removable.length && groups > 0) return undoable('Ungrouped. The steps stay.');
   undoable(
     name
       ? `${name} removed`
@@ -240,15 +317,18 @@ export function deleteSelection() {
 
 function add(clip: ReturnType<typeof extract>, distance: number) {
   if (!clip) return notify('Select a step or card to copy first.');
+  const hasSubflow = mainFlow(clip).nodes.some((node) => node.type === 'subflow');
+  const problem = hasSubflow && placeProblem('subflow');
+  if (problem) return notify(problem);
   select(store.paste(clip, { x: 0, y: distance }));
 }
 export const duplicateSelection = () =>
-  add(extract(store.currentProject(), useCanvas.getState().nodes), 180);
+  add(extract(store.shownProject(), useCanvas.getState().nodes), 180);
 
 let pastes = 0;
 /** The selection as text for the clipboard, or null if there is nothing to copy. */
 export function copySelection() {
-  const clip = extract(store.currentProject(), useCanvas.getState().nodes);
+  const clip = extract(store.shownProject(), useCanvas.getState().nodes);
   pastes = 0;
   return clip && clipToText(clip);
 }
@@ -259,10 +339,10 @@ export function pasteText(text: string) {
   return clip !== null;
 }
 
-export const selectAll = () => select(canvasIds(store.currentProject()));
+export const selectAll = () => select(canvasIds(store.shownProject()));
 
 export async function tidyLayout() {
-  const project = store.currentProject();
+  const project = store.shownProject();
   const sizes = new Map(
     (view?.getNodes() ?? []).map(({ id, measured }) => {
       const handles = view?.getInternalNode(id)?.internals.handleBounds?.source ?? [];
@@ -279,14 +359,14 @@ export async function tidyLayout() {
     }),
   );
   const positions = await tidy(project, sizes);
-  if (store.currentProject() !== project) return notify('The workflow changed. Try again.');
+  if (store.shownProject() !== project) return notify('The workflow changed. Try again.');
   store.move(positions);
   setTimeout(fit, 50);
 }
 
 /** Moves the selection a small distance. */
 export function nudge(dx: number, dy: number) {
-  const places = positionsOf(store.currentProject());
+  const places = placesOf(store.shownProject());
   const moved: Record<string, XY> = {};
   for (const id of useCanvas.getState().nodes) {
     const place = places[id];
@@ -299,19 +379,22 @@ export type Direction = 'left' | 'right' | 'up' | 'down';
 
 /** Selects the connected step in that direction, or else the nearest item there. */
 export function step(direction: Direction) {
-  const project = store.currentProject();
+  const project = store.shownProject();
   const from = useCanvas.getState().nodes.at(-1);
-  if (!from) return selectAndFocus('start');
-  const places = positionsOf(project);
+  if (!from) return selectAndFocus(startOf(project));
+  const places = placesOf(project);
   const here = places[from];
   if (!here) return;
-  const { edges } = mainFlow(project);
-  const linked =
-    direction === 'right'
-      ? edges.flatMap((edge) => (edge.from === from && edge.to ? [edge.to] : []))
-      : direction === 'left'
-        ? edges.filter((edge) => edge.to === from).map((edge) => edge.from)
-        : [];
+  const flow = mainFlow(project);
+  // A collapsed group stands for its steps.
+  const lines = flow.edges.flatMap((edge) =>
+    edge.to ? [[shownAs(flow, edge.from), shownAs(flow, edge.to)] as const] : [],
+  );
+  const linked = lines
+    .flatMap(([a, b]) =>
+      direction === 'right' && a === from ? [b] : direction === 'left' && b === from ? [a] : [],
+    )
+    .filter((id) => id !== from);
   const sideways = direction === 'left' || direction === 'right';
   const sign = direction === 'right' || direction === 'down' ? 1 : -1;
   const distance = (id: string) => {
@@ -346,7 +429,7 @@ export function openAttach() {
 
 export function openConnect() {
   const id = selected();
-  const project = store.currentProject();
+  const project = store.shownProject();
   const node = mainFlow(project).nodes.find((item) => item.id === id);
   if (!node) return notify('Select a step first.');
   openPicker({ type: 'connect', from: node.id, at: under(node.id) });
@@ -355,5 +438,5 @@ export function openConnect() {
 /** Attaches an instruction card to an agent. Used by the menu and by dragging the card. */
 export function attachCard(instructionId: string, agentId: string) {
   attachWithNotice(agentId, { kind: 'instruction', id: instructionId });
-  if (!canvasIds(store.currentProject()).includes(cardId(instructionId))) select([]);
+  if (!canvasIds(store.shownProject()).includes(cardId(instructionId))) select([]);
 }

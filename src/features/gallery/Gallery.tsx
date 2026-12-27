@@ -6,6 +6,7 @@ import {
   CompactNode,
   DecisionNode,
   EndpointNode,
+  FoldedGroupNode,
   GateNode,
   GroupNode,
   type NodeLook,
@@ -74,8 +75,9 @@ const nodes: [string, (look: NodeLook) => ReactNode][] = [
   ['Ask user', (look) => <AskNode look={look} question="Which area?" exits={rows('API', 'UI')} />],
   ['Gate, Strict', (look) => <GateNode look={look} title="Approve the plan" strength="strict" />],
   ['Gate, Ask', (look) => <GateNode look={look} title="Approve the plan" strength="ask" />],
-  ['Sub-flow', (look) => <SubflowNode look={look} name="Code review" steps={4} />],
+  ['Sub-flow', (look) => <SubflowNode look={look} name="Code review" steps="4 steps" />],
   ['Group', (look) => <GroupNode look={look} title="Planning" />],
+  ['Collapsed group', (look) => <FoldedGroupNode look={look} title="Planning" steps="3 steps" />],
   ['Start', (look) => <EndpointNode look={look} type="start" />],
   ['End', (look) => <EndpointNode look={look} type="end" />],
 ];

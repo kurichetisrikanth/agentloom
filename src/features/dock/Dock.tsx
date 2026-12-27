@@ -1,18 +1,22 @@
 import { Group, Wrench } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { mainFlow } from '@/core/edit/flow';
+import { groupable } from '@/core/edit/groups';
 import { useCanvas } from '@/state/canvas';
-import { useProject } from '@/state/project';
+import { useOpenFlow, useShown } from '@/state/project';
 import { startDrag } from '../canvas/CanvasNode';
-import { addItem } from '../canvas/commands';
+import { addItem, groupSelection } from '../canvas/commands';
+import { placeProblem } from '../canvas/drop';
 import { ToolSwitches } from '../inspector/Tools';
-import { canAdd, hueOf, itemKinds, items } from '../items';
+import { hueOf, itemKinds, items } from '../items';
 
 const button =
   'relative grid w-[74px] justify-items-center gap-1 rounded-xl pt-2.5 pb-1.5 text-[12px] hover:bg-raised aria-disabled:opacity-45 data-[state=open]:bg-raised disabled:opacity-50 disabled:hover:bg-transparent';
 
 export function Dock() {
-  const project = useProject((s) => s.project);
+  const project = useShown((shown) => shown);
+  const inSubflow = useOpenFlow((s) => s.flowId !== null);
+  const canGroup = useCanvas((s) => groupable(project, s.nodes).length > 0);
   const only = useCanvas((s) => (s.nodes.length === 1 ? s.nodes[0] : undefined));
   const dragging = useCanvas((s) => s.dragged?.kind === 'tool');
   const step = mainFlow(project).nodes.find((node) => node.id === only);
@@ -22,7 +26,8 @@ export function Dock() {
     <div role="toolbar" aria-label="Items" className="floating flex gap-0.5 p-1.5">
       {itemKinds.map((kind, i) => {
         const { icon: Icon, label, about, use } = items[kind];
-        const ready = canAdd(kind);
+        const problem = kind === 'subflow' && inSubflow ? placeProblem(kind) : null;
+        const ready = !problem;
         return (
           <button
             key={kind}
@@ -30,7 +35,7 @@ export function Dock() {
             className={button}
             aria-disabled={!ready}
             aria-keyshortcuts={`${i + 1}`}
-            title={ready ? `${about} ${use}` : `${about} This cannot be added yet.`}
+            title={problem ?? `${about} ${use}`}
             draggable={ready}
             onDragStart={(event) => startDrag(event, { kind }, label)}
             onClick={() => addItem({ kind })}
@@ -71,7 +76,13 @@ export function Dock() {
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
-      <button type="button" className={button} disabled title="Groups cannot be added yet">
+      <button
+        type="button"
+        className={button}
+        aria-disabled={!canGroup}
+        title="Put a frame around the selected steps. It changes nothing in the files."
+        onClick={groupSelection}
+      >
         <Group size={20} aria-hidden className="text-muted" />
         Group
       </button>

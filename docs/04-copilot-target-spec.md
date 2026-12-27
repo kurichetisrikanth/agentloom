@@ -191,7 +191,7 @@ The tool works only in the chat the user started, not in a subagent. The agent t
 | V14 | Warning | Experimental handoffs are on |
 | V15 | Info | Item is not used anywhere |
 | V16 | Error | Strict gate anywhere except a Guided main workflow |
-| V17 | Error | Sub-flow inside a sub-flow, or a missing sub-flow |
+| V17 | Error | Sub-flow inside a sub-flow, a missing sub-flow, or a sub-flow without steps |
 | V18 | Error | Guided workflow starts with a step that is not an agent |
 | V19 | Error | Agent used in more than one step of a Guided workflow. If V07 also applies, show only V07 |
 | V20 | Error | Agent text over 30,000 characters, the maximum in GitHub's custom agent reference |

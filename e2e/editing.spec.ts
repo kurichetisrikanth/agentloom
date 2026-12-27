@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { strFromU8, unzipSync } from 'fflate';
-import { centre, dock, downloadText, drag, line, node, saved, threeAgents } from './helpers';
+import { centre, dock, downloadText, drag, line, node, saved, start, threeAgents } from './helpers';
 
 const inspector = (page: Page) => page.locator('#inspector');
 const field = (page: Page, label: string) => inspector(page).getByLabel(label, { exact: true });
@@ -31,7 +31,7 @@ async function unzip(page: Page) {
 
 /** Two connected agents and one prompt, written from an empty canvas. */
 async function build(page: Page) {
-  await page.goto('/');
+  await start(page);
   await page.keyboard.press('1');
   await expect(node(page, 'Agent Agent')).toBeFocused();
   await fill(page, {

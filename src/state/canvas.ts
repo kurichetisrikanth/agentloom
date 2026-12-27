@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { type At, find } from '@/core/edit/fields';
-import { cardId, mainFlow, type XY } from '@/core/edit/flow';
+import { cardId, mainFlow, positionsOf, type XY } from '@/core/edit/flow';
+import { groupCardId, groupIdOf, groupPlace, isHidden } from '@/core/edit/groups';
 import type { BuiltInTool, Project } from '@/core/model/project';
 import type { ItemKind } from '@/features/items';
-import { useProject } from './project';
+import { isInSubflow, shownProject, useOpenFlow, useProject } from './project';
 
 /** An item from the dock, or with an ID one that exists. The ID of a built-in tool is its name. */
 export type Dragged = { kind: ItemKind; id?: string } | { kind: 'tool'; id: BuiltInTool };
@@ -12,7 +13,7 @@ export type Over =
   { type: 'canvas' } | { type: 'node'; id: string } | { type: 'edge'; id: string } | null;
 /** A small menu for choosing what to add, attach or connect. `at` is in window pixels. */
 export type Picker = { at?: XY } & (
-  | { type: 'step'; from?: string; edgeId?: string; place?: XY }
+  | { type: 'step'; from?: string; edgeId?: string; place?: XY; groupId?: string }
   | { type: 'attach'; agentId: string }
   | { type: 'agent'; instructionId: string }
   | { type: 'connect'; from: string }
@@ -63,16 +64,37 @@ export function setOver(over: Over) {
   if (!same(over, useCanvas.getState().over)) useCanvas.setState({ over });
 }
 
-/** Everything that can be selected: steps, and instructions that have a card. */
-export const canvasIds = (project: Project) => [
-  ...mainFlow(project).nodes.map((node) => node.id),
-  ...project.instructions
-    .filter((item) => item.scope.type !== 'attached')
-    .map((item) => cardId(item.id)),
-];
+/**
+ * Everything that can be selected: groups, steps that are not in a collapsed group, and in the main
+ * workflow the instructions for the whole project.
+ */
+export function canvasIds(project: Project): string[] {
+  const flow = mainFlow(project);
+  const cards = isInSubflow()
+    ? []
+    : project.instructions.filter((item) => item.scope.type !== 'attached');
+  return [
+    ...flow.groups.map((group) => groupCardId(group.id)),
+    ...flow.nodes.filter((node) => !isHidden(flow, node)).map((node) => node.id),
+    ...cards.map((item) => cardId(item.id)),
+  ];
+}
 
-// Undo, redo and delete can remove what is selected.
-useProject.subscribe(({ project }) => {
+/** Where everything is that can be selected. */
+export function placesOf(project: Project): Record<string, XY> {
+  const places = positionsOf(project);
+  return Object.fromEntries(
+    canvasIds(project).flatMap((id): [string, XY][] => {
+      const groupId = groupIdOf(id);
+      const place = groupId ? groupPlace(project, groupId) : places[id];
+      return place ? [[id, place]] : [];
+    }),
+  );
+}
+
+// Undo, redo, delete and opening a sub-flow can take away what is selected.
+function dropMissing() {
+  const project = shownProject();
   const { nodes, edges, item } = useCanvas.getState();
   if (item && !find(project, item)) useCanvas.setState({ item: null });
   const ids = new Set(canvasIds(project));
@@ -82,4 +104,6 @@ useProject.subscribe(({ project }) => {
     nodes: nodes.filter((id) => ids.has(id)),
     edges: edges.filter((id) => lines.has(id)),
   });
-});
+}
+useProject.subscribe(dropMissing);
+useOpenFlow.subscribe(dropMissing);
