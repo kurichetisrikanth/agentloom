@@ -1,4 +1,5 @@
 import { ReactFlowProvider } from '@xyflow/react';
+import { Import, LayoutTemplate } from 'lucide-react';
 import { Tabs } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { Toaster } from 'sonner';
@@ -31,9 +32,11 @@ function Empty({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+const start = 'floating flex h-9 items-center gap-2 px-3.5 font-medium text-text hover:bg-raised';
+
 export function Shell() {
   useShortcuts();
-  const { view, setView, focusMode, setFocusMode, library, inspector } = useUi();
+  const { view, setView, focusMode, setFocusMode, library, inspector, setDialog } = useUi();
   const tools = view === 'design' && !focusMode;
   const projectId = useProject((s) => s.project.id);
   const openFlow = useOpenFlow((s) => s.flowId);
@@ -57,10 +60,22 @@ export function Shell() {
             <Canvas key={`${projectId} ${openFlow}`} />
             <Breadcrumb />
             {!focusMode && isEmpty && (
-              <p className="pointer-events-none absolute inset-x-0 top-[62%] text-center text-muted">
-                Press <kbd className="font-mono text-text">1</kbd> or drag an agent onto the line to
-                add the first step.
-              </p>
+              <div className="pointer-events-none absolute inset-x-0 top-[62%] grid justify-items-center gap-3 text-muted">
+                <p>
+                  Press <kbd className="font-mono text-text">1</kbd> or drag an agent onto the line
+                  to add the first step.
+                </p>
+                {openFlow === null && (
+                  <div className="flex items-center gap-2 *:pointer-events-auto">
+                    <button type="button" className={start} onClick={() => setDialog('templates')}>
+                      <LayoutTemplate size={16} aria-hidden /> Start from a template
+                    </button>
+                    <button type="button" className={start} onClick={() => setDialog('import')}>
+                      <Import size={16} aria-hidden /> Import Copilot files
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
           </Tabs.Content>
           <Tabs.Content value="files" className="absolute inset-0 flex" tabIndex={-1}>

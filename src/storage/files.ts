@@ -50,14 +50,26 @@ export const zipFiles = (files: OutputFile[]) =>
 export const downloadZip = (project: Project, files: OutputFile[]) =>
   download(`${nameOf(project)}-copilot.zip`, zipFiles(files), 'application/zip');
 
-/** Lets the user choose a file. Resolves with null if they cancel. */
-export function chooseFile(): Promise<string | null> {
+/** Lets the user choose files, or a whole folder. Resolves with an empty list if they cancel. */
+export function chooseFiles(options: {
+  accept?: string;
+  folder?: boolean;
+  single?: boolean;
+}): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.json,application/json';
-    input.onchange = async () => resolve((await input.files?.[0]?.text()) ?? null);
-    input.oncancel = () => resolve(null);
+    input.multiple = !options.single;
+    input.accept = options.accept ?? '';
+    input.webkitdirectory = !!options.folder;
+    input.onchange = () => resolve([...(input.files ?? [])]);
+    input.oncancel = () => resolve([]);
     input.click();
   });
+}
+
+/** Lets the user choose one project file. Resolves with null if they cancel. */
+export async function chooseFile(): Promise<string | null> {
+  const [file] = await chooseFiles({ accept: '.json,application/json', single: true });
+  return (await file?.text()) ?? null;
 }

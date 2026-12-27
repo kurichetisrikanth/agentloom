@@ -7,6 +7,7 @@ import { applyFix } from '@/core/edit/fixes';
 import * as flows from '@/core/edit/flow';
 import * as groups from '@/core/edit/groups';
 import * as items from '@/core/edit/items';
+import { unpack } from '@/core/edit/shelf';
 import type { Project } from '@/core/model/project';
 import type { FixName } from '@/core/problems';
 
@@ -107,6 +108,9 @@ export function openProject(project: Project) {
   history().clear();
 }
 
+/** Takes the open project after files were brought into it, as one undo step. */
+export const takeImported = (project: Project) => commit(project);
+
 export const startNewProject = () => openProject(items.newProject(nanoid()));
 
 /** Commits an edit that was made to the shown project. */
@@ -172,6 +176,7 @@ export const update = edit(fields.update) as <L extends fields.At['list']>(
   change: Parameters<typeof fields.update<L>>[2],
 ) => void;
 export const setTool = edit(fields.setTool);
+export const dropExtra = edit(fields.dropExtra);
 export const setServerTools = edit(fields.setServerTools);
 export const moveUp = edit(fields.moveUp);
 export const changeScope = edit(fields.changeScope);
@@ -185,6 +190,14 @@ export const fix = (name: FixName, itemId: string) =>
 /** Returns the ID of the new command. */
 export const savePrompt = (stepId: string) =>
   editAndGet(fields.savePrompt(shownProject(), stepId, newId));
+
+/** Adds an item of the personal library. Returns its ID here, or null if it cannot be read. */
+export function takeFromShelf(packed: unknown, id: string) {
+  const result = unpack(currentProject(), packed, id, newId);
+  if (!result) return null;
+  commit(result.project);
+  return result.id;
+}
 
 /** Returns the IDs of the new steps and cards. */
 export function paste(clip: Project, offset: flows.XY) {

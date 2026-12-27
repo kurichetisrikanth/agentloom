@@ -112,8 +112,8 @@ export function ExportProject() {
           />
         </section>
         <p className="rounded-xl bg-raised px-4 py-3">
-          <strong>Make your changes here, not at work.</strong> AgentLoom cannot read edited files
-          back yet, so anything you change at work is lost the next time you export.
+          <strong>Changed something at work?</strong> Import those files before you export again, or
+          the next export replaces your change. It works best with the project file included.
         </p>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">

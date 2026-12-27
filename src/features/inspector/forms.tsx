@@ -32,7 +32,7 @@ import {
   Stack,
   Switch,
 } from './fields';
-import { ServerAccess, ToolSwitches } from './Tools';
+import { KeptFields, OtherTools, ServerAccess, ToolSwitches } from './Tools';
 
 type StepOf<T extends FlowNode['type']> = Extract<FlowNode, { type: T }>;
 
@@ -249,7 +249,9 @@ export function AgentForm({ agent, step }: { agent: Agent; step?: StepOf<'agent'
       )}
       <Tabs.Content value="tools" tabIndex={-1} className="mt-4 grid gap-5">
         <ToolSwitches agent={agent} />
+        <OtherTools agent={agent} />
         <ServerAccess agent={agent} />
+        <KeptFields at={{ list: 'agents', id: agent.id }} extra={agent.extra} />
       </Tabs.Content>
     </Tabs.Root>
   );
@@ -311,6 +313,7 @@ export function InstructionForm({ instruction }: { instruction: Instruction }) {
           <FileName at={at} label="File name" help="Follows the name until you change it." />
         </>
       )}
+      <KeptFields at={{ list: 'instructions', id }} extra={instruction.extra} />
     </Stack>
   );
 }
@@ -406,6 +409,7 @@ export function SkillForm({ skill, stepId }: { skill: Skill; stepId?: string | u
         help="Shown after the command, to say what to type."
       />
       {isPrompt && !step && <Expect at={at} />}
+      <KeptFields at={at} extra={skill.extra} />
       {step && (
         <section className="grid gap-3 border-t border-line pt-3">
           <h3 className="font-semibold">This step</h3>
@@ -506,6 +510,7 @@ export function ServerForm({ server }: { server: McpServer }) {
           />
         </>
       )}
+      <KeptFields at={at} extra={server.extra} />
     </Stack>
   );
 }

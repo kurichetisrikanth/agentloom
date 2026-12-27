@@ -1,4 +1,5 @@
-import { Pencil, Search, Trash2 } from 'lucide-react';
+import { BookmarkPlus, Pencil, Search, Trash2 } from 'lucide-react';
+import { Tabs } from 'radix-ui';
 import { useState } from 'react';
 import { itemOf, type LibraryKind } from '@/core/edit/items';
 import type { Project } from '@/core/model/project';
@@ -9,6 +10,8 @@ import { focusInspector } from '../inspector/focus';
 import { hueOf, items, listFor, subflowsOf } from '../items';
 import { IconButton } from '../shell/IconButton';
 import { Panel } from '../shell/Panel';
+import { saveToShelf } from './commands';
+import { MyLibrary } from './MyLibrary';
 
 type Kind = LibraryKind | 'subflow';
 type Entry = { kind: Kind; id: string; title: string; use: string };
@@ -68,7 +71,7 @@ function entriesOf(project: Project): Entry[] {
   ];
 }
 
-const headings: [Kind, string][] = [
+export const headings: [Kind, string][] = [
   ['agent', 'Agents'],
   ['instruction', 'Instructions'],
   ['prompt', 'Prompts'],
@@ -85,7 +88,7 @@ function Row({ kind, id, title, use }: Entry) {
         type="button"
         draggable
         title="Drag it to the canvas, or press to add it"
-        className="flex w-full cursor-grab items-center gap-2.5 rounded-xl py-1.5 pr-18 pl-2 text-left hover:bg-raised"
+        className="flex w-full cursor-grab items-center gap-2.5 rounded-xl py-1.5 pr-2 pl-2 group-focus-within:pr-28 group-hover:pr-28 text-left hover:bg-raised"
         onDragStart={(event) => startDrag(event, { kind, id }, title)}
         onClick={() => addItem({ kind, id })}
       >
@@ -95,6 +98,12 @@ function Row({ kind, id, title, use }: Entry) {
           <span className="block truncate text-[12.5px] text-muted">{use}</span>
         </span>
       </button>
+      <IconButton
+        label={`Save ${title} to my library`}
+        icon={BookmarkPlus}
+        className="absolute top-1.5 right-17 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+        onClick={() => saveToShelf(kind, id, title)}
+      />
       <IconButton
         label={`Edit ${title}`}
         icon={Pencil}
@@ -117,6 +126,9 @@ function Row({ kind, id, title, use }: Entry) {
   );
 }
 
+const tab =
+  'flex-1 rounded-full py-1 text-muted hover:text-text data-[state=active]:bg-surface data-[state=active]:font-semibold data-[state=active]:text-text';
+
 export function Library() {
   const project = useProject((s) => s.project);
   const [search, setSearch] = useState('');
@@ -126,38 +138,53 @@ export function Library() {
   );
   return (
     <Panel name="library" title="Library">
-      <label className="flex h-9 items-center gap-2 rounded-xl bg-raised px-3 text-muted focus-within:outline-2 focus-within:outline-accent">
-        <Search size={15} aria-hidden />
-        <input
-          type="search"
-          aria-label="Search library"
-          placeholder="Search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="w-full bg-transparent text-text outline-none placeholder:text-muted"
-        />
-      </label>
-      {found.length === 0 && (
-        <p className="mt-4 text-muted">
-          {all.length === 0
-            ? 'Nothing here yet. Agents, instructions and skills you create will be listed here to reuse.'
-            : 'Nothing matches. Try another word.'}
-        </p>
-      )}
-      {headings.map(([kind, heading]) => {
-        const entries = found.filter((entry) => entry.kind === kind);
-        if (entries.length === 0) return null;
-        return (
-          <section key={kind} className="mt-4">
-            <h3 className="px-2 pb-1 text-[13px] text-muted">{heading}</h3>
-            <ul>
-              {entries.map((entry) => (
-                <Row key={entry.id} {...entry} />
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+      <Tabs.Root defaultValue="project">
+        <Tabs.List aria-label="Library" className="mb-3 flex rounded-full bg-raised p-[3px]">
+          <Tabs.Trigger value="project" className={tab}>
+            This project
+          </Tabs.Trigger>
+          <Tabs.Trigger value="mine" className={tab}>
+            My library
+          </Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="project" tabIndex={-1}>
+          <label className="flex h-9 items-center gap-2 rounded-xl bg-raised px-3 text-muted focus-within:outline-2 focus-within:outline-accent">
+            <Search size={15} aria-hidden />
+            <input
+              type="search"
+              aria-label="Search library"
+              placeholder="Search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="w-full bg-transparent text-text outline-none placeholder:text-muted"
+            />
+          </label>
+          {found.length === 0 && (
+            <p className="mt-4 text-muted">
+              {all.length === 0
+                ? 'Nothing here yet. Agents, instructions and skills you create will be listed here to reuse.'
+                : 'Nothing matches. Try another word.'}
+            </p>
+          )}
+          {headings.map(([kind, heading]) => {
+            const entries = found.filter((entry) => entry.kind === kind);
+            if (entries.length === 0) return null;
+            return (
+              <section key={kind} className="mt-4">
+                <h3 className="px-2 pb-1 text-[13px] text-muted">{heading}</h3>
+                <ul>
+                  {entries.map((entry) => (
+                    <Row key={entry.id} {...entry} />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </Tabs.Content>
+        <Tabs.Content value="mine" tabIndex={-1}>
+          <MyLibrary />
+        </Tabs.Content>
+      </Tabs.Root>
     </Panel>
   );
 }

@@ -1,7 +1,7 @@
 import { Download, FolderOpen } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { CopyButton } from '@/components/CopyButton';
-import { diffLines, shortDiff } from '@/core/export/diff';
+import { code, Difference } from '@/components/Difference';
 import { type Shell, scriptFile, scriptNames, setupScript } from '@/core/export/script';
 import type { OutputFile } from '@/core/problems';
 import { mergeInstructions } from '@/core/targets/copilot-harness/instructions';
@@ -14,48 +14,10 @@ import { Choices } from '../inspector/fields';
 import { primary, secondary } from '../projects/ProjectDialogs';
 
 export const scroll = '-mr-3 grid max-h-[64vh] gap-5 overflow-y-auto p-0.5 pr-3';
-const code = 'rounded-xl bg-raised p-3 font-mono text-[12.5px] leading-[1.6]';
 const paths13 = 'mt-1 grid gap-0.5 font-mono text-[13px] text-muted';
 const problem = 'text-[var(--problem)]';
 const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : 'The folder cannot be used.';
-
-function Difference({ file }: { file: Compared }) {
-  const rows = useMemo(() => shortDiff(diffLines(file.now ?? '', file.content)), [file]);
-  return (
-    <div className={cn(code, 'mt-1.5 max-h-60 overflow-auto')}>
-      {rows.map((row, i) => {
-        // Rows never move, so their place is their identity.
-        const key = `${i}`;
-        if (row.kind === 'gap') {
-          return (
-            <p key={key} className="text-muted">
-              {row.count} unchanged line{row.count === 1 ? '' : 's'}
-            </p>
-          );
-        }
-        const [sign, say] = { same: [' ', ''], old: ['-', 'In the folder: '], new: ['+', 'New: '] }[
-          row.kind
-        ];
-        return (
-          <p
-            key={key}
-            className={cn(
-              'break-words whitespace-pre-wrap',
-              row.kind === 'same' && 'text-muted',
-              row.kind === 'old' && 'line-through decoration-muted',
-              row.kind === 'new' && 'font-semibold',
-            )}
-          >
-            <span aria-hidden>{sign} </span>
-            <span className="sr-only">{say}</span>
-            {row.text}
-          </p>
-        );
-      })}
-    </div>
-  );
-}
 
 const Paths = ({ title, files }: { title: string; files: Compared[] }) =>
   files.length === 0 ? null : (
@@ -88,7 +50,7 @@ export function FolderExport(p: { files: OutputFile[]; onDone: (message: string)
     setBusy(false);
   };
   const choose = guard(async () => {
-    const picked = await pickFolder();
+    const picked = await pickFolder('readwrite');
     if (!picked) return;
     setCompared(await compareFolder(picked, p.files));
     setReplace([]);
@@ -144,7 +106,11 @@ export function FolderExport(p: { files: OutputFile[]; onDone: (message: string)
                           Replace <code className="font-mono text-[13px]">{file.path}</code>
                         </span>
                       </label>
-                      <Difference file={file} />
+                      <Difference
+                        before={file.now ?? ''}
+                        after={file.content}
+                        names={['In the folder', 'New']}
+                      />
                     </li>
                   ))}
                 </ul>
