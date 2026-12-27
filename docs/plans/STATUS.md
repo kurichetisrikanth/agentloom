@@ -10,7 +10,7 @@ Statuses: Draft, Approved, In progress, In review, Done
 | 1 | [Foundation and design](phase-1-foundation-design.md) | - | Done |
 | 2 | [Model and compiler](phase-2-model-compiler.md) | 1 | Done |
 | 3 | [Canvas](phase-3-canvas.md) | 2 | Done |
-| 4 | [Nodes and editing](phase-4-nodes-editing.md) | 3 | In progress |
+| 4 | [Nodes and editing](phase-4-nodes-editing.md) | 3 | In review |
 | 5 | [Workflow logic](phase-5-workflow-logic.md) | 4 | Draft |
 | 6 | [Check, preview and export](phase-6-check-export.md) | 5 | Draft |
 | 7 | [Import, templates and library](phase-7-import-library.md) | 6 | Draft |
