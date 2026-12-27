@@ -162,12 +162,18 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 
 **Prompts not used in the flow** are listed in the run guide as optional commands before step 1.
 
-**Sub-flows** are one level deep. In One command and Coordinated modes, a sub-flow is written as a nested list of steps where it is used. In Guided mode its steps are joined into the main flow. Sub-flows cannot contain Strict gates.
+**Sub-flows** are one level deep. In One command and Coordinated modes, a sub-flow is written where it is used: a step 3 with its own steps 3.1, 3.2 and so on. Its End leads to the step after it. In Guided mode its steps are joined into the main flow, so a sub-flow with an agent can be used only once there (V19). Sub-flows cannot contain Strict gates (V16). A sub-flow that no step uses is not exported or checked.
+
+**Groups** exist only on the canvas. The compiler never reads them.
 
 ## Editing rules
 
 - Each way out of a step has one next step, so a new line from it replaces the old one.
 - A line that closes a loop puts a limit of 3 attempts on the last branch in that loop. Without a branch there, the line is refused. A limit on a line outside a loop has no effect.
+- Edits to steps apply to the workflow on the canvas. Which sub-flow is open is not part of the document. Undo opens the workflow it changes.
+- Step IDs are unique in the whole project, because positions are stored by step ID.
+- A step that is inserted between two steps of a group, or dropped in its area, joins the group. Deleting a group keeps its steps. A group without steps disappears.
+- Deleting a sub-flow from the library also deletes the agents that only it used. Taking its step off the canvas keeps the sub-flow in the library.
 - A branch belongs to its decision or question. Deleting its line, or the step it leads to, leaves the branch open with its name and condition, and export is blocked until it leads somewhere.
 - A new gate sends rejected work back to the nearest step before it, at most 3 times. It starts as Ask. Choosing Strict outside a Guided workflow offers to switch the run mode; both changes are one undo step.
 - Removing a step joins the steps around it. For a decision, question or gate, the first branch or the approval is joined. An agent is removed with its last step.
@@ -189,7 +195,7 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 5. In One command mode, write the workflow skill with numbered steps. Every step says where to go next. In Coordinated mode, write the same steps into the coordinator.
 6. Build the run guide and the walkthrough from the same workflow plan, so they cannot disagree with the agents.
 
-A workflow that contains something not supported yet is left out as a whole, with a warning. It is never exported without its gates or branches. A workflow with steps that are not connected blocks export.
+A workflow is never exported without its gates or branches. Steps that are not connected block export.
 
 `src/core` imports its own files with the `.ts` ending, so Node can run it directly: `npm run compile -- <project.json> <empty folder>`.
 

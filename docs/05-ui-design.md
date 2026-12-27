@@ -22,7 +22,7 @@
 ```
 
 - The canvas runs edge to edge. Panels float above it and can be docked or hidden.
-- **Dock** at the bottom centre: every item type, by drag or click. Keys `1` to `9`, in order: Agent, Instruction, Prompt, Skill, MCP tool, Decision, Ask user, Gate, Sub-flow. **Tools** opens a small tray of built-in tools to drag onto an agent. **Group** wraps the current selection.
+- **Dock** at the bottom centre: every item type, by drag or click. Keys `1` to `9`, in order: Agent, Instruction, Prompt, Skill, MCP tool, Decision, Ask user, Gate, Sub-flow. **Tools** opens a small tray of built-in tools to drag onto an agent. **Group** (`Ctrl/Cmd+G`) wraps the current selection. `O` opens the selected sub-flow, or collapses the selected group.
 - **Library** opens from the left: everything already created, searchable, ready to drag.
 - **Inspector** appears on the right only when something is selected. An agent has three tabs: Agent, This step and Tools. Start holds the fields of the workflow. Clicking an attached item opens it there.
 - **Three views of one project:** Design (canvas), Files (canvas and generated files side by side), Overview (read-only).
