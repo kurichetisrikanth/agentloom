@@ -1,7 +1,9 @@
+import { fileOf, join, linked } from '../../compile/linked.ts';
 import { blocks, bullets, clean, code, oneLine, quote, variables } from '../../compile/markdown.ts';
 import type { Exit, Step, StepsPlan } from '../../compile/plan.ts';
 import type { Skill } from '../../model/project.ts';
-import { withFrontmatter } from './frontmatter.ts';
+import { frontmatter } from './frontmatter.ts';
+import { paths } from './paths.ts';
 import {
   askForVariables,
   choiceText,
@@ -11,19 +13,23 @@ import {
   isChoice,
   isInline,
   NOWHERE,
+  stepAt,
   type Way,
 } from './steps.ts';
 
 export function renderSkill(skill: Skill) {
   const manual = skill.kind === 'prompt';
-  return withFrontmatter(
-    {
+  return fileOf(
+    paths.skill(skill.slug),
+    frontmatter({
       name: skill.slug,
       description: skill.description.trim(),
       'argument-hint': skill.argumentHint || undefined,
       'disable-model-invocation': manual || undefined,
-    },
-    blocks(manual && askForVariables(skill.body), skill.body),
+    }),
+    join(manual && askForVariables(skill.body), skill.body),
+    '\n',
+    { list: 'skills', id: skill.id },
   );
 }
 
@@ -71,7 +77,7 @@ const textOf = (step: Step) =>
 /** Every step as a numbered section, and what the user has to provide first. */
 export function workflowText({ steps }: StepsPlan) {
   const needed = variables(steps.map(textOf).join('\n'));
-  return blocks(
+  return join(
     needed.length > 0 &&
       blocks(
         '## Information needed',
@@ -79,13 +85,11 @@ export function workflowText({ steps }: StepsPlan) {
         "Take these from the user's message. Before step 1, ask for any that are missing.",
       ),
     '## Steps',
-    ...steps.flatMap((step, i) => [
-      `${step.part ? '####' : '###'} ${headingOf(step)}`,
-      stepText(
-        step,
-        steps.slice(0, i).every((other) => other.type === 'subflow'),
-      ),
-    ]),
+    ...steps.map((step, i) => {
+      const isFirst = steps.slice(0, i).every((other) => other.type === 'subflow');
+      const heading = `${step.part ? '####' : '###'} ${headingOf(step)}`;
+      return linked(blocks(heading, stepText(step, isFirst)), stepAt(step));
+    }),
   );
 }
 
@@ -94,13 +98,16 @@ export const FOLLOW =
 
 export function renderWorkflowSkill(plan: StepsPlan) {
   const { flow } = plan;
-  return withFrontmatter(
-    {
+  return fileOf(
+    paths.skill(flow.slug),
+    frontmatter({
       name: flow.slug,
       description: flow.description.trim(),
       'argument-hint': flow.argumentHint || undefined,
       'disable-model-invocation': true,
-    },
-    blocks(oneLine(`${FOLLOW} ${flow.intro ?? ''}`), workflowText(plan)),
+    }),
+    join(oneLine(`${FOLLOW} ${flow.intro ?? ''}`), workflowText(plan)),
+    '\n',
+    { list: 'flows', id: flow.id },
   );
 }

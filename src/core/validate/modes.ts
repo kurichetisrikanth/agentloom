@@ -2,7 +2,7 @@ import { sidesOf, strictGates } from '../compile/gates.ts';
 import { list } from '../compile/markdown.ts';
 import type { StepsPlan } from '../compile/plan.ts';
 import type { Agent } from '../model/project.ts';
-import type { Problem } from '../problems.ts';
+import type { FixName, Problem } from '../problems.ts';
 
 /** Tools that could do the work a Strict gate is there to hold back. */
 const unsafeTools = (agent: Agent) => [
@@ -14,8 +14,8 @@ const unsafeTools = (agent: Agent) => [
 /** Rules that depend on how the workflow runs: V07, V09, V16, V18 and V19. */
 export function modeRules(plan: StepsPlan): Problem[] {
   const problems: Problem[] = [];
-  const error = (id: string, message: string, itemId: string) =>
-    problems.push({ id, level: 'error', message, itemId });
+  const error = (id: string, message: string, itemId: string, fixes?: FixName[]) =>
+    problems.push({ id, level: 'error', message, itemId, ...(fixes && { fixes }) });
   const gates = strictGates(plan);
 
   if (plan.flow.mode !== 'guided') {
@@ -25,6 +25,7 @@ export function modeRules(plan: StepsPlan): Problem[] {
         'V16',
         `Gate "${node.title}" is Strict, which works only in a Guided workflow. Switch the workflow to Guided, or make it an Ask gate.`,
         node.id,
+        ['guided', 'ask-gate'],
       );
     }
     return problems;
@@ -50,6 +51,7 @@ export function modeRules(plan: StepsPlan): Problem[] {
           'V07',
           `Agent "${agent.name}" works before and after the Strict gate "${gate.title}". Duplicate it, so each side has its own agent.`,
           agent.id,
+          ['split-agent'],
         );
       }
       const tools = unsafeTools(agent);
@@ -59,6 +61,7 @@ export function modeRules(plan: StepsPlan): Problem[] {
           'V09',
           `Agent "${agent.name}" comes before the Strict gate "${gate.title}" but has ${list(tools)}. Turn that off, or make it an Ask gate.`,
           agent.id,
+          ['safe-tools'],
         );
       }
     }
@@ -90,6 +93,7 @@ export function modeRules(plan: StepsPlan): Problem[] {
       'V19',
       `Agent "${agent.name}" is used in ${count} steps. In a Guided workflow each step needs its own agent, so duplicate it.`,
       agent.id,
+      ['split-agent'],
     );
   }
   return problems;

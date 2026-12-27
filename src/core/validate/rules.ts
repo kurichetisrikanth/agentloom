@@ -4,6 +4,7 @@ import type { Problem } from '../problems.ts';
 import { modeRules } from './modes.ts';
 import { containsSecret } from './secrets.ts';
 import { partsOf, subflowRules } from './subflows.ts';
+import { usageRules } from './usage.ts';
 import { workflowRules } from './workflow.ts';
 
 /** Rules about the project itself, whichever tool the files are for. */
@@ -71,5 +72,6 @@ export function projectRules(project: Project, plan: Plan): Problem[] {
   for (const flow of flows) problems.push(...workflowRules(project, flow));
   problems.push(...subflowRules(project));
   if (plan.type === 'steps') problems.push(...modeRules(plan));
+  problems.push(...usageRules(project, plan));
   return problems;
 }

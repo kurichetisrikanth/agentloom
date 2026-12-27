@@ -1,5 +1,6 @@
 import { blocks, bullets, clean, code, list, oneLine, variables } from '../../compile/markdown.ts';
 import type { BranchStep, Exit, GateStep, InlineStep, Step } from '../../compile/plan.ts';
+import type { At } from '../../edit/fields.ts';
 
 export const inlineTool = (server: string, tool: string) => `${server}/${tool}`;
 
@@ -105,6 +106,9 @@ export const isInline = (step: Step): step is InlineStep =>
   step.type === 'prompt' || step.type === 'skill' || step.type === 'mcp';
 /** The user or Copilot chooses here what happens next. */
 export const hasPaths = (step: Step) => isChoice(step) || step.type === 'gate';
+
+/** Where the user finds a step on the canvas. */
+export const stepAt = ({ node }: Step): At => ({ list: 'steps', id: node.id });
 
 /** For a step without any way out. Validation blocks export then. */
 export const NOWHERE: Exit = { kind: 'next', name: '', otherwise: false, to: 'end' };

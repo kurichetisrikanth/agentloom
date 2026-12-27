@@ -10,14 +10,17 @@ import {
   reach,
 } from '../model/graph.ts';
 import type { Flow, FlowNode, Project } from '../model/project.ts';
-import type { Problem } from '../problems.ts';
+import type { FixName, Problem } from '../problems.ts';
 
 /** V06 and V23: every step can be reached and leads somewhere, and every loop ends. */
 export function workflowRules(project: Project, flow: Flow): Problem[] {
   if (!hasSteps(flow)) return [];
   const problems: Problem[] = [];
-  const error = (id: string, message: string, itemId: string) =>
-    problems.push({ id, level: 'error', message, itemId });
+  const error = (id: string, message: string, itemId: string, fixes?: FixName[]) =>
+    problems.push({ id, level: 'error', message, itemId, ...(fixes && { fixes }) });
+  const toEnd: FixName[] | undefined = flow.nodes.some((node) => node.type === 'end')
+    ? ['connect-end']
+    : undefined;
   const name = (node: FlowNode) => `"${titleOf(project, node)}"`;
 
   const starts = flow.nodes.filter((node) => node.type === 'start');
@@ -36,7 +39,7 @@ export function workflowRules(project: Project, flow: Flow): Problem[] {
     }
     const exits = exitsOf(flow, node.id);
     if (hasOneNext(node) && !exits.some((edge) => edge.to)) {
-      error('V06', `${name(node)} leads nowhere. Connect it to a step or to End.`, node.id);
+      error('V06', `${name(node)} leads nowhere. Connect it to a step or to End.`, node.id, toEnd);
     }
     if (hasOneNext(node) && exits.length > 1) {
       error('V06', `${name(node)} has several next steps. Use a decision to choose.`, node.id);
@@ -47,6 +50,7 @@ export function workflowRules(project: Project, flow: Flow): Problem[] {
         'V06',
         `"${exitName(edge) || 'A branch'}" of ${name(node)} leads nowhere. Connect it to a step or to End.`,
         node.id,
+        toEnd,
       );
     }
     if (node.type === 'gate') {
@@ -84,6 +88,8 @@ export function workflowRules(project: Project, flow: Flow): Problem[] {
       'V06',
       `${list(inside.map(name))} can repeat forever. Set an attempt limit on the branch that goes back.`,
       place?.id ?? flow.id,
+      // Without a branch in the loop there is nothing to put a limit on.
+      place && isBranching(place) ? ['limit-loops'] : undefined,
     );
   }
   if (problems.length === 0 && !flow.nodes.some((n) => n.type === 'end' && reached.has(n.id))) {

@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { compile } from '../compile/compile.ts';
+import { applyFix } from '../edit/fixes.ts';
+import { parseProject } from '../model/parse.ts';
 import type { Project } from '../model/project.ts';
 import { changed, first, intoSubflow, loadFixture, straighten } from '../testing/fixtures.ts';
 import { looksLikeSecret } from './secrets.ts';
@@ -338,7 +340,16 @@ const passing: Record<string, Case[]> = {
       },
     ],
   ],
-  V20: [['29,000 characters', guided, (p) => (first(p.agents).role = 'a'.repeat(29_000))]],
+  V20: [
+    [
+      '29,000 characters, with a higher limit in settings',
+      guided,
+      (p) => {
+        first(p.agents).role = 'a'.repeat(29_000);
+        p.target.agentSizeLimit = 30_000;
+      },
+    ],
+  ],
 };
 
 for (const [id, cases] of Object.entries(failing)) {
@@ -387,7 +398,9 @@ describe('V21', () => {
     expect(files.length).toBeGreaterThan(0);
   });
   it('allows other names, and compares capitals', () => {
-    expect(problems('Work on {{ticket}} in {{CWD}} or {{Cwd}}.')).toEqual([]);
+    const found = problems('Work on {{ticket}} in {{CWD}} or {{Cwd}}.');
+    // {{CWD}} is a placeholder of our own, so it is listed as one.
+    expect(found.map((problem) => problem.id)).toEqual(['V13']);
   });
 });
 
@@ -437,7 +450,7 @@ describe('sub-flows', () => {
         p.flows.push({ ...flow, edges: [] });
       }),
     );
-    expect(problems).toEqual([]);
+    expect(problems.map(({ id, level }) => [id, level])).toEqual([['V15', 'info']]);
   });
 
   it('cannot contain a Strict gate, and say so once', () => {
@@ -477,5 +490,171 @@ describe('sub-flows', () => {
       }),
     );
     expect(problems.map(({ id, itemId }) => [id, itemId])).toEqual([['V19', 'part']]);
+  });
+});
+
+describe('warnings and hints', () => {
+  const found = (base: Project, change: (draft: Project) => void) =>
+    compile(changed(base, change)).problems.map(({ id, level, itemId }) => [id, level, itemId]);
+  const every = ['read', 'search', 'edit', 'execute', 'agent', 'web', 'todo'] as const;
+
+  it('V10: an agent with every tool', () => {
+    expect(found(guided, (p) => (first(p.agents).tools = [...every]))).toEqual([
+      ['V10', 'warning', 'planner'],
+    ]);
+    expect(found(guided, (p) => (first(p.agents).tools = every.slice(1)))).toEqual([]);
+  });
+
+  it('V11: a model that is not in the list', () => {
+    const use = (models: string[]) => (p: Project) => {
+      first(p.agents).model = 'Model A';
+      p.target.allowedModels = models;
+    };
+    expect(found(guided, use(['Model B']))).toEqual([['V11', 'warning', 'planner']]);
+    expect(found(guided, use(['Model A']))).toEqual([]);
+  });
+
+  it('V12: a large agent file, and which part takes the most space', () => {
+    const { problems, files } = compile(
+      changed(guided, (p) => (first(p.instructions).body = 'a'.repeat(12_000))),
+    );
+    expect(problems.map(({ id }) => id)).toEqual(['V12', 'V12']);
+    expect(problems[0]?.message).toContain(
+      'The largest attached or added part is "Coding standards"',
+    );
+    expect(files.length).toBeGreaterThan(0);
+    expect(
+      found(guided, (p) => {
+        first(p.instructions).body = 'a'.repeat(12_000);
+        p.target.agentSizeLimit = 20_000;
+      }),
+    ).toEqual([]);
+  });
+
+  it('V13: placeholders, with the item that has them', () => {
+    const { problems } = compile(
+      changed(guided, (p) => (first(p.instructions).body = 'Ask {{TEAM}} about {{topic}}.')),
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatchObject({
+      id: 'V13',
+      level: 'warning',
+      itemId: first(guided.instructions).id,
+    });
+    expect(problems[0]?.message).toContain(
+      'Fill in {{TEAM}} at work, in .github/agents/implementer.agent.md and .github/agents/reviewer.agent.md',
+    );
+  });
+
+  it('V14: experimental buttons', () => {
+    expect(found(guided, (p) => (p.target.handoff = 'tool')).map(([id]) => id)).toEqual(['V14']);
+    expect(found(command, (p) => (p.target.handoff = 'tool'))).toEqual([]);
+  });
+
+  it('V15: items that nothing uses, but not prompts', () => {
+    const skill = { slug: 'x', title: 'X', description: 'd', body: 'b' };
+    expect(
+      found(guided, (p) => {
+        p.agents.push({ ...first(p.agents), id: 'spare', slug: 'spare', name: 'Spare' });
+        p.instructions.push({
+          id: 'i',
+          slug: 'i',
+          title: 'I',
+          body: 'b',
+          scope: { type: 'attached' },
+        });
+        p.skills.push({ ...skill, id: 's', kind: 'skill' });
+        p.skills.push({ ...skill, id: 'c', slug: 'c', kind: 'prompt' });
+        p.mcpServers.push({ id: 'm', name: 'm', connection: { type: 'existing' } });
+      }),
+    ).toEqual(['spare', 'i', 's', 'm'].map((id) => ['V15', 'info', id]));
+  });
+
+  it('V24: a step that needs a tool its agent does not have', () => {
+    const base = changed(guided, (p) => {
+      p.mcpServers.push({ id: 'm', name: 'tracker', connection: { type: 'existing' } });
+      first(p.flows).nodes.push({ id: 'x', type: 'mcp', serverId: 'm', tool: 'get', task: '' });
+      edge(p, 's3').to = 'x';
+      first(p.flows).edges.push({ id: 'x', from: 'x', to: 'end', kind: 'next' });
+    });
+    expect(found(base, () => {})).toEqual([['V24', 'warning', 'reviewer']]);
+    expect(
+      found(base, (p) => agent(p, 'reviewer').mcp.push({ serverId: 'm', tools: ['get'] })),
+    ).toEqual([]);
+  });
+
+  it('V02: two new MCP servers with one name', () => {
+    const add = (includeMcpJson: boolean) => (p: Project) => {
+      p.target.includeMcpJson = includeMcpJson;
+      for (const id of ['a', 'b']) {
+        p.mcpServers.push({ id, name: 'same', connection: { type: 'http', url: 'https://x.y' } });
+      }
+    };
+    expect(found(guided, add(true))).toEqual([['V02', 'error', 'b']]);
+    expect(found(guided, add(false)).map(([id]) => id)).toEqual(['V15', 'V15']);
+  });
+});
+
+it('says how to fix every problem that blocks export', () => {
+  const advice =
+    /needs|Use |use |Connect|Turn|Duplicate|duplicate|Delete|Open|Put|Set|Switch|Shorten|Rename|Give|must|can have only one|cannot contain|with the same name|without a name/;
+  for (const cases of Object.values(failing)) {
+    for (const [, base, change] of cases) {
+      for (const { level, message } of compile(changed(base, change)).problems) {
+        if (level === 'error') expect(message).toMatch(advice);
+      }
+    }
+  }
+});
+
+describe('fixes', () => {
+  let count = 0;
+  const newId = () => `new-${++count}`;
+  /** Every problem that offers a fix is gone after the fix, and the project is still valid. */
+  const solved = Object.entries(failing).flatMap(([rule, cases]) =>
+    cases.flatMap(([name, base, change]) => {
+      const project = changed(base, change);
+      return compile(project)
+        .problems.filter(({ id, fixes }) => id === rule && fixes)
+        .flatMap(({ fixes = [], itemId = '', message }) =>
+          fixes.map((fix) => ({ rule, name, fix, project, itemId, message })),
+        );
+    }),
+  );
+
+  it('covers every rule that can be fixed safely', () => {
+    expect([...new Set(solved.map(({ rule }) => rule))].sort()).toEqual(
+      ['V02', 'V03', 'V06', 'V07', 'V09', 'V16', 'V17', 'V19'].sort(),
+    );
+  });
+
+  it.each(solved)('$rule, $name: $fix', ({ fix, project, itemId, message }) => {
+    const before = structuredClone(project);
+    const after = applyFix(project, fix, itemId, newId);
+    expect(project).toEqual(before);
+    expect(compile(after).problems.map((problem) => problem.message)).not.toContain(message);
+    if (parseProject(project).ok) expect(parseProject(after)).toMatchObject({ ok: true });
+  });
+
+  it('gives each step its own agent, and keeps what is attached', () => {
+    const project = changed(guided, (p) => setStep(p, 'review', { agentId: 'implementer' }));
+    const after = applyFix(project, 'split-agent', 'implementer', newId);
+    const copy = after.agents.at(-1);
+    expect(copy).toMatchObject({ name: 'Implementer 2', slug: 'implementer-2' });
+    expect(copy?.instructionIds).toEqual(agent(project, 'implementer').instructionIds);
+    expect(compile(after).files.length).toBeGreaterThan(0);
+  });
+
+  it('solves warnings too', () => {
+    const project = changed(guided, (p) => {
+      p.target.handoff = 'tool';
+      first(p.agents).model = 'Unknown';
+      p.skills.push({ id: 's', slug: 's', title: 'S', kind: 'skill', description: 'd', body: 'b' });
+    });
+    let after = project;
+    for (const { fixes, itemId = '' } of compile(project).problems) {
+      for (const fix of fixes ?? []) after = applyFix(after, fix, itemId, newId);
+    }
+    expect(compile(after).problems).toEqual([]);
   });
 });

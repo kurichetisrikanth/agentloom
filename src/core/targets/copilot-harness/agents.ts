@@ -1,5 +1,6 @@
 import { protectedAgents } from '../../compile/gates.ts';
-import { blocks, bullets, code, numbered, oneLine, section } from '../../compile/markdown.ts';
+import { fileOf, join, type Linked, linked, linkedLines, under } from '../../compile/linked.ts';
+import { blocks, code, numbered, oneLine, section } from '../../compile/markdown.ts';
 import {
   type AgentStep,
   byId,
@@ -12,7 +13,8 @@ import {
   type StepsPlan,
 } from '../../compile/plan.ts';
 import type { Agent, Project } from '../../model/project.ts';
-import { withFrontmatter } from './frontmatter.ts';
+import { frontmatter } from './frontmatter.ts';
+import { paths } from './paths.ts';
 import {
   afterRejections,
   askForVariables,
@@ -25,6 +27,7 @@ import {
   isChoice,
   isInline,
   NOWHERE,
+  stepAt,
   type Way,
 } from './steps.ts';
 import { builtInTools, HANDOFF_TOOL } from './tools.ts';
@@ -128,16 +131,21 @@ function approvalEnding(step: AgentStep, gate: GateStep, buttons: boolean) {
   ]);
 }
 
-function ending({ step, after }: Place, buttons: boolean) {
-  if (after === 'end') return numbered([HANDOVER, `Tell the user: "${completed(step)}"`]);
-  if (isGateOnly(after)) return approvalEnding(step, after[0], buttons);
+function ending({ step, after }: Place, buttons: boolean): Linked {
+  if (after === 'end') {
+    return linked(numbered([HANDOVER, `Tell the user: "${completed(step)}"`]), stepAt(step));
+  }
+  if (isGateOnly(after)) {
+    return linked(approvalEnding(step, after[0], buttons), stepAt(after[0]));
+  }
   if (!Array.isArray(after)) {
-    return numbered([
+    const items = [
       HANDOVER,
       'Stop. Do not start the next step yourself.',
       ...(buttons ? [`${offer}: ${button(continueWith(after), after)}.`] : []),
       `Tell the user: "Next: ${select(after)}"`,
-    ]);
+    ];
+    return linked(numbered(items), stepAt(step));
   }
   const numberOf = (target: Step) => after.indexOf(target) + 1;
   const way: Way = ({ to, limit }) => {
@@ -148,16 +156,17 @@ function ending({ step, after }: Place, buttons: boolean) {
     const show = buttons ? `${offer}: ${button(continueWith(to), to)}. ` : '';
     return `stop. ${show}Tell the user: "Next: ${select(to)}"`;
   };
-  return blocks(
+  return join(
     `${HANDOVER} Then start at step 1 below and go only where a step sends you. Never start the next agent yourself.`,
     ...after.flatMap((item) => {
       // The steps of a sub-flow are already joined to the rest.
       if (item.type === 'agent' || item.type === 'subflow') return [];
       const heading = `## ${headingOf(item, String(numberOf(item)))}`;
-      if (isChoice(item)) return [heading, choiceText(item, way)];
-      if (item.type === 'gate') return [heading, gateText(item, way)];
+      const text = (...parts: string[]) => [linked(blocks(heading, ...parts), stepAt(item))];
+      if (isChoice(item)) return text(choiceText(item, way));
+      if (item.type === 'gate') return text(gateText(item, way));
       const work = inlineWork(item);
-      return [heading, askForVariables(work), work, `Then ${way(item.exits[0] ?? NOWHERE)}.`];
+      return text(askForVariables(work), work, `Then ${way(item.exits[0] ?? NOWHERE)}.`);
     }),
   );
 }
@@ -174,56 +183,54 @@ function handsOver({ after }: Place) {
 const placeOf = (plan: Plan, agent: Agent) =>
   guidedPlaces(plan).find(({ step }) => step.agent.id === agent.id);
 
-export function agentBody(project: Project, agent: Agent, plan: Plan) {
+export function agentBody(project: Project, agent: Agent, plan: Plan): Linked {
   const attached = agent.skillIds.map((id) => byId(project.skills, id));
   const prompts = attached.filter((skill) => skill.kind === 'prompt');
   const skills = attached.filter((skill) => skill.kind === 'skill');
   const place = placeOf(plan, agent);
-  return blocks(
+  return join(
     section('# Role', agent.role),
     section('# Boundaries', agent.boundaries),
-    section(
+    under(
       '# Instructions',
-      blocks(
-        ...agent.instructionIds.map((id) => {
-          const instruction = byId(project.instructions, id);
-          return section(`## ${instruction.title}`, instruction.body);
-        }),
-      ),
+      ...agent.instructionIds.map((id) => {
+        const { title, body } = byId(project.instructions, id);
+        return linked(section(`## ${title}`, body), { list: 'instructions', id });
+      }),
     ),
-    section(
+    under(
       '# Prompts',
-      blocks(
-        ...prompts.map((prompt) =>
-          section(`## ${prompt.title}`, blocks(askForVariables(prompt.body), prompt.body)),
-        ),
+      ...prompts.map(({ id, title, body }) =>
+        linked(section(`## ${title}`, blocks(askForVariables(body), body)), { list: 'skills', id }),
       ),
     ),
     skills.length > 0 &&
-      section(
+      under(
         '# Skills',
-        blocks(
-          'Use these skills when they apply:',
-          bullets(
-            skills.map(({ slug, description }) =>
-              description.trim() ? `${code(slug)}: ${oneLine(description)}` : code(slug),
-            ),
-          ),
+        linked('Use these skills when they apply:'),
+        linkedLines(
+          skills
+            .map(({ slug, description }) =>
+              description.trim() ? `- ${code(slug)}: ${oneLine(description)}` : `- ${code(slug)}`,
+            )
+            .join('\n'),
+          skills.map(({ id }) => ({ list: 'skills', id })),
         ),
       ),
     place &&
-      section(
+      under(
         '# Task',
-        blocks(
-          place.step.node.task,
-          ...place.follow.map((step) => {
-            const work = inlineWork(step);
-            return section(`## Then: ${step.title}`, blocks(askForVariables(work), work));
-          }),
-        ),
+        linked(place.step.node.task, stepAt(place.step)),
+        ...place.follow.map((step) => {
+          const work = inlineWork(step);
+          return linked(
+            section(`## Then: ${step.title}`, blocks(askForVariables(work), work)),
+            stepAt(step),
+          );
+        }),
       ),
     section('# Output format', agent.outputFormat),
-    place && section('# When you finish', ending(place, project.target.handoff === 'tool')),
+    place && under('# When you finish', ending(place, project.target.handoff === 'tool')),
   );
 }
 
@@ -236,8 +243,9 @@ export function renderAgent(project: Project, agent: Agent, plan: Plan) {
   const buttons = project.target.handoff === 'tool' && place && handsOver(place);
   const isProtected =
     plan.type === 'steps' && plan.flow.mode === 'guided' && protectedAgents(plan).has(agent.id);
-  return withFrontmatter(
-    {
+  return fileOf(
+    paths.agent(agent.slug),
+    frontmatter({
       name: agent.name,
       description: agent.description.trim(),
       tools: [...toolNames(project, agent), ...(buttons ? [HANDOFF_TOOL] : [])],
@@ -245,7 +253,24 @@ export function renderAgent(project: Project, agent: Agent, plan: Plan) {
       skills: skills.length > 0 ? skills : undefined,
       // After a Strict gate only the user can start an agent.
       'disable-model-invocation': isProtected || undefined,
-    },
+    }),
     agentBody(project, agent, plan),
+    '\n',
+    { list: 'agents', id: agent.id },
+  );
+}
+
+/** MCP tools that the steps of a Guided workflow ask an agent to use, but that it does not have. */
+export function missingTools(plan: Plan) {
+  return guidedPlaces(plan).flatMap(({ step: { agent }, follow, after }) =>
+    [...follow, ...(Array.isArray(after) ? after : [])].flatMap((inline) => {
+      if (inline.type !== 'mcp') return [];
+      const { server, node } = inline;
+      const enabled = agent.mcp.some(
+        ({ serverId, tools }) =>
+          serverId === server.id && (tools === '*' || tools.includes(node.tool)),
+      );
+      return enabled ? [] : [{ agent, server, tool: node.tool }];
+    }),
   );
 }

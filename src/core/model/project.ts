@@ -167,6 +167,9 @@ export const flowSchema = z.strictObject({
 });
 
 export const CURRENT_VERSION = 1;
+export const DEFAULT_AGENT_SIZE = 10_000;
+/** The most text an agent can have. Documented by GitHub. */
+export const MAX_AGENT_TEXT = 30_000;
 
 const projectShape = z.strictObject({
   schemaVersion: z.literal(CURRENT_VERSION),
@@ -178,6 +181,8 @@ const projectShape = z.strictObject({
     handoff: z.enum(['manual', 'tool']),
     allowedModels: z.array(line.min(1)),
     includeMcpJson: z.boolean(),
+    /** Characters in an agent file before a warning. Our own guideline, 10,000 when left out. */
+    agentSizeLimit: z.int().min(1000).max(MAX_AGENT_TEXT).optional(),
   }),
   agents: z.array(agentSchema),
   instructions: z.array(instructionSchema),
