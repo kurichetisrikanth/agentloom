@@ -2,7 +2,7 @@
 
 ## 1. Add the files
 
-Copy the `.github` folder into the root of your project.
+Extract the ZIP into an empty folder first. Then copy the `.github` folder into the root of your project.
 
 | File | If it already exists |
 |---|---|

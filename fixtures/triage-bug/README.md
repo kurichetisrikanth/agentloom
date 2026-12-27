@@ -11,4 +11,4 @@ Start > Investigator > [Decision: cause found?]
 
 "Fix plan", "Issue text" and "Questions" are Prompt steps.
 
-Phase 2 adds `project.json`. Branches are completed in Phase 5.
+Phase 2 adds `project.json`. The run guide in `expected/` was added in the plan review. Branches are completed in Phase 5.
