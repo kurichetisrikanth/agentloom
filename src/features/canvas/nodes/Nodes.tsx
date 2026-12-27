@@ -1,0 +1,140 @@
+import { Play, Square, TriangleAlert } from 'lucide-react';
+import type { CSSProperties, ReactNode } from 'react';
+import { cn } from '@/lib/utils';
+import { hueOf, type ItemKind, items } from '../../items';
+import './nodes.css';
+
+export type NodeLook = 'normal' | 'hover' | 'selected' | 'drop' | 'dimmed' | 'problem';
+type Look = { look?: NodeLook };
+export type Attached = { kind: ItemKind; label: string };
+
+function Frame({
+  form,
+  kind,
+  look = 'normal',
+  children,
+}: Look & { form: string; kind?: ItemKind; children: ReactNode }) {
+  return (
+    <div
+      className={cn('al-node', `al-${form}`)}
+      data-look={look}
+      style={kind && ({ '--hue': hueOf(kind) } as CSSProperties)}
+    >
+      {children}
+      {look === 'problem' && (
+        <span className="al-badge">
+          <TriangleAlert size={12} aria-hidden /> 1 problem
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Head({ kind, title }: { kind: ItemKind; title: string }) {
+  const Icon = items[kind].icon;
+  return (
+    <div className="al-head">
+      <span className="al-mark">
+        <Icon size={19} aria-hidden />
+      </span>
+      <span className="al-title">{title}</span>
+    </div>
+  );
+}
+
+export function AgentNode(p: Look & { name: string; description: string; attached: Attached[] }) {
+  return (
+    <Frame form="agent" kind="agent" look={p.look}>
+      <Head kind="agent" title={p.name} />
+      <p>{p.description}</p>
+      <ul>
+        {p.attached.map(({ kind, label }) => {
+          const Icon = items[kind].icon;
+          return (
+            <li key={`${kind}-${label}`} style={{ '--hue': hueOf(kind) } as CSSProperties}>
+              <Icon size={14} aria-label={items[kind].label} />
+              {label}
+            </li>
+          );
+        })}
+      </ul>
+    </Frame>
+  );
+}
+
+/** Prompt, skill, MCP tool and instruction share a compact card. Each has its own outline. */
+export function CompactNode(
+  p: Look & { kind: 'instruction' | 'prompt' | 'skill' | 'mcp'; title: string; preview: string },
+) {
+  return (
+    <Frame form={p.kind} kind={p.kind} look={p.look}>
+      <Head kind={p.kind} title={p.title} />
+      <p className={p.kind === 'prompt' ? 'font-mono' : undefined}>{p.preview}</p>
+    </Frame>
+  );
+}
+
+export function DecisionNode(p: Look & { question: string; branches: string[] }) {
+  return (
+    <Frame form="decision" kind="decision" look={p.look}>
+      <Head kind="decision" title={p.question} />
+      <ul>
+        {p.branches.map((branch) => (
+          <li key={branch}>{branch}</li>
+        ))}
+      </ul>
+    </Frame>
+  );
+}
+
+export function AskNode(p: Look & { question: string; choices: string[] }) {
+  return (
+    <Frame form="ask" kind="ask" look={p.look}>
+      <Head kind="ask" title={p.question} />
+      <ul>
+        {p.choices.map((choice) => (
+          <li key={choice}>{choice}</li>
+        ))}
+      </ul>
+    </Frame>
+  );
+}
+
+export function GateNode(p: Look & { title: string; strength: 'ask' | 'strict' }) {
+  const Icon = items.gate.icon;
+  return (
+    <Frame form="gate" kind="gate" look={p.look}>
+      <span className={cn('al-beam', p.strength)} />
+      <Icon size={22} aria-hidden />
+      <span className="al-title">{p.title}</span>
+      <span className="al-strength">{p.strength === 'strict' ? 'Strict' : 'Ask'}</span>
+    </Frame>
+  );
+}
+
+export function SubflowNode(p: Look & { name: string; steps: number }) {
+  return (
+    <Frame form="subflow" kind="subflow" look={p.look}>
+      <Head kind="subflow" title={p.name} />
+      <p>{p.steps} steps</p>
+    </Frame>
+  );
+}
+
+export function GroupNode(p: Look & { title: string }) {
+  return (
+    <Frame form="group" look={p.look}>
+      <span className="al-tab">{p.title}</span>
+    </Frame>
+  );
+}
+
+export function EndpointNode(p: Look & { type: 'start' | 'end' }) {
+  const Icon = p.type === 'start' ? Play : Square;
+  return (
+    <Frame form={p.type} look={p.look}>
+      <Icon size={12} fill="currentColor" aria-hidden />
+      {p.type === 'start' ? 'Start' : 'End'}
+    </Frame>
+  );
+}

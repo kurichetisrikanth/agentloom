@@ -1,6 +1,8 @@
 # Phase 0: Compatibility test
 
-**Goal:** prove that hand-written files work in Copilot at work, before building an app that generates them.
+**Goal:** prove that hand-written files work in Copilot at work.
+
+**When:** deferred by the owner on 27 December 2026. Run it after Phase 9 and before Phase 10. Until then the assumptions in [gaps and decisions](../01-gaps-and-decisions.md) stand, and any failure below may mean reworking finished phases.
 
 **Who:** you, at work. No code and nothing to install.
 
@@ -15,7 +17,7 @@
 
 | Result | Next step |
 |---|---|
-| Everything passes | Approve Phase 1 |
+| Everything passes | Approve Phase 10 |
 | Agents not listed | Look for a policy block. If confirmed, stop the project or ask your administrator |
 | Only the Local harness is available | Add a `local-legacy` target profile before Phase 2 |
 | Skills fail, agents work | Continue, but write prompt text into agents instead |

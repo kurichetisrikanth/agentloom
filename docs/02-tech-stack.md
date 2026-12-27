@@ -1,6 +1,6 @@
 # Technical stack
 
-Versions are the latest on npm on 27 December 2026. All of them resolved together in a test install with no peer-dependency conflicts. That checks installation only, not behaviour. The development tools reported 4 moderate audit warnings; review them in Phase 1.
+Versions are the latest on npm on 27 December 2026. All of them resolved together in a test install with no peer-dependency conflicts. That checks installation only, not behaviour. `npm audit` reported 0 vulnerabilities when Phase 1 installed the pinned versions, so no action was needed.
 
 ## Shape
 
@@ -30,6 +30,8 @@ Use **Node 24, version 24.15 or newer**, on the laptop and in CI. Vitest 5, jsdo
 |---|---|---|---|
 | Styling | Tailwind CSS | 4.3 | Design tokens as CSS variables |
 | Components | shadcn/ui on Radix | radix-ui 1.10 | Accessible, and the code lives in the repo to customize |
+| Class helpers | clsx, tailwind-merge, class-variance-authority | 2.1 / 3.7 / 0.7 | Required by shadcn/ui components |
+| Fonts | Font files in `src/assets/fonts`, each with its licence | - | Bundled, so there are no runtime requests |
 | Animation | Motion | 15.0 | Node, panel and drop feedback |
 | Icons | lucide-react | 1.96 | One consistent set |
 | Command menu | cmdk | 1.1 | Ctrl/Cmd+K |

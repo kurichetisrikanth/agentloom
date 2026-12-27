@@ -6,16 +6,16 @@ A web app for designing agents and workflows on a canvas, written from scratch, 
 
 | Milestone | After | You can |
 |---|---|---|
-| **Safe to build** | Phase 0 | Be confident that exported files work at your workplace |
 | **First real use** | Phase 4 | Design agents and use them at work |
 | **v1** | Phase 6 | Build and export complete workflows with decisions and approvals |
+| **Proven at work** | Phase 0, run after Phase 9 | Be confident that exported files work at your workplace |
 | **1.0** | Phase 10 | Use a polished tool with import, templates, AI editing and overview |
 
 ## Phases
 
 | # | Phase | What you get |
 |---|---|---|
-| 0 | [Compatibility test](phase-0-compatibility.md) | Answers from your work machine. No code |
+| 0 | [Compatibility test](phase-0-compatibility.md) | Answers from your work machine. No code. Deferred until after Phase 9 |
 | 1 | [Foundation and design](phase-1-foundation-design.md) | Three visual directions to choose from, then the app shell |
 | 2 | [Model and compiler](phase-2-model-compiler.md) | Correct Copilot files, proven by tests |
 | 3 | [Canvas](phase-3-canvas.md) | Drag, drop, attach, connect, undo, autosave |

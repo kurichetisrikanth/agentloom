@@ -66,7 +66,44 @@ Shape shows the kind of node, so the flow can be read before any text.
 - An expressive but readable interface typeface and a matching monospace, both bundled
 - No decoration that carries no information
 
-**Choosing the style.** Phase 1 builds three clearly different directions using the same small workflow, for example "precise instrument", "warm paper studio" and "night control room". The user picks one or combines parts. The chosen colours, type, spacing, corners and motion values are recorded here as design tokens before the canvas is built.
+### Chosen direction
+
+Chosen by the owner on 27 December 2026 from six directions: **Clear** cards and controls, with the blended lines and glowing gate from **Current**.
+
+- White or charcoal cards with soft depth instead of borders
+- Black and white controls. Colour appears only on item types, gates and problems
+- Lines blend from the colour of one step to the colour of the next
+- The gate is a lit barrier with a beam across the path. A solid beam is Strict, a broken beam is Ask
+
+Tokens live in `src/styles/tokens.css`. `tokens.test.ts` checks AA contrast for both themes.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `canvas` | `#f3f4f6` | `#101114` | Background |
+| `surface` | `#ffffff` | `#1c1e23` | Nodes and panels |
+| `raised` | `#f3f4f6` | `#272a30` | Chips, rows, fields |
+| `text` / `muted` | `#111318` / `#596070` | `#f4f5f7` / `#a6adba` | Text |
+| `accent` | `#15171c` | `#f4f5f7` | Selection and main actions |
+| `gate` / `gate-ink` | `#ff6a2b` / `#b23c00` | `#ff7a40` / `#ff9466` | Approval gates only |
+| `problem` | `#b4123c` | `#ff8fa3` | Problem badges, always with an icon and text |
+| `agent` | `#1a56db` | `#7db4ff` | Item type |
+| `instruction` | `#855000` | `#ffc96b` | Item type |
+| `prompt` | `#a21caf` | `#f29bff` | Item type |
+| `skill` | `#0a6e4c` | `#5fe0ae` | Item type |
+| `mcp` | `#4b5563` | `#b6c0cf` | Item type |
+| `decision` | `#6d3be0` | `#b9a2ff` | Item type |
+| `ask` | `#0b6a89` | `#67d8f5` | Item type |
+| `subflow` | `#7a4a2f` | `#e0b394` | Item type |
+
+| Property | Value |
+|---|---|
+| Interface type | Instrument Sans: 13.5 px in nodes, 14 px in panels, 15 to 17 px for titles |
+| Monospace | Geist Mono, for tool names, prompts and keys |
+| Corners | 20 px cards, 18 px panels and pills, 11 to 14 px inside them |
+| Spacing | 14 px inside nodes, 16 px between panels and window edges |
+| Motion | 140 ms for direct actions, 180 ms to settle. Both 0 with reduced motion |
+
+Outlines that identify each compact node without colour: Instruction has a folded corner, Prompt a caret, Skill a book spine, MCP tool two plug prongs, Ask user a speech tail, Sub-flow a stack.
 
 ## Motion
 

@@ -1,0 +1,58 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const css = readFileSync('src/styles/tokens.css', 'utf8');
+const block = (selector: string) => {
+  const body = css.split(`${selector} {`)[1]?.split('\n}')[0] ?? '';
+  return Object.fromEntries(
+    [...body.matchAll(/--([\w-]+): (#[0-9a-f]{6});/g)].map((m) => [m[1], m[2]]),
+  ) as Record<string, string>;
+};
+const themes = { light: block(':root'), dark: block(':root[data-theme="dark"]') };
+
+const channels = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+const luminance = (rgb: number[]) => {
+  const [r = 0, g = 0, b = 0] = rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: number[], b: number[]) => {
+  const [hi = 0, lo = 0] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+const kinds = ['agent', 'instruction', 'prompt', 'skill', 'mcp', 'decision', 'ask', 'subflow'];
+
+describe.each(Object.entries(themes))('%s theme', (_, theme) => {
+  const get = (name: string) => {
+    const hex = theme[name];
+    if (!hex) throw new Error(`Missing token --${name}`);
+    return channels(hex);
+  };
+  /** Same maths as `color-mix(in srgb, hue 16%, surface)`. */
+  const tint = (name: string) =>
+    get(name).map((v, i) => v * 0.16 + (get('surface')[i] ?? 0) * 0.84);
+
+  const cases: [string, number[], number[], number][] = [
+    ['text on accent', get('on-accent'), get('accent'), 4.5],
+    ['text on gate', get('on-gate'), get('gate'), 4.5],
+    ['gate ink on surface', get('gate-ink'), get('surface'), 4.5],
+    ['text on problem', get('on-problem'), get('problem'), 4.5],
+    ['problem on surface', get('problem'), get('surface'), 4.5],
+    ['wire on canvas', get('wire'), get('canvas'), 3],
+    ...['canvas', 'surface', 'raised'].flatMap((bg): [string, number[], number[], number][] => [
+      [`text on ${bg}`, get('text'), get(bg), 4.5],
+      [`muted on ${bg}`, get('muted'), get(bg), 4.5],
+    ]),
+    ...kinds.flatMap((kind): [string, number[], number[], number][] => [
+      [`${kind} on surface`, get(kind), get('surface'), 4.5],
+      [`${kind} on raised`, get(kind), get('raised'), 4.5],
+      [`${kind} icon on its tint`, get(kind), tint(kind), 3],
+      [`${kind} wire on canvas`, get(kind), get('canvas'), 3],
+    ]),
+  ];
+  it.each(cases)('%s meets AA', (_name, a, b, min) => {
+    expect(contrast(a, b)).toBeGreaterThanOrEqual(min);
+  });
+});
