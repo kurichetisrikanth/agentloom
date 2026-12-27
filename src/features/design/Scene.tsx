@@ -51,14 +51,14 @@ const layouts: Record<
     decision: { x: 790, y: 160 },
     end: { x: 1062, y: 160 },
     wires: [
-      'M84 232C104 232 102 220 122 220',
+      'M76 232C102 232 98 220 122 220',
       'M342 220C366 220 360 290 384 290',
       'M484 290C506 290 500 286 522 286',
       'M742 286C770 286 762 210 790 210',
       'M990 244C1030 244 1022 178 1062 178',
     ],
-    retry: 'M990 286C1090 300 1060 600 850 600C680 600 632 580 632 498',
-    retryLabel: { x: 850, y: 600 },
+    retry: 'M990 286C1070 290 1070 600 950 600H720C650 600 632 560 632 490',
+    retryLabel: { x: 835, y: 600 },
     context: { x: 522, y: 190 },
   },
   signal: {
@@ -69,7 +69,7 @@ const layouts: Record<
     decision: { x: 772, y: 222 },
     end: { x: 1040, y: 232 },
     wires: ['M60 250H1040'],
-    retry: 'M872 420V552Q872 576 848 576H638Q614 576 614 552V478',
+    retry: 'M872 408V552Q872 576 848 576H638Q614 576 614 552V452',
     retryLabel: { x: 743, y: 576 },
     context: { x: 580, y: 168 },
   },
@@ -158,10 +158,26 @@ export function Scene({ direction }: { direction: Direction }) {
           >
             <path d="M0 0L8 4L0 8Z" fill="var(--wire)" />
           </marker>
+          <marker
+            id={`${arrow}-retry`}
+            viewBox="0 0 8 8"
+            refX="4"
+            refY="4"
+            markerWidth="16"
+            markerHeight="16"
+            markerUnits="userSpaceOnUse"
+            orient="auto"
+          >
+            <path d="M0 0L8 4L0 8Z" fill="var(--wire)" />
+          </marker>
         </defs>
         {[...l.wires, l.retry].map((d) => (
           <g key={d} className={d === l.retry ? 'retry' : undefined}>
-            <path className="wire" d={d} markerEnd={`url(#${arrow})`} />
+            <path
+              className="wire"
+              d={d}
+              markerEnd={`url(#${arrow}${d === l.retry && direction.id !== 'schematic' ? '-retry' : ''})`}
+            />
             <path className="strand" d={d} />
           </g>
         ))}

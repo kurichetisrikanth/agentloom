@@ -321,7 +321,7 @@
   border-top: 1px solid var(--line);
 }
 .scene-schematic .agent .item-kind {
-  width: 70px;
+  width: 68px;
 }
 .scene-schematic .agent.selected {
   outline: 2px solid var(--accent);
@@ -346,6 +346,21 @@
   width: 76px;
 }
 
+.scene-schematic .item-label {
+  white-space: nowrap;
+}
+.scene-schematic .agent .item-kind {
+  flex: none;
+}
+.scene-schematic .gate h3 {
+  padding: 0 6px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.scene:not(.scene-schematic) g:not(.retry) .wire {
+  marker-end: none;
+}
+
 /* B. Thread: two-strand wires, attached items hang as sewn labels */
 .scene-thread {
   font-family: "Bricolage Grotesque", sans-serif;
@@ -361,7 +376,6 @@
 }
 .scene-thread .wire {
   stroke-width: 6;
-  marker-end: none;
 }
 .scene-thread .strand {
   display: block;
@@ -472,7 +486,6 @@
 }
 .scene-signal .wire {
   stroke-width: 10;
-  marker-end: none;
 }
 .scene-signal .retry .wire {
   stroke-width: 5;
