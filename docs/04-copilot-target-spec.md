@@ -1,0 +1,194 @@
+# Copilot target specification
+
+**Profile:** `copilot-harness`. **Checked against official docs:** 27 December 2026. Some pages were read from copies saved in October and November 2026, so recheck in Phase 2.
+
+VS Code runs agents through a "harness". The older **Local** harness is deprecated and due for removal in February 2027. This profile targets the **Copilot** harness only. If the compatibility test shows your work version offers only Local, stop and add a `local-legacy` profile to the plan.
+
+## Files
+
+| Canvas item | Exported to | Format |
+|---|---|---|
+| Agent | `.github/agents/<slug>.agent.md` | Markdown |
+| Instruction, attached | Inside the agent's file | Markdown |
+| Instruction, repository-wide | `MERGE-copilot-instructions.md` at the ZIP root: a block to merge into `.github/copilot-instructions.md` | Markdown |
+| Instruction, file pattern | `.github/instructions/<slug>.instructions.md` | Markdown |
+| Skill | `.github/skills/<slug>/SKILL.md` | Markdown |
+| Prompt | `.github/skills/<slug>/SKILL.md`, manual only. If attached to an agent, its text is also written into that agent's file | Markdown |
+| Tools | `tools` in the agent | - |
+| MCP server (opt-in) | `.mcp.json` at the project root | JSON |
+| Workflow, One command | `.github/skills/<flow>/SKILL.md`, manual only | Markdown |
+| Workflow, Guided | Text in the agents | Markdown |
+| Workflow, Coordinated | `.github/agents/<flow>-coordinator.agent.md` | Markdown |
+| Run guide | `AGENT-RUN-GUIDE.md` at the ZIP root | Markdown |
+
+VS Code treats any `.md` in `.github/agents/` as an agent. Put nothing else there.
+
+## Agent file
+
+```markdown
+---
+name: Planner
+description: Creates an implementation plan without changing files. Use before any coding.
+tools: ['read', 'search']
+---
+Instructions in Markdown.
+```
+
+| Field | Use |
+|---|---|
+| `name` | Display name |
+| `description` | **Required.** Also how other agents decide to use it |
+| `tools` | Always write it, so access is explicit |
+| `model` | Leave out unless the user picks one. Text or an ordered list |
+| `skills` | List of skill names to load into the agent's context. Never list a Prompt: it is manual only, and whether an agent can load it is undocumented |
+| `user-invocable` | `false` hides it from the picker |
+| `disable-model-invocation` | `true` stops other agents starting it |
+
+Do not emit: `agents`, `argument-hint` and frontmatter `handoffs` (Local only, or deprecated), `infer` (deprecated), `mcp-servers` and `model-policy` (accepted, but not forwarded by VS Code), `hooks` (not in v1).
+
+Because `agents` is Local only, a coordinator cannot be limited to certain subagents by a field. Say it in the text, and rely on `disable-model-invocation` for protection.
+
+### Tool names
+
+| Name | Allows |
+|---|---|
+| `read` | Read files |
+| `search` | Search the project |
+| `edit` | Change files |
+| `execute` | Run terminal commands |
+| `web` | Fetch web content |
+| `agent` | Start subagents |
+| `todo` | Keep a task list |
+| `<server>/*` | Every tool of an MCP server |
+| `<server>/<tool>` | One tool of an MCP server |
+
+Do not use `#file:` or `#tool:` in agent bodies; the Copilot harness does not support them. Use Markdown links and the `tools` field.
+
+## Skill file
+
+```markdown
+---
+name: write-release-notes
+description: Drafts release notes from merged changes. Use when asked for release notes.
+---
+Steps in Markdown.
+```
+
+- `name`: required, lowercase letters, numbers and hyphens, at most 64 characters, **identical to the folder name**. An invalid name fails silently.
+- `description`: required, at most 1024 characters. Say what it does and when to use it.
+- `argument-hint`: optional hint text. It does not pass values.
+- `disable-model-invocation: true`: runs only as `/name`. Always set for Prompt items.
+- `user-invocable: false`: hidden from the `/` menu.
+- `context: fork` is experimental. Do not emit it in v1.
+
+## Workflow skill (One command)
+
+See `fixtures/triage-bug/expected/` for a complete example. Rules:
+
+- Number the steps. End each with "go to step N" or "finish".
+- Name the exact agent to start as a subagent, and say what to do if it cannot be started.
+- For a decision, list every branch and require the choice to be stated with a reason.
+- For Ask user and Ask gates, say "stop and wait for the answer".
+- For loops, state the attempt limit and what happens when it is reached.
+- `{{variables}}` are filled from the conversation. List them at the top and ask for any that are missing. Copilot does not substitute them.
+
+## Instruction files
+
+```markdown
+---
+applyTo: 'src/**/*.ts'
+---
+Rules in Markdown.
+```
+
+`applyTo` is a pattern relative to the workspace root. It applies to every agent, not one.
+
+Repository-wide text goes in `.github/copilot-instructions.md`, which needs no frontmatter. Never export a file at that path, because unzipping could replace an existing one. Export `MERGE-copilot-instructions.md` at the ZIP root, holding a block the user merges:
+
+```markdown
+<!-- agentloom:start project-name -->
+...
+<!-- agentloom:end project-name -->
+```
+
+## MCP servers (opt-in)
+
+```json
+{
+  "mcpServers": {
+    "exampleServer": {
+      "command": "npx",
+      "args": ["-y", "example-mcp-server"],
+      "env": { "API_TOKEN": "${API_TOKEN}" }
+    },
+    "exampleRemote": { "type": "http", "url": "https://example.com/mcp" }
+  }
+}
+```
+
+- `.mcp.json` supports local commands and HTTP.
+- Use `${NAME}` for secrets. `$NAME` is treated as plain text, and `${input:...}` does not work in the Copilot harness.
+- Most users at work will reference a server that already exists. In that case write only `<server>/*` or `<server>/<tool>` in `tools` and no JSON.
+
+## Handoffs
+
+**`manual` (default).** End the agent body with:
+
+```markdown
+## When you finish
+1. Summarize the result under the heading "Handover".
+2. Stop. Do not start the next step yourself.
+3. Tell the user: "Next: review the Handover. To continue, select the **Implementer** agent and send: `Implement the approved plan above.`"
+```
+
+**`tool` (experimental).** Add `request_agent_handoff` to `tools`, and tell the agent to call it with 1 to 5 options, each with `label`, `agent` and `prompt`. Requires `chat.agentHost.handoffs.enabled`. The run guide must say so.
+
+## Run guide contents
+
+1. Files to copy and where, and which ones may already exist. Say to extract the ZIP into an empty folder first, compare, then copy
+2. Placeholders still to fill in
+3. Settings needed, if any
+4. Check: run **Chat: Open Customizations**. Each agent and skill should be listed. This shows they were found, not that they work
+5. Steps in order: start a new chat with **Copilot** as the session target, pick agent X, send message Y, expect Z
+6. For One command workflows: type `/workflow-name` followed by the request, then what to expect at each question
+7. Approval points, what to check at each, and each gate's strength
+8. How to go back when you reject
+9. Troubleshooting: not listed, wrong tool names, blocked by policy (**Developer: Policy Diagnostics**)
+
+## Validation rules
+
+| ID | Level | Rule |
+|---|---|---|
+| V01 | Error | Agent has no description or role |
+| V02 | Error | Two items would create the same path (compare ignoring case) |
+| V03 | Error | Skill name is not lowercase letters, numbers and hyphens, or is over 64 characters |
+| V04 | Error | Description over 1024 characters on a skill |
+| V05 | Error | Text looks like a secret |
+| V06 | Error | Step cannot be reached, or a loop has no limit |
+| V07 | Error | Agent used on both sides of a strict gate |
+| V08 | Error | File-pattern instruction has an empty pattern |
+| V09 | Error | Agent before a strict gate has `edit`, `execute`, `agent` or an MCP tool |
+| V10 | Warning | Agent has every tool enabled |
+| V11 | Warning | Model is not in the project's allowed list |
+| V12 | Warning | Generated agent file is over the size limit in settings (start at 10,000 characters; our guideline. V20 is the documented limit) |
+| V13 | Warning | Placeholders remain |
+| V14 | Warning | Experimental handoffs are on |
+| V15 | Info | Item is not used anywhere |
+| V16 | Error | Strict gate anywhere except a Guided main workflow |
+| V17 | Error | Sub-flow inside a sub-flow, or a missing sub-flow |
+| V18 | Error | Guided workflow starts with a step that is not an agent |
+| V19 | Error | Agent used in more than one step of a Guided workflow. If V07 also applies, show only V07 |
+| V20 | Error | Agent text over 30,000 characters, the maximum in GitHub's custom agent reference |
+
+## Sources
+
+- Agents: https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference
+- Agent limits and tool names: https://docs.github.com/en/copilot/reference/custom-agents-configuration
+- Subagents: https://code.visualstudio.com/docs/agents/run/subagents
+- Skills: https://code.visualstudio.com/docs/agents/reference/agent-skills-reference
+- Prompt files: https://code.visualstudio.com/docs/agent-customization/prompt-files
+- Instructions: https://code.visualstudio.com/docs/agent-customization/custom-instructions
+- MCP: https://code.visualstudio.com/docs/agents/reference/mcp-configuration
+- Migration from Local: https://code.visualstudio.com/docs/agent-customization/migrate-customizations
+- Hooks: https://docs.github.com/en/copilot/reference/hooks-reference
+- Organization policies: https://code.visualstudio.com/docs/enterprise/manage-ai-settings

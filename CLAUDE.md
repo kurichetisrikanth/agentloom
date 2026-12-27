@@ -51,9 +51,9 @@ Run `check`, `test` and `build` before every PR. Do not say something works unle
 - Default export contains Markdown only. JSON files (`.mcp.json`) are an opt-in extra.
 - Never generate `.prompt.md`. A Prompt becomes a skill with `disable-model-invocation: true`.
 - Never put a Markdown file that is not an agent in `.github/agents/`. VS Code treats every `.md` there as an agent.
-- Never overwrite an existing `copilot-instructions.md`. Export a marked block to merge.
+- Never overwrite an existing `copilot-instructions.md`. Export a marked block in `MERGE-copilot-instructions.md` at the ZIP root.
 - Do not emit `model-policy`, `agents`, `handoffs` or `argument-hint` in agent files. `argument-hint` is valid in skills only.
-- A Strict gate is never allowed in a One command workflow.
+- A Strict gate is allowed only in a Guided workflow. Agents before it have no `edit`, `execute`, `agent` or MCP tools.
 - Never emit a secret. Use `${NAME}` references only.
 - Copilot formats change often. If the spec doc and the official docs disagree, tell the user and update the spec doc first.
 
