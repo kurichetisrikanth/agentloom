@@ -1,19 +1,23 @@
 import type { OutputFile } from '@/core/problems';
 
 type PickerWindow = Window & {
-  showDirectoryPicker?: (options: { mode: 'readwrite' }) => Promise<FileSystemDirectoryHandle>;
+  showDirectoryPicker?: (options: {
+    mode: 'read' | 'readwrite';
+  }) => Promise<FileSystemDirectoryHandle>;
 };
 
-/** Only Chrome and Edge can write into a folder. */
+/** Only Chrome and Edge can open a folder like this. */
 export const canPickFolder = () => 'showDirectoryPicker' in window;
 
-const isError = (error: unknown, name: string) =>
+export const isError = (error: unknown, name: string) =>
   error instanceof DOMException && error.name === name;
 
 /** Lets the user choose a folder. Resolves with null if they cancel. */
-export async function pickFolder(): Promise<FileSystemDirectoryHandle | null> {
+export async function pickFolder(
+  mode: 'read' | 'readwrite',
+): Promise<FileSystemDirectoryHandle | null> {
   try {
-    return (await (window as PickerWindow).showDirectoryPicker?.({ mode: 'readwrite' })) ?? null;
+    return (await (window as PickerWindow).showDirectoryPicker?.({ mode })) ?? null;
   } catch (error) {
     if (isError(error, 'AbortError')) return null;
     throw error;

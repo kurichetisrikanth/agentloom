@@ -8,10 +8,26 @@ import type { FixName, Problem } from '../problems.ts';
 const unsafeTools = (agent: Agent) => [
   ...agent.tools.filter((tool) => ['edit', 'execute', 'agent'].includes(tool)),
   // The app cannot tell whether an MCP tool changes something.
-  ...(agent.mcp.length > 0 ? ['MCP tools'] : []),
+  ...(agent.mcp.length > 0 || agent.extra?.['mcp-servers'] ? ['MCP tools'] : []),
+  ...(agent.otherTools ?? []),
 ];
 
-/** Rules that depend on how the workflow runs: V07, V09, V16, V18 and V19. */
+const MANUAL = 'disable-model-invocation';
+
+/** V25: the workflow starts an agent that its own file says only the user can start. */
+function manualAgents(plan: StepsPlan): Problem[] {
+  const agents = plan.steps.flatMap((step) => (step.type === 'agent' ? [step.agent] : []));
+  return [...new Set(agents)]
+    .filter((agent) => agent.extra?.[MANUAL] === true)
+    .map((agent) => ({
+      id: 'V25',
+      level: 'warning',
+      message: `The workflow starts agent "${agent.name}", but its imported field ${MANUAL} says only you can. Remove that field in the Tools tab, or use a Guided workflow.`,
+      itemId: agent.id,
+    }));
+}
+
+/** Rules that depend on how the workflow runs: V07, V09, V16, V18, V19 and V25. */
 export function modeRules(plan: StepsPlan): Problem[] {
   const problems: Problem[] = [];
   const error = (id: string, message: string, itemId: string, fixes?: FixName[]) =>
@@ -19,6 +35,7 @@ export function modeRules(plan: StepsPlan): Problem[] {
   const gates = strictGates(plan);
 
   if (plan.flow.mode !== 'guided') {
+    problems.push(...manualAgents(plan));
     // Those in sub-flows are reported by the rules for sub-flows.
     for (const { node } of gates.filter((gate) => !gate.part)) {
       error(

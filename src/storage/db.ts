@@ -1,15 +1,27 @@
 import { Dexie, type Table } from 'dexie';
+import type { ShelfKind } from '@/core/edit/shelf';
 import { type ParseResult, parseProject } from '@/core/model/parse';
 import type { Project } from '@/core/model/project';
 
 type Row = { id: string; name: string; updatedAt: number; revision: number; document: unknown };
+/** An item of the personal library, packed as a small project. */
+export type Shelved = {
+  id: string;
+  kind: ShelfKind;
+  name: string;
+  /** Which item of the packed project it is. */
+  itemId: string;
+  document: unknown;
+};
 export type ProjectInfo = Omit<Row, 'document' | 'revision'>;
 
 class Database extends Dexie {
   projects!: Table<Row, string>;
+  library!: Table<Shelved, string>;
   constructor() {
     super('agentloom');
     this.version(1).stores({ projects: 'id, updatedAt' });
+    this.version(2).stores({ library: 'id' });
   }
 }
 const db = new Database();
@@ -47,3 +59,7 @@ export function saveProject(project: Project, revision: number): Promise<number 
 }
 
 export const deleteProject = (id: string) => db.projects.delete(id);
+
+export const listShelved = () => db.library.toArray();
+export const putShelved = (item: Shelved) => db.library.put(item);
+export const deleteShelved = (id: string) => db.library.delete(id);

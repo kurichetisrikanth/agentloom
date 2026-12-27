@@ -35,6 +35,8 @@ What AgentLoom includes, what it leaves out, and the phase that delivers each pa
 | Running | A web page cannot run Copilot, so: a run guide, copyable commands and a walkthrough | 6, 9 |
 | Edit with AI | Copy and paste loop that works with any AI chat, including Copilot at work | 8 |
 | Overview | A page you can share or print | 9 |
+| Import | ZIP, folder or pasted text, with a report first | 7 |
+| Personal library | Items saved for every project in this browser | 7 |
 | Templates and a short tour | | 7, 10 |
 | Command line and MCP server | Optional, for your own laptop | 11 |
 

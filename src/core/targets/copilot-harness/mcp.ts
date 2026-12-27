@@ -6,13 +6,14 @@ import { paths } from './paths.ts';
 export const newServers = (project: Project) =>
   project.mcpServers.filter(({ connection }) => connection.type !== 'existing');
 
-function entryOf({ connection }: McpServer) {
+function entryOf({ connection, extra }: McpServer) {
   if (connection.type === 'command') {
     const { command, args, env } = connection;
     const hasEnv = Object.keys(env).length > 0;
-    return { type: 'stdio', command, args, ...(hasEnv && { env }), tools: ['*'] };
+    return { type: 'stdio', command, args, ...(hasEnv && { env }), tools: ['*'], ...extra };
   }
-  return { type: 'http', url: connection.type === 'http' ? connection.url : '', tools: ['*'] };
+  const url = connection.type === 'http' ? connection.url : '';
+  return { type: 'http', url, tools: ['*'], ...extra };
 }
 
 /** `.mcp.json`, only when the user asked for it and there is a server to describe. */

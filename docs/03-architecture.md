@@ -26,8 +26,9 @@ src/
     edit/               every change to a project, as pure functions
     compile/            project -> workflow plan, and links from lines to items
     export/             setup scripts, differences between two texts
+    templates/          complete projects to start from
     targets/
-      copilot-harness/  paths, frontmatter, run guide, parser
+      copilot-harness/  paths, frontmatter, run guide, and the importer that reads the files back
   state/                Zustand store, history, autosave
   storage/              Dexie, project file import and export
   features/
@@ -83,6 +84,8 @@ type Agent = {
   model?: string;
   outputFormat?: string;            // what it must hand over
   boundaries?: string;              // what it must not do
+  otherTools?: string[];            // imported tool names the app does not know
+  extra?: Record<string, Json>;     // imported fields the app has no place for
 };
 
 type Instruction = {
@@ -216,9 +219,28 @@ A workflow is never exported without its gates or branches. Steps that are not c
 
 Export adds `agentloom.project.json` only when the user ticks "include project file". The importer uses it when present. Otherwise it parses the Markdown and makes a best effort: unknown frontmatter fields are preserved and written back, and body text it cannot classify goes into the agent's role.
 
+**How the importer works.** It turns the files into a project, or brings them into one:
+
+1. Find the files by their place in `.github`. Everything else is ignored.
+2. Choose what to start from: the project file if there is one, the open project if the user wants, or a new project.
+3. Export that project in memory and compare. An equal file changes nothing. For a different one, only what differs between the two is applied, so the workflow, the IDs and everything the file does not show stay as they are.
+4. Export again. Lines that still differ from the file are shown as "cannot be brought back". This happens with text that the workflow writes, such as "When you finish".
+
+- Without a project, the text of an agent is split at our own headings, but only when the parts give exactly the same text again. Otherwise all of it is the role.
+- A text field that starts with its own `# Heading` is exported without ours.
+- `extra` exists on agents, instructions, skills and MCP servers. Fields the app writes itself always win.
+- The same instruction in several agents becomes one item. If the texts differ, both are kept.
+- A file that is broken is reported and skipped. The open project changes only when the user agrees, as one undo step.
+- Text from files is only shown as text. A ZIP is unpacked in memory, only the files that are needed, at most 1 MB each.
+
+## Personal library
+
+An item is stored with everything it needs as a small project of its own, so it is checked and migrated like any other. Adding it to a project makes a copy. What the project already has with the same content is used, not copied.
+
 ## Storage
 
 - IndexedDB, saved shortly after each change
 - Each save checks that no other tab saved the project first. If one did, saving pauses and the user chooses a version, so nothing is overwritten
 - "Download project" gives one JSON file for backup
+- The personal library is a second table in the same database
 - `schemaVersion` with migrations from the first release

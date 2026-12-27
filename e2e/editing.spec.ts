@@ -72,7 +72,7 @@ async function build(page: Page) {
 test('two agents and a prompt, from an empty canvas to a ZIP', async ({ page }, info) => {
   await build(page);
   await openExport(page);
-  await expect(dialog(page).getByText('is lost the next time you export')).toBeVisible();
+  await expect(dialog(page).getByText('Changed something at work?')).toBeVisible();
   await expect(dialog(page).getByText('Fix these first')).toHaveCount(0);
   const { name, files } = await unzip(page);
   expect(name).toBe('untitled-project-copilot.zip');

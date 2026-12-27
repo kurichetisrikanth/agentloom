@@ -24,6 +24,7 @@ import {
 import { describeItem, itemKindOf } from '../canvas/describe';
 import { TextEditor } from '../editor/TextEditor';
 import { ExportProject } from '../export/ExportProject';
+import { ImportProject } from '../import/ImportProject';
 import { editWorkflow } from '../inspector/focus';
 import { hueOf, itemKinds, items } from '../items';
 import {
@@ -35,6 +36,7 @@ import {
 } from '../projects/commands';
 import { ProjectList, primary, RenameProject, secondary } from '../projects/ProjectDialogs';
 import { ProjectSettings } from '../projects/ProjectSettings';
+import { Templates } from '../templates/Templates';
 import { IconButton } from './IconButton';
 import { shortcuts } from './shortcuts';
 
@@ -141,6 +143,8 @@ function CommandMenu() {
           {command('Project settings', () => ui.setDialog('settings'))}
           {command('Export', () => ui.setDialog('export'))}
           {command('Edit the workflow name and description', onCanvas(editWorkflow))}
+          {command('Start from a template', () => ui.setDialog('templates'))}
+          {command('Import Copilot files', () => ui.setDialog('import'))}
           {command('Open a project file', run(openFile))}
           {command('Download project file', run(download))}
         </Command.Group>
@@ -269,7 +273,7 @@ export function Dialogs() {
             'floating panel-in fixed inset-x-0 z-30 mx-auto overflow-hidden outline-none',
             dialog === 'text'
               ? 'top-[6vh] w-[min(920px,94vw)]'
-              : dialog === 'export'
+              : dialog === 'export' || dialog === 'import' || dialog === 'templates'
                 ? 'top-[6vh] w-[min(720px,94vw)]'
                 : 'top-[14vh] w-[min(560px,92vw)]',
           )}
@@ -301,6 +305,14 @@ export function Dialogs() {
           ) : dialog === 'export' ? (
             <Titled title="Export">
               <ExportProject />
+            </Titled>
+          ) : dialog === 'import' ? (
+            <Titled title="Import Copilot files">
+              <ImportProject />
+            </Titled>
+          ) : dialog === 'templates' ? (
+            <Titled title="Start from a template">
+              <Templates />
             </Titled>
           ) : dialog === 'text' && text ? (
             <Titled title={text.label}>

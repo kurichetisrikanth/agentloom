@@ -79,24 +79,35 @@ export function extract(project: Project, canvasIds: string[]): Project | null {
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** The same content, wherever it came from. */
+const alike = (a: { id: string }, b: { id: string }) => same({ ...a, id: '' }, { ...b, id: '' });
 
 /**
  * Adds copies of the steps in a clip. Each copied agent is a new agent, but instructions, skills
- * and MCP servers this project already has are shared.
+ * and MCP servers this project already has are shared. With `whole`, items that no step uses are
+ * brought too, and nothing that this project already has is copied. `at` gives the new ID of an item.
  */
-export function paste(project: Project, clip: Project, offset: XY, newId: NewId) {
+export function paste(project: Project, clip: Project, offset: XY, newId: NewId, whole = false) {
   let draft = project;
-  // In the same project an item is shared even if it was edited after copying.
-  const shared = (list: { id: string }[], item: { id: string }) =>
-    list.some((other) => (clip.id === project.id ? other.id === item.id : same(other, item)));
   const ids = new Map<string, string>();
+  // In the same project an item is shared even if it was edited after copying.
+  const shared = (list: { id: string }[], item: { id: string }) => {
+    if (!whole) {
+      return list.some((other) =>
+        clip.id === project.id ? other.id === item.id : same(other, item),
+      );
+    }
+    const match = list.find((other) => alike(other, item));
+    if (match) ids.set(item.id, match.id);
+    return !!match;
+  };
   const at = (id: string) => ids.get(id) ?? id;
   const cards = new Set(
     Object.keys(clip.view.positions).flatMap((id) => instructionIdOf(id) ?? []),
   );
 
   for (const server of clip.mcpServers) {
-    const match = draft.mcpServers.find((item) => same({ ...item, id: '' }, { ...server, id: '' }));
+    const match = draft.mcpServers.find((item) => alike(item, server));
     if (match) ids.set(server.id, match.id);
     else {
       ids.set(server.id, newId());
@@ -128,21 +139,25 @@ export function paste(project: Project, clip: Project, offset: XY, newId: NewId)
     draft = { ...draft, skills: [...draft.skills, copy] };
   }
   const [source, ...others] = clip.flows;
-  if (!source) return { project, ids: [] };
+  if (!source) return { project, ids: [], at };
   const subflows = others.filter((item) => !shared(draft.flows, item));
   // The agents of a shared sub-flow are already here.
   const needed = usedBy([source, ...subflows].flatMap((item) => item.nodes));
-  for (const agent of clip.agents.filter((item) => needed.has(item.id))) {
-    ids.set(agent.id, newId());
-    const names = draft.agents.map((other) => other.name);
-    const copy = {
+  for (const agent of clip.agents.filter((item) => whole || needed.has(item.id))) {
+    const linked = {
       ...agent,
-      id: at(agent.id),
-      name: unique(agent.name, names, ' '),
-      slug: freeSlug(draft, 'agents', agent.slug, 'agent'),
       instructionIds: agent.instructionIds.map(at),
       skillIds: agent.skillIds.map(at),
       mcp: agent.mcp.map((entry) => ({ ...entry, serverId: at(entry.serverId) })),
+    };
+    if (whole && shared(draft.agents, linked)) continue;
+    ids.set(agent.id, newId());
+    const names = draft.agents.map((other) => other.name);
+    const copy = {
+      ...linked,
+      id: at(agent.id),
+      name: unique(agent.name, names, ' '),
+      slug: freeSlug(draft, 'agents', agent.slug, 'agent'),
     };
     draft = { ...draft, agents: [...draft.agents, copy] };
   }
@@ -207,7 +222,7 @@ export function paste(project: Project, clip: Project, offset: XY, newId: NewId)
     ...groups.map((group) => groupCardId(group.id)),
     ...[...cards].map((id) => cardId(at(id))),
   ];
-  return { project: withPositions(draft, moved), ids: added };
+  return { project: withPositions(draft, moved), ids: added, at };
 }
 
 const MARK = 'agentloom-clip';

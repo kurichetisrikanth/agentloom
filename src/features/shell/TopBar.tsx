@@ -39,6 +39,9 @@ function ProjectMenu() {
           <DropdownMenu.Item className={entry} onSelect={createProject}>
             New project
           </DropdownMenu.Item>
+          <DropdownMenu.Item className={entry} onSelect={() => setDialog('templates')}>
+            Start from a template
+          </DropdownMenu.Item>
           <DropdownMenu.Item className={entry} onSelect={() => setDialog('rename')}>
             Rename
           </DropdownMenu.Item>
@@ -46,6 +49,9 @@ function ProjectMenu() {
             Project settings
           </DropdownMenu.Item>
           <DropdownMenu.Separator className="mx-3 my-1.5 h-px bg-line" />
+          <DropdownMenu.Item className={entry} onSelect={() => setDialog('import')}>
+            Import Copilot files
+          </DropdownMenu.Item>
           <DropdownMenu.Item className={entry} onSelect={openFile}>
             Open a project file
           </DropdownMenu.Item>

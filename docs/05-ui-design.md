@@ -23,7 +23,7 @@
 
 - The canvas runs edge to edge. Panels float above it and can be docked or hidden.
 - **Dock** at the bottom centre: every item type, by drag or click. Keys `1` to `9`, in order: Agent, Instruction, Prompt, Skill, MCP tool, Decision, Ask user, Gate, Sub-flow. **Tools** opens a small tray of built-in tools to drag onto an agent. **Group** (`Ctrl/Cmd+G`) wraps the current selection. `O` opens the selected sub-flow, or collapses the selected group.
-- **Library** opens from the left: everything already created, searchable, ready to drag.
+- **Library** opens from the left, with two tabs. **This project** has everything already created, searchable, ready to drag. **My library** has items saved for every project; pressing one adds a copy.
 - **Inspector** appears on the right only when something is selected. An agent has three tabs: Agent, This step and Tools. Start holds the fields of the workflow. Clicking an attached item opens it there.
 - **Three views of one project:** Design (canvas), Files (canvas and generated files side by side), Overview (read-only).
 
@@ -48,6 +48,13 @@
 - With errors, files are shown as a draft and cannot be copied or exported.
 - **Export dialog:** what to fix, placeholders, files with a copy button each, options, then ZIP, folder or script. **How to run it** lists each step with the message to copy.
 - Writing into a folder needs Chrome or Edge. Elsewhere the dialog offers the other ways.
+
+## Import
+
+- Three ways in: a folder, a ZIP or single files, and pasted text.
+- The report comes before any change. Broken files first, then changed files with their differences, new files, converted ones, and what was not taken. Every file that would be used has a checkbox.
+- When the files belong to the open project, updating it is already chosen.
+- Fields and tools the app does not know are listed in the inspector, where they can be removed.
 
 ## Nodes
 
@@ -148,7 +155,7 @@ Instructions, prompts and skills open in a large focused editor with Markdown hi
 
 ## First visit
 
-Three choices: describe a goal and pick a template, import files, or a blank canvas. The starter example is a real workflow that can be exported immediately.
+Three choices on the empty canvas: a template, import files, or add the first step. Describing a goal comes with Phase 8. The starter example is a real workflow that can be exported immediately.
 
 ## Targets
 

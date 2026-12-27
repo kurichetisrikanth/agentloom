@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../model/project.ts';
-import { parseFrontmatter } from '../targets/copilot-harness/frontmatter.ts';
 import { mergeInstructions } from '../targets/copilot-harness/instructions.ts';
+import { parseFrontmatter } from '../targets/copilot-harness/read-markdown.ts';
 import {
   changed,
   first,

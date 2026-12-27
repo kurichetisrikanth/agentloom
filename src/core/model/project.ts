@@ -23,6 +23,10 @@ export const builtInToolSchema = z.enum([
   'todo',
 ]);
 
+/** Fields from an imported file that the app has no place for. They are written back on export. */
+const extra = z.record(z.string(), z.json()).optional();
+export type Extra = NonNullable<z.infer<typeof extra>>;
+
 export const agentSchema = z.strictObject({
   id,
   slug,
@@ -36,10 +40,13 @@ export const agentSchema = z.strictObject({
     z.strictObject({ serverId: id, tools: z.union([z.literal('*'), z.array(line.min(1))]) }),
   ),
   model: line.optional(),
+  /** Names from an imported file that are neither built in nor from an MCP server. */
+  otherTools: z.array(line.min(1)).optional(),
   /** What it must hand over. */
   outputFormat: z.string().optional(),
   /** What it must not do. */
   boundaries: z.string().optional(),
+  extra,
 });
 
 export const instructionSchema = z.strictObject({
@@ -52,6 +59,7 @@ export const instructionSchema = z.strictObject({
     z.strictObject({ type: z.literal('repository') }),
     z.strictObject({ type: z.literal('files'), applyTo: line }),
   ]),
+  extra,
 });
 
 export const skillSchema = z.strictObject({
@@ -67,6 +75,7 @@ export const skillSchema = z.strictObject({
   argumentHint: line.optional(),
   /** "You should get" in the run guide. */
   expect: line.optional(),
+  extra,
 });
 
 export const mcpServerSchema = z.strictObject({
@@ -83,6 +92,7 @@ export const mcpServerSchema = z.strictObject({
     }),
     z.strictObject({ type: z.literal('http'), url: line.min(1) }),
   ]),
+  extra,
 });
 
 const nodeBase = { id, groupId: id.optional() };

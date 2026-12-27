@@ -20,7 +20,17 @@ export type TextField = { at: At; field: string; label: string };
 type UiState = Saved & {
   view: View;
   focusMode: boolean;
-  dialog: 'commands' | 'shortcuts' | 'projects' | 'rename' | 'settings' | 'export' | 'text' | null;
+  dialog:
+    | 'commands'
+    | 'shortcuts'
+    | 'projects'
+    | 'rename'
+    | 'settings'
+    | 'export'
+    | 'import'
+    | 'templates'
+    | 'text'
+    | null;
   /** Whether the list of problems is open. */
   problems: boolean;
   /** The field that is open in the large text editor. */
