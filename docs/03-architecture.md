@@ -23,6 +23,7 @@ src/
   core/                 pure TypeScript, no React or browser APIs
     model/              Zod schemas, types, migrations
     validate/           rules, each with an ID
+    edit/               every change to a project, as pure functions
     compile/            project -> workflow plan
     targets/
       copilot-harness/  paths, frontmatter, run guide, parser
@@ -30,7 +31,7 @@ src/
   storage/              Dexie, project file import and export
   features/
     canvas/  dock/  library/  inspector/  files/  export/
-    import/  templates/  ai-edit/  walkthrough/  overview/
+    import/  templates/  ai-edit/  walkthrough/  overview/  projects/
   components/ui/        shadcn components
 fixtures/<name>/        project.json + expected/ files
 ```
@@ -159,6 +160,13 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 
 **Sub-flows** are one level deep. In One command and Coordinated modes, a sub-flow is written as a nested list of steps where it is used. In Guided mode its steps are joined into the main flow. Sub-flows cannot contain Strict gates.
 
+## Editing rules
+
+- A step with one way out has one next step, so a new line from it replaces the old one. Loops are refused unless they are limited retries.
+- Removing a step joins the steps around it. An agent is removed with its last step.
+- An instruction card means "whole project" or "matching files". Attaching a whole-project instruction to an agent takes it off the canvas, so the agent does not get the text twice.
+- Copying a step copies its agent but shares its instructions and skills.
+
 ## Compiler
 
 `compile(project) -> { files: { path, content }[], problems }`. `files` is empty when a problem is an error.
@@ -181,5 +189,6 @@ Export adds `agentloom.project.json` only when the user ticks "include project f
 ## Storage
 
 - IndexedDB, saved shortly after each change
+- Each save checks that no other tab saved the project first. If one did, saving pauses and the user chooses a version, so nothing is overwritten
 - "Download project" gives one JSON file for backup
 - `schemaVersion` with migrations from the first release
