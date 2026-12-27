@@ -24,4 +24,5 @@ A visual workflow designer for GitHub Copilot, as a web app. Design on a canvas,
 | [`docs/05-ui-design.md`](docs/05-ui-design.md) | Canvas, look and interactions |
 | [`docs/06-features.md`](docs/06-features.md) | Features, and the phase that delivers each |
 | [`docs/plans/`](docs/plans/OVERVIEW.md) | One plan per phase |
+| [`src/`](src/) | The app |
 | [`fixtures/`](fixtures/) | Two hand-written examples of the expected output |

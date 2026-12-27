@@ -17,7 +17,7 @@
 
 ## Part B: Design directions
 
-6. Build **three clearly different directions** on one comparison page. Each shows the same small workflow: two agents with attached items, a decision, an approval gate, the dock and the inspector, in both themes.
+6. Build **three clearly different directions** on one comparison page (six were built; the page was removed after the choice). Each shows the same small workflow: two agents with attached items, a decision, an approval gate, the dock and the inspector, in both themes.
 7. **Stop and let the user choose.** Do not continue to Part C without an answer.
 8. Record the chosen tokens in [UI design](../05-ui-design.md).
 
@@ -34,11 +34,16 @@ Working drag-and-drop, saving, or file generation.
 
 - [ ] `npm install && npm run dev` works from a clean clone
 - [ ] Check, test and build pass locally and in GitHub Actions
-- [ ] The user has chosen a direction, and its tokens are recorded
+- [x] The user has chosen a direction, and its tokens are recorded
 - [ ] All node types can be told apart without reading or relying on colour
 - [ ] Panels open, dock, hide and remember their state
 - [ ] Both themes meet AA contrast
 
 ## Demo
 
-Compare the three directions. After the choice, open the shell, switch theme, open the command menu and try focus mode.
+1. `npm install && npm run dev`, then open the address it prints.
+2. Press `1` to `9`, or click the dock, to see what each item does.
+3. Open the Library. Dock it, reload the page, then close it.
+4. Press `Ctrl/Cmd+K`, type "dark" and press Enter.
+5. Press `Ctrl/Cmd+\` for focus mode, and `Esc` to leave.
+6. Project menu > **Node gallery** shows every node type in every state.
