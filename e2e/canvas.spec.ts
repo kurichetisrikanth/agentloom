@@ -174,16 +174,19 @@ test('everything can be undone, redone and reloaded', async ({ page }) => {
   expect(await downloadText(page)).toBe(end);
 });
 
-test('the undo offer disappears once something else changes', async ({ page }) => {
+test('the undo offer belongs to the last change only', async ({ page }) => {
   await threeAgents(page);
   await node(page, 'Agent Agent 2').click();
+  // Without pauses, so the first message is still closing when the last one opens.
   await page.keyboard.press('2');
   await page.keyboard.press('1');
-  await expect(node(page, 'Agent Agent 4')).toHaveCount(1);
-  await expect(page.getByText('Instruction attached to Agent 2')).toHaveCount(0);
   await page.keyboard.press('Delete');
-  await page.getByText('Agent 4 removed').locator('xpath=ancestor::li').getByRole('button').click();
+  await page.waitForTimeout(500);
+  await expect(page.getByText('Instruction attached to Agent 2')).toHaveCount(0);
+  const message = page.getByRole('listitem').filter({ hasText: 'Agent 4 removed' });
+  await message.getByRole('button', { name: 'Undo' }).click();
   await expect(node(page, 'Agent Agent 4')).toHaveCount(1);
+  await expect(node(page, 'Agent Agent 2, 1 attached')).toHaveCount(1);
 });
 
 test('a workflow can be built with only the keyboard', async ({ page }) => {

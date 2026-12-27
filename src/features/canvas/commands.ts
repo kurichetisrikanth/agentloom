@@ -68,13 +68,13 @@ export const notify = (text: string) => toast(text);
 
 /** Says what was done and offers to undo it, until something else changes. */
 export function undoable(text: string) {
-  const id = 'undoable';
   const project = store.currentProject();
   const onClick = () => {
     // Never undo something newer than what the message is about.
     if (store.currentProject() === project) store.undo();
   };
-  toast(text, { id, action: { label: 'Undo', onClick } });
+  // Its own ID, so closing this message late can never close the next one.
+  const id = toast(text, { action: { label: 'Undo', onClick } });
   const stop = store.useProject.subscribe((state) => {
     if (state.project === project) return;
     stop();
