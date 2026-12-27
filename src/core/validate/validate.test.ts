@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { compile } from '../compile/compile.ts';
 import type { Project } from '../model/project.ts';
-import { changed, first, loadFixture, straighten } from '../testing/fixtures.ts';
+import { changed, first, intoSubflow, loadFixture, straighten } from '../testing/fixtures.ts';
 import { looksLikeSecret } from './secrets.ts';
 
 const guided = straighten(loadFixture('feature-delivery'), ['plan', 'implement', 'review']);
@@ -171,6 +171,39 @@ const failing: Record<string, Case[]> = {
   V16: [
     ['in One command mode', feature, (p) => (first(p.flows).mode = 'command')],
     ['in Coordinated mode', feature, (p) => (first(p.flows).mode = 'coordinated')],
+  ],
+  V17: [
+    [
+      'a sub-flow inside a sub-flow',
+      intoSubflow(command, ['investigate']),
+      (p) => {
+        const part = p.flows[1] ?? first(p.flows);
+        p.flows.push({ ...structuredClone(command.flows[0] ?? part), id: 'deep', slug: 'deep' });
+        p.flows[2]?.nodes.splice(1, 2);
+        part.nodes.push({ id: 'inner', type: 'subflow', flowId: 'deep' });
+        for (const line of part.edges) if (line.to === 'part-end') line.to = 'inner';
+        part.edges.push({ id: 'inner-next', from: 'inner', to: 'part-end', kind: 'next' });
+      },
+    ],
+    [
+      'a sub-flow without steps',
+      intoSubflow(command, ['investigate']),
+      (p) => {
+        const part = p.flows[1] ?? first(p.flows);
+        part.nodes = part.nodes.filter((node) => node.id !== 'investigate');
+        part.edges = [{ id: 'only', from: 'part-start', to: 'part-end', kind: 'next' }];
+      },
+    ],
+    [
+      'a missing sub-flow',
+      intoSubflow(command, ['investigate']),
+      (p) => (p.flows = p.flows.slice(0, 1)),
+    ],
+    [
+      'the workflow inside itself',
+      intoSubflow(command, ['investigate']),
+      (p) => setStep(p, 'use', { flowId: first(p.flows).id }),
+    ],
   ],
   V18: [['starts with a prompt', guided, (p) => startWithPrompt(p)]],
   V23: [
@@ -378,5 +411,71 @@ describe('secrets', () => {
     const secret = `ghp_${'a1'.repeat(18)}`;
     const { problems } = compile(changed(guided, (p) => (first(p.agents).role = secret)));
     expect(JSON.stringify(problems)).not.toContain(secret);
+  });
+});
+
+describe('sub-flows', () => {
+  const part = intoSubflow(guided, ['plan']);
+
+  it('are checked like the main workflow', () => {
+    const problems = compile(
+      changed(part, (p) => {
+        p.flows[1]?.nodes.push({ id: 'lost', type: 'prompt', title: 'Lost', text: '' });
+      }),
+    ).problems;
+    expect(problems.map(({ id, itemId }) => [id, itemId])).toEqual([
+      ['V22', 'lost'],
+      ['V06', 'lost'],
+    ]);
+  });
+
+  it('may be unfinished while they are not used', () => {
+    const { problems } = compile(
+      changed(guided, (p) => {
+        const flow = structuredClone(part.flows[1] ?? first(p.flows));
+        flow.nodes = flow.nodes.filter((node) => node.id !== 'plan');
+        p.flows.push({ ...flow, edges: [] });
+      }),
+    );
+    expect(problems).toEqual([]);
+  });
+
+  it('cannot contain a Strict gate, and say so once', () => {
+    for (const mode of ['guided', 'command'] as const) {
+      const { problems } = compile(
+        changed(intoSubflow(feature, ['plan']), (p) => {
+          first(p.flows).mode = mode;
+          first(p.flows).description = 'Delivers a feature.';
+          const inner = p.flows[1] ?? first(p.flows);
+          for (const line of inner.edges) if (line.to === 'part-end') line.to = 'inner-gate';
+          inner.nodes.push({
+            id: 'inner-gate',
+            type: 'gate',
+            title: 'Check',
+            checklist: [],
+            strength: 'strict',
+          });
+          inner.edges.push(
+            { id: 'yes', from: 'inner-gate', to: 'part-end', kind: 'approved' },
+            { id: 'no', from: 'inner-gate', to: 'part-end', kind: 'rejected' },
+          );
+        }),
+      );
+      const found = problems.filter(({ id, itemId }) => id === 'V16' && itemId === 'inner-gate');
+      expect(found).toHaveLength(1);
+      expect(found[0]?.message).toContain('in the sub-flow "Part"');
+    }
+  });
+
+  it('can be used only once in a Guided workflow if they have an agent', () => {
+    const { problems } = compile(
+      changed(part, (p) => {
+        const flow = first(p.flows);
+        flow.nodes.push({ id: 'again', type: 'subflow', flowId: 'part' });
+        for (const line of flow.edges) if (line.to === 'end') line.to = 'again';
+        flow.edges.push({ id: 'again-next', from: 'again', to: 'end', kind: 'next' });
+      }),
+    );
+    expect(problems.map(({ id, itemId }) => [id, itemId])).toEqual([['V19', 'part']]);
   });
 });

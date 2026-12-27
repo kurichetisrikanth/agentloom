@@ -155,6 +155,7 @@ function commandRow(step: Step) {
       `${checkText(step)} (section 4), then approve or reject`,
     ];
   }
+  if (step.type === 'subflow') return [name, 'Its own steps follow', 'Wait'];
   if (step.type === 'ask') return [name, 'Copilot asks and waits', `Answer ${answers(step)}`];
   const happens =
     step.type === 'agent'
@@ -252,8 +253,6 @@ function runSection(project: Project, plan: Plan) {
   ];
   return blocks(
     '## 3. Use the agents and skills',
-    plan.type === 'unsupported' &&
-      `**The workflow is not included.** This version of AgentLoom cannot export ${plan.reason} yet, so the files contain no steps, order or approvals.`,
     'Start a new chat with **Copilot** as the session target. Then do any of these:',
     bullets(uses),
   );

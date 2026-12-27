@@ -19,7 +19,8 @@ export function modeRules(plan: StepsPlan): Problem[] {
   const gates = strictGates(plan);
 
   if (plan.flow.mode !== 'guided') {
-    for (const { node } of gates) {
+    // Those in sub-flows are reported by the rules for sub-flows.
+    for (const { node } of gates.filter((gate) => !gate.part)) {
       error(
         'V16',
         `Gate "${node.title}" is Strict, which works only in a Guided workflow. Switch the workflow to Guided, or make it an Ask gate.`,
@@ -71,10 +72,20 @@ export function modeRules(plan: StepsPlan): Problem[] {
     }
   }
 
-  const steps = plan.steps.flatMap((step) => (step.type === 'agent' ? [step.agent] : []));
-  for (const agent of new Set(steps)) {
-    const count = steps.filter((other) => other === agent).length;
+  const steps = plan.steps.filter((step) => step.type === 'agent');
+  for (const agent of new Set(steps.map((step) => step.agent))) {
+    const uses = steps.filter((step) => step.agent === agent);
+    const count = uses.length;
     if (count < 2 || onBothSides.has(agent.id)) continue;
+    const part = uses.find(({ node }, i) => uses.findIndex((s) => s.node === node) < i)?.part;
+    if (part) {
+      error(
+        'V19',
+        `Sub-flow "${part.name}" is used more than once, so its agent "${agent.name}" would do several steps. In a Guided workflow each step needs its own agent, so use the sub-flow once.`,
+        part.id,
+      );
+      continue;
+    }
     error(
       'V19',
       `Agent "${agent.name}" is used in ${count} steps. In a Guided workflow each step needs its own agent, so duplicate it.`,

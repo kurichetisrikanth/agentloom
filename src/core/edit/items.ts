@@ -14,6 +14,7 @@ import {
   disconnected,
   downstream,
   GAP,
+  inFlow,
   instructionIdOf,
   mainFlow,
   type NewId,
@@ -24,11 +25,12 @@ import {
   withPositions,
   type XY,
 } from './flow.ts';
+import { groupIdOf, ungroup } from './groups.ts';
 import { slugify, unique } from './names.ts';
 
 /** Steps that choose what comes next. They live only in the workflow, not in the library. */
 export type LogicKind = 'decision' | 'ask' | 'gate';
-export type StepKind = Exclude<LibraryKind, 'instruction'> | LogicKind;
+export type StepKind = Exclude<LibraryKind, 'instruction'> | LogicKind | 'subflow';
 export type LibraryKind = 'agent' | 'instruction' | 'prompt' | 'skill' | 'mcp';
 /** A step to place. With an ID it uses an item that already exists. */
 export type StepSource = { kind: StepKind; id?: string };
@@ -159,13 +161,38 @@ function createServer(project: Project, newId: NewId) {
   return { project: { ...project, mcpServers: [...project.mcpServers, server] }, id: server.id };
 }
 
+/** An empty workflow to use as one step. Its steps get their own IDs, because positions use them. */
+function createSubflow(project: Project, newId: NewId) {
+  const names = project.flows.map((item) => item.name);
+  const name = unique('Sub-flow', names, ' ');
+  const [id, start, end] = [newId(), newId(), newId()];
+  const flow: Flow = {
+    id,
+    slug: freeSlug(project, 'skills', name, 'workflow'),
+    name,
+    description: '',
+    mode: 'command',
+    nodes: [
+      { id: start, type: 'start' },
+      { id: end, type: 'end' },
+    ],
+    edges: [{ id: newId(), from: start, to: end, kind: 'next' }],
+    groups: [],
+  };
+  const draft = { ...project, flows: [...project.flows, flow] };
+  return {
+    project: withPositions(draft, { [start]: { x: 0, y: 0 }, [end]: { x: 400, y: 0 } }),
+    id,
+  };
+}
+
 export const setScope = (project: Project, id: string, scope: Instruction['scope']): Project => ({
   ...project,
   instructions: project.instructions.map((item) => (item.id === id ? { ...item, scope } : item)),
 });
 
 /** Where a new step goes: at a point, on a line, or after a step. */
-export type Place = { at?: XY; edgeId?: string; after?: string };
+export type Place = { at?: XY; edgeId?: string; after?: string; groupId?: string };
 
 /** The nearest step that produces something, looking back from a line. A gate sends work back to it. */
 function workBefore(flow: Flow, line: FlowEdge | undefined): string | undefined {
@@ -228,6 +255,10 @@ export function addStep(project: Project, source: StepSource, place: Place, newI
     node = { id, type: 'ask', question: 'What would you like next?' };
   } else if (source.kind === 'gate') {
     node = { id, type: 'gate', title: 'Approve result', checklist: [], strength: 'ask' };
+  } else if (source.kind === 'subflow') {
+    const part = source.id ? { project, id: source.id } : createSubflow(project, newId);
+    draft = part.project;
+    node = { id, type: 'subflow', flowId: part.id };
   } else if (source.kind === 'agent') {
     const agent = source.id ? { project, id: source.id } : createAgent(project, newId);
     draft = agent.project;
@@ -252,6 +283,10 @@ export function addStep(project: Project, source: StepSource, place: Place, newI
   const line =
     flow.edges.find((edge) => edge.id === place.edgeId) ?? (before && freeExit(flow, before));
   const previous = line?.from;
+  // A step between two steps of a group belongs to the group too.
+  const ends = [line?.from, line?.to].map((end) => flow.nodes.find((n) => n.id === end)?.groupId);
+  const groupId = place.groupId ?? (ends[0] === ends[1] ? ends[0] : undefined);
+  if (groupId && flow.groups.some((group) => group.id === groupId)) node = { ...node, groupId };
   const edges = flow.edges
     .map((edge) => (edge.id === line?.id ? { ...edge, to: id } : edge))
     .concat(line && !flow.edges.includes(line) ? [{ ...line, id: newId(), to: id }] : [])
@@ -406,9 +441,19 @@ export const canRemove = (project: Project, canvasId: string) =>
     (node) => node.id === canvasId && (node.type === 'start' || node.type === 'end'),
   );
 
+/** An agent goes with its last step. */
+function withoutLostAgents(project: Project, gone: FlowNode[]): Project {
+  const agentsIn = (nodes: FlowNode[]) =>
+    new Set(nodes.flatMap((node) => (node.type === 'agent' ? [node.agentId] : [])));
+  const inUse = agentsIn(project.flows.flatMap((flow) => flow.nodes));
+  const lost = agentsIn(gone);
+  const agents = project.agents.filter((agent) => !lost.has(agent.id) || inUse.has(agent.id));
+  return { ...project, agents };
+}
+
 /**
- * Takes steps, instruction cards and lines off the canvas. The steps around a removed step are
- * joined. An agent goes with its last step. Instructions and skills stay in the library.
+ * Takes steps, instruction cards, groups and lines off the canvas. The steps around a removed step
+ * are joined. The steps of a removed group stay. An agent goes with its last step. Instructions and skills stay in the library.
  */
 export function remove(project: Project, canvasIds: string[], edgeIds: string[] = []): Project {
   const flow = mainFlow(project);
@@ -430,15 +475,12 @@ export function remove(project: Project, canvasIds: string[], edgeIds: string[] 
       });
   }
   let draft = withFlow(project, { nodes: flow.nodes.filter((node) => !ids.has(node.id)), edges });
-
-  const inUse = new Set(
-    draft.flows.flatMap((f) => f.nodes.flatMap((n) => (n.type === 'agent' ? [n.agentId] : []))),
+  draft = ungroup(
+    draft,
+    [...ids].flatMap((id) => groupIdOf(id) ?? []),
   );
-  const lost = new Set(gone.flatMap((node) => (node.type === 'agent' ? [node.agentId] : [])));
-  draft = {
-    ...draft,
-    agents: draft.agents.filter((agent) => !lost.has(agent.id) || inUse.has(agent.id)),
-  };
+
+  draft = withoutLostAgents(draft, gone);
   for (const id of ids) {
     const instructionId = instructionIdOf(id);
     if (instructionId) draft = setScope(draft, instructionId, { type: 'attached' });
@@ -449,24 +491,47 @@ export function remove(project: Project, canvasIds: string[], edgeIds: string[] 
   return { ...draft, view: { ...draft.view, positions } };
 }
 
-/** Deletes an item from the project, with every use of it. */
+/** The item of the library that a step uses, if it uses one. */
+export function itemOf(node: FlowNode): string | null {
+  switch (node.type) {
+    case 'agent':
+      return node.agentId;
+    case 'skill':
+      return node.skillId;
+    case 'mcp':
+      return node.serverId;
+    case 'subflow':
+      return node.flowId;
+    default:
+      return null;
+  }
+}
+
+/** Deletes an item from the project, with every use of it in every workflow. */
 export function deleteItem(project: Project, id: string): Project {
-  const usesIt = (node: FlowNode) =>
-    (node.type === 'agent' && node.agentId === id) ||
-    (node.type === 'skill' && node.skillId === id) ||
-    (node.type === 'mcp' && node.serverId === id);
-  const uses = mainFlow(project).nodes.filter(usesIt);
-  let draft = remove(project, [...uses.map((node) => node.id), cardId(id)]);
+  let draft = remove(project, [cardId(id)]);
+  for (const flow of project.flows) {
+    const uses = flow.nodes.filter((node) => itemOf(node) === id).map((node) => node.id);
+    if (uses.length > 0) draft = inFlow(draft, flow.id, (p) => remove(p, uses));
+  }
   for (const agent of draft.agents) draft = detach(draft, agent.id, id);
-  // Sub-flows cannot be edited yet, so an item they use has to stay.
-  if (draft.flows.some((flow) => flow.nodes.some(usesIt))) return project;
-  return {
+  const gone = draft.flows.find((flow) => flow.id === id)?.nodes ?? [];
+  const steps = new Set(gone.map((node) => node.id));
+  draft = {
     ...draft,
+    flows: draft.flows.filter((item) => item.id !== id),
     agents: draft.agents.filter((item) => item.id !== id),
     instructions: draft.instructions.filter((item) => item.id !== id),
     skills: draft.skills.filter((item) => item.id !== id),
     mcpServers: draft.mcpServers.filter((item) => item.id !== id),
+    view: {
+      ...draft.view,
+      positions: Object.fromEntries(
+        Object.entries(draft.view.positions).filter(([step]) => !steps.has(step)),
+      ),
+    },
   };
+  return withoutLostAgents(draft, gone);
 }
 
 /** Follows the name only while the user has not chosen a file name of their own. */

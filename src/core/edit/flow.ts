@@ -28,7 +28,34 @@ export function mainFlow(project: Project): Flow {
   return flow;
 }
 
-export const withFlow = (project: Project, change: Partial<Pick<Flow, 'nodes' | 'edges'>>) => ({
+/** The same project with one workflow in front. Edits apply to the first one. */
+export function flowFirst(project: Project, flowId: string): Project {
+  const flow = project.flows.find((item) => item.id === flowId);
+  if (!flow || flow === project.flows[0]) return project;
+  return { ...project, flows: [flow, ...project.flows.filter((item) => item !== flow)] };
+}
+
+/** Puts the workflows back in the order they had before. New ones come last. */
+export function inOrderOf(before: Project, project: Project): Project {
+  const place = (flow: Flow) => {
+    const i = before.flows.findIndex((item) => item.id === flow.id);
+    return i < 0 ? before.flows.length : i;
+  };
+  return { ...project, flows: project.flows.toSorted((a, b) => place(a) - place(b)) };
+}
+
+/** Applies an edit to one workflow of the project. */
+export const inFlow = (project: Project, flowId: string, change: (p: Project) => Project) =>
+  inOrderOf(project, change(flowFirst(project, flowId)));
+
+/** The ID of Start, which is different in every workflow. */
+export const startOf = (project: Project) =>
+  mainFlow(project).nodes.find((node) => node.type === 'start')?.id ?? 'start';
+
+export const withFlow = (
+  project: Project,
+  change: Partial<Pick<Flow, 'nodes' | 'edges' | 'groups'>>,
+): Project => ({
   ...project,
   flows: project.flows.map((flow, i) => (i === 0 ? { ...flow, ...change } : flow)),
 });

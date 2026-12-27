@@ -91,11 +91,6 @@ export function targetRules(project: Project, plan: Plan, files: OutputFile[]): 
     }
   }
 
-  const later = (message: string, itemId?: string) =>
-    problems.push({ id: 'LATER', level: 'warning', message, ...(itemId && { itemId }) });
-  if (plan.type === 'unsupported') {
-    later(`The workflow was left out: ${plan.reason} cannot be exported yet.`, plan.flow.id);
-  }
   if (project.target.handoff === 'tool' && plan.type === 'steps' && plan.flow.mode === 'guided') {
     problems.push({
       id: 'V14',
@@ -103,7 +98,13 @@ export function targetRules(project: Project, plan: Plan, files: OutputFile[]): 
       message: `Handoff buttons are experimental and need the setting ${HANDOFF_SETTING}. Agents also name the next agent in text.`,
     });
   }
-  if (project.target.includeMcpJson) later('MCP server settings cannot be exported yet.');
+  if (project.target.includeMcpJson) {
+    problems.push({
+      id: 'LATER',
+      level: 'warning',
+      message: 'MCP server settings cannot be exported yet.',
+    });
+  }
 
   for (const { step, follow, after } of guidedPlaces(plan)) {
     for (const inline of [...follow, ...(Array.isArray(after) ? after : [])]) {

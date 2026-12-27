@@ -2,7 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../model/project.ts';
 import { parseFrontmatter } from '../targets/copilot-harness/frontmatter.ts';
-import { changed, first, loadExpected, loadFixture, straighten } from '../testing/fixtures.ts';
+import {
+  changed,
+  first,
+  intoSubflow,
+  loadExpected,
+  loadFixture,
+  straighten,
+} from '../testing/fixtures.ts';
 import { compile } from './compile.ts';
 
 const feature = loadFixture('feature-delivery');
@@ -29,20 +36,16 @@ describe('expected files', () => {
 });
 
 describe('safety', () => {
-  it('never exports a workflow with a part it cannot export', () => {
+  it('never exports a workflow with a broken part', () => {
     const { files, problems } = compile(
-      changed(feature, (p) => {
-        const flow = first(p.flows);
-        p.flows.push({ ...structuredClone(featureLine.flows[0] ?? flow), id: 'sub', slug: 'sub' });
-        flow.nodes = flow.nodes.map((node) =>
-          node.id === 'review' ? { id: 'review', type: 'subflow', flowId: 'sub' } : node,
-        );
+      changed(intoSubflow(featureLine, ['review']), (p) => {
+        const part = p.flows[1] ?? first(p.flows);
+        part.nodes = part.nodes.filter((node) => node.id !== 'review');
+        part.edges = [];
       }),
     );
-    const text = files.map((file) => file.content).join('\n');
-    expect(problems).toEqual([expect.objectContaining({ id: 'LATER', level: 'warning' })]);
-    expect(text).not.toContain('Implement the approved plan above.');
-    expect(text).toContain('**The workflow is not included.**');
+    expect(problems).toContainEqual(expect.objectContaining({ id: 'V17', level: 'error' }));
+    expect(files).toEqual([]);
   });
 
   it('writes nothing except agents to the agents folder', () => {
@@ -499,5 +502,73 @@ describe('handoff buttons', () => {
     expect(files['AGENT-RUN-GUIDE.md']).toContain('`chat.agentHost.handoffs.enabled`');
     const command = changed(triage, (p) => (p.target.handoff = 'tool'));
     expect(compile(command).problems).toEqual([]);
+  });
+});
+
+describe('sub-flows', () => {
+  const parts = (project: Project) => intoSubflow(project, ['fix-plan']);
+  const skill = (project: Project) => output(project)['.github/skills/triage-bug/SKILL.md'] ?? '';
+
+  it('join a Guided workflow, so the files are the same as without them', () => {
+    const inside = intoSubflow(featureLine, ['implement', 'review']);
+    expect(compile(inside).problems).toEqual([]);
+    expect(output(inside)).toEqual(output(featureLine));
+  });
+
+  it('keep gates and rejections working in a Guided workflow', () => {
+    const inside = intoSubflow(feature, ['plan']);
+    expect(compile(inside).problems).toEqual([]);
+    expect(output(inside)).toEqual(expectedFeature);
+  });
+
+  it('are nested steps in One command mode', () => {
+    const project = changed(parts(triageLine), (p) => {
+      Object.assign(p.flows[1] ?? {}, { description: 'Plans the fix.' });
+    });
+    expect(compile(project).problems).toEqual([]);
+    const text = skill(project);
+    expect(text).toContain('Then go to step 2.');
+    expect(text).toContain(
+      '### 2. Part\n\nPlans the fix.\n\nThis step has steps of its own. Start at step 2.1.\n\n#### 2.1. ',
+    );
+    expect(text).toContain('Then finish.');
+  });
+
+  it('continue after their last step, wherever they are used', () => {
+    const project = changed(intoSubflow(triageLine, ['investigate']), (p) => {
+      const flow = first(p.flows);
+      flow.nodes.push({ id: 'again', type: 'subflow', flowId: 'part' });
+      const next = flow.edges.find((edge) => edge.from === 'fix-plan');
+      if (next) next.to = 'again';
+      flow.edges.push({ id: 'again-next', from: 'again', to: 'end', kind: 'next' });
+    });
+    expect(compile(project).problems).toEqual([]);
+    const text = skill(project);
+    expect(text.match(/^#+ [\d.]+/gm)).toEqual([
+      '### 1.',
+      '#### 1.1.',
+      '### 2.',
+      '### 3.',
+      '#### 3.1.',
+    ]);
+    expect(text.split('#### 1.1.')[1]?.split('### 2.')[0]).toContain('Then go to step 2.');
+    expect(text.split('#### 3.1.')[1]).toContain('Then finish.');
+  });
+
+  it('are listed in the run guide', () => {
+    const guide = output(parts(triageLine))['AGENT-RUN-GUIDE.md'] ?? '';
+    expect(guide).toContain('| 2. Part | Its own steps follow | Wait |');
+    expect(guide).toContain('| 2.1. ');
+  });
+});
+
+describe('groups', () => {
+  it('have no effect on the files', () => {
+    const grouped = changed(feature, (p) => {
+      const flow = first(p.flows);
+      flow.groups = [{ id: 'g', title: 'Work', collapsed: true }];
+      for (const node of flow.nodes) if (node.type === 'agent') node.groupId = 'g';
+    });
+    expect(output(grouped)).toEqual(expectedFeature);
   });
 });
