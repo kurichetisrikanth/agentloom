@@ -1,6 +1,6 @@
 # Copilot target specification
 
-**Profile:** `copilot-harness`. **Checked against official docs:** 27 December 2026. Some pages were read from copies saved in October and November 2026, so recheck in Phase 2.
+**Profile:** `copilot-harness`. **Checked against the live official docs:** 27 December 2026, at the start of Phase 2. The agent, skill, instruction, prompt file and subagent pages were read; the MCP, hook and policy pages were not needed yet, so reread them before the phase that uses them.
 
 VS Code runs agents through a "harness". The older **Local** harness is deprecated and due for removal in February 2027. This profile targets the **Copilot** harness only. If the compatibility test shows your work version offers only Local, stop and add a `local-legacy` profile to the plan.
 
@@ -44,7 +44,9 @@ Instructions in Markdown.
 | `user-invocable` | `false` hides it from the picker |
 | `disable-model-invocation` | `true` stops other agents starting it |
 
-Do not emit: `agents`, `argument-hint` and frontmatter `handoffs` (Local only, or deprecated), `infer` (deprecated), `mcp-servers` and `model-policy` (accepted, but not forwarded by VS Code), `hooks` (not in v1).
+Do not emit: `agents`, `argument-hint` and frontmatter `handoffs` (Local only, or deprecated), `infer` (deprecated), `mcp-servers`, `model-policy`, `github`, `deferred-tool-loading`, `strict-tools-list` and `include-custom-instructions` (accepted, but not forwarded by VS Code), `hooks` (not in v1).
+
+`strict-tools-list` is described as leaving out "standard required tools that aren't explicitly listed". This suggests an agent may keep a few standard tools that its `tools` list does not name. Compatibility tests 3 and 8 check whether that weakens a Strict gate.
 
 Because `agents` is Local only, a coordinator cannot be limited to certain subagents by a field. Say it in the text, and rely on `disable-model-invocation` for protection.
 
@@ -63,6 +65,12 @@ Because `agents` is Local only, a coordinator cannot be limited to certain subag
 | `<server>/<tool>` | One tool of an MCP server |
 
 Do not use `#file:` or `#tool:` in agent bodies; the Copilot harness does not support them. Use Markdown links and the `tools` field.
+
+### Reserved placeholders
+
+Copilot fills these in itself inside agent files, and they are case-sensitive: `{{cwd}}`, `{{homedir}}`, `{{configDir}}`, `{{grepToolName}}`, `{{globToolName}}`, `{{shellToolName}}`, `{{shellCommandExamples}}`. A variable must not use one of these names. The editor also marks other `{{names}}` in agent files as unknown; that is only a hint.
+
+Our own convention: `{{UPPER_CASE}}` is a placeholder to fill in at work before use. Any other `{{name}}` is a variable the agent fills from the conversation.
 
 ## Skill file
 
@@ -162,7 +170,7 @@ Repository-wide text goes in `.github/copilot-instructions.md`, which needs no f
 | V01 | Error | Agent has no description or role |
 | V02 | Error | Two items would create the same path (compare ignoring case) |
 | V03 | Error | Skill name is not lowercase letters, numbers and hyphens, or is over 64 characters |
-| V04 | Error | Description over 1024 characters on a skill |
+| V04 | Error | Skill description is missing, or over 1024 characters |
 | V05 | Error | Text looks like a secret |
 | V06 | Error | Step cannot be reached, or a loop has no limit |
 | V07 | Error | Agent used on both sides of a strict gate |
