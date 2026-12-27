@@ -1,0 +1,375 @@
+.al-node {
+  position: relative;
+  width: 200px;
+  padding: 14px;
+  background: var(--surface);
+  border-radius: 20px;
+  box-shadow: var(--lift);
+  font-size: 13.5px;
+  transition:
+    box-shadow var(--quick),
+    opacity var(--quick);
+}
+.al-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.al-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  color: var(--hue);
+  background: color-mix(in srgb, var(--hue) 16%, var(--surface));
+}
+.al-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.al-node p {
+  margin-top: 8px;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.al-node p.font-mono {
+  font-size: 12px;
+}
+.al-node li {
+  display: flex;
+  align-items: center;
+}
+
+/* Agent: the largest card, with chips for what it carries */
+.al-agent {
+  width: 240px;
+}
+.al-agent .al-title {
+  font-size: 16px;
+}
+.al-agent ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.al-agent li {
+  gap: 5px;
+  height: 27px;
+  padding: 0 9px 0 8px;
+  background: var(--raised);
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.al-agent li svg {
+  color: var(--hue);
+}
+
+/* Instruction: a page with a folded corner */
+.al-instruction {
+  border-radius: 6px 26px 6px 6px;
+}
+.al-instruction::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 26px;
+  height: 26px;
+  background: color-mix(in srgb, var(--hue) 35%, var(--surface));
+  border-radius: 0 26px 0 10px;
+}
+.al-instruction .al-head {
+  padding-right: 18px;
+}
+
+/* Prompt: a command line, open on the left like a caret */
+.al-prompt {
+  padding-left: 30px;
+  border-radius: 6px 20px 20px 6px;
+}
+.al-prompt::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  width: 13px;
+  height: 13px;
+  margin-top: -7px;
+  border: solid var(--hue);
+  border-width: 3px 3px 0 0;
+  transform: rotate(45deg) translate(-3px, 3px);
+}
+
+/* Skill: a book with a spine */
+.al-skill {
+  padding-left: 28px;
+  border-radius: 6px 14px 14px 6px;
+}
+.al-skill::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 14px;
+  border-right: 3px double var(--surface);
+  background: var(--hue);
+  border-radius: 6px 0 0 6px;
+}
+
+/* MCP tool: a plug with two prongs */
+.al-mcp {
+  margin-left: 12px;
+  width: 188px;
+}
+.al-mcp::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -12px;
+  width: 12px;
+  height: 30px;
+  margin-top: -15px;
+  border: solid var(--hue);
+  border-width: 8px 0;
+}
+
+/* Decision: branch rows, and a diamond mark */
+.al-decision {
+  padding: 14px 8px 8px;
+}
+.al-decision .al-head {
+  padding: 0 8px 12px;
+  gap: 13px;
+}
+.al-decision .al-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  transform: rotate(45deg);
+}
+.al-decision .al-mark svg {
+  transform: rotate(-45deg);
+}
+.al-decision li {
+  position: relative;
+  justify-content: flex-end;
+  height: 34px;
+  padding: 0 14px;
+  background: var(--raised);
+  border-radius: 12px;
+  font-weight: 600;
+}
+.al-decision ul {
+  display: grid;
+  gap: 4px;
+}
+.al-decision li::after {
+  content: "";
+  position: absolute;
+  right: -13px;
+  width: 10px;
+  height: 10px;
+  background: var(--surface);
+  border: 2px solid var(--hue);
+  border-radius: 50%;
+}
+
+/* Ask user: a speech shape */
+.al-ask {
+  margin-bottom: 14px;
+  border-radius: 22px 22px 22px 0;
+}
+.al-ask::before {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 22px;
+  height: 14px;
+  background: var(--surface);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.al-ask[data-look="selected"]::before {
+  background: var(--accent);
+}
+.al-ask[data-look="problem"]::before {
+  background: var(--problem);
+}
+.al-ask ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.al-ask li {
+  height: 28px;
+  padding: 0 11px;
+  border: 1.5px solid var(--hue);
+  border-radius: 14px;
+  font-weight: 600;
+}
+
+/* Approval gate: a lit barrier across the line. Solid beam is Strict, broken beam is Ask. */
+.al-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 104px;
+  height: 140px;
+  margin: 64px 0;
+  padding: 0 8px;
+  color: var(--gate-ink);
+  text-align: center;
+  border: 2px solid var(--gate);
+  border-radius: 18px;
+  box-shadow: 0 0 40px color-mix(in srgb, var(--gate) 38%, transparent);
+}
+.al-beam::before,
+.al-beam::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 6px;
+  height: 64px;
+  margin-left: -3px;
+  background: var(--gate);
+  mask: linear-gradient(to top, #000, transparent);
+}
+.al-beam::before {
+  bottom: 100%;
+}
+.al-beam::after {
+  top: 100%;
+  transform: scaleY(-1);
+}
+.al-beam.ask::before,
+.al-beam.ask::after {
+  background: repeating-linear-gradient(to top, var(--gate) 0 9px, transparent 9px 16px);
+}
+.al-strength {
+  padding: 1px 10px;
+  color: var(--on-gate);
+  background: var(--gate);
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+/* Sub-flow: a stack of cards */
+.al-subflow {
+  margin-bottom: 12px;
+}
+.al-subflow::before,
+.al-subflow::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto 10px -6px;
+  height: 30px;
+  /* Only the visible edge, so nothing shows through a dimmed card. */
+  clip-path: inset(24px -40px -40px);
+  background: var(--surface);
+  border-radius: 18px;
+  box-shadow: var(--lift);
+}
+.al-subflow::after {
+  z-index: -2;
+  inset: auto 20px -12px;
+}
+
+/* Group: a tinted area with a title tab */
+.al-group {
+  width: 240px;
+  height: 130px;
+  margin-top: 24px;
+  background: color-mix(in srgb, var(--wire) 12%, transparent);
+  border: 1.5px dashed var(--wire);
+  border-radius: 0 20px 20px 20px;
+  box-shadow: none;
+}
+.al-tab {
+  position: absolute;
+  bottom: 100%;
+  left: -1.5px;
+  padding: 3px 12px;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 10px 10px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Start and End: small pills */
+.al-start,
+.al-end {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: max-content;
+  height: 36px;
+  padding: 0 15px;
+  border-radius: 18px;
+  font-weight: 600;
+}
+.al-end {
+  outline: 2px solid var(--wire);
+  outline-offset: 3px;
+}
+
+/* States. Every one differs by more than colour. */
+.al-node:hover,
+.al-node[data-look="hover"] {
+  box-shadow: var(--lift-high);
+}
+.al-node[data-look="selected"] {
+  box-shadow:
+    0 0 0 2.5px var(--accent),
+    var(--lift);
+}
+.al-node[data-look="drop"] {
+  outline: 2.5px dashed var(--accent);
+  outline-offset: 5px;
+}
+.al-node[data-look="dimmed"] {
+  opacity: 0.35;
+}
+.al-node[data-look="problem"] {
+  box-shadow:
+    0 0 0 1.5px var(--problem),
+    var(--lift);
+}
+.al-badge {
+  position: absolute;
+  z-index: 1;
+  top: -11px;
+  right: -8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  color: var(--on-problem);
+  background: var(--problem);
+  border-radius: 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.al-gate:is(:hover, [data-look="hover"]) {
+  box-shadow: 0 0 56px color-mix(in srgb, var(--gate) 60%, transparent);
+}
+/* Small pills have no room for a badge on top. */
+:is(.al-start, .al-end) .al-badge {
+  top: 50%;
+  right: auto;
+  left: calc(100% + 10px);
+  transform: translateY(-50%);
+}

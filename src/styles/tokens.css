@@ -1,0 +1,67 @@
+/* Design tokens. Values are documented in docs/05-ui-design.md and checked by tokens.test.ts. */
+:root {
+  color-scheme: light;
+  --canvas: #f3f4f6;
+  --grid: #d5d9df;
+  --surface: #ffffff;
+  --raised: #f3f4f6;
+  --line: #e3e6ea;
+  --text: #111318;
+  --muted: #596070;
+  --accent: #15171c;
+  --on-accent: #ffffff;
+  --wire: #7c8493;
+  --gate: #ff6a2b;
+  --on-gate: #2a0d00;
+  --gate-ink: #b23c00;
+  --problem: #b4123c;
+  --on-problem: #ffffff;
+  --agent: #1a56db;
+  --instruction: #855000;
+  --prompt: #a21caf;
+  --skill: #0a6e4c;
+  --mcp: #4b5563;
+  --decision: #6d3be0;
+  --ask: #0b6a89;
+  --subflow: #7a4a2f;
+  --lift: 0 0 0 1px rgb(0 0 0 / 0.05), 0 2px 4px rgb(0 0 0 / 0.04), 0 12px 28px rgb(0 0 0 / 0.08);
+  --lift-high:
+    0 0 0 1px rgb(0 0 0 / 0.12), 0 4px 8px rgb(0 0 0 / 0.06), 0 20px 40px rgb(0 0 0 / 0.14);
+  --quick: 140ms;
+  --settle: 180ms;
+  --ease: cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #101114;
+  --grid: #2b2e34;
+  --surface: #1c1e23;
+  --raised: #272a30;
+  --line: #34383f;
+  --text: #f4f5f7;
+  --muted: #a6adba;
+  --accent: #f4f5f7;
+  --on-accent: #15171c;
+  --wire: #7f8796;
+  --gate: #ff7a40;
+  --on-gate: #2a0d00;
+  --gate-ink: #ff9466;
+  --problem: #ff8fa3;
+  --on-problem: #3a0010;
+  --agent: #7db4ff;
+  --instruction: #ffc96b;
+  --prompt: #f29bff;
+  --skill: #5fe0ae;
+  --mcp: #b6c0cf;
+  --decision: #b9a2ff;
+  --ask: #67d8f5;
+  --subflow: #e0b394;
+  --lift: 0 0 0 1px rgb(255 255 255 / 0.09), 0 12px 28px rgb(0 0 0 / 0.4);
+  --lift-high: 0 0 0 1px rgb(255 255 255 / 0.22), 0 20px 40px rgb(0 0 0 / 0.6);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --quick: 0ms;
+    --settle: 0ms;
+  }
+}

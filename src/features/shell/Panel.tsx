@@ -1,0 +1,53 @@
+import { PanelLeft, PanelRight, X } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
+import { type PanelName, useUi } from '@/state/ui';
+import { IconButton } from './IconButton';
+
+/** A side panel that floats over the canvas, or docks beside it. */
+export function Panel({
+  name,
+  title,
+  children,
+}: {
+  name: PanelName;
+  title: string;
+  children: ReactNode;
+}) {
+  const { docked } = useUi((s) => s[name]);
+  const setPanel = useUi((s) => s.setPanel);
+  const left = name === 'library';
+  const close = () => {
+    setPanel(name, { open: false });
+    // The button that opens the panel only exists while the panel is closed.
+    requestAnimationFrame(() => document.getElementById(`open-${name}`)?.focus());
+  };
+  return (
+    <aside
+      aria-label={title}
+      data-docked={docked}
+      className={cn(
+        'panel-in z-10 flex w-72 flex-col bg-surface',
+        left ? 'origin-top-left' : 'origin-top-right',
+        docked
+          ? cn('h-full shrink-0 border-line', left ? 'border-r' : 'border-l')
+          : cn(
+              'floating absolute top-[72px] max-h-[calc(100%-180px)]',
+              left ? 'left-4' : 'right-4',
+            ),
+      )}
+    >
+      <header className="flex items-center gap-1 px-4 pt-3 pb-2">
+        <h2 className="mr-auto text-[17px] font-semibold">{title}</h2>
+        <IconButton
+          label={docked ? `Float ${name}` : `Dock ${name}`}
+          icon={left ? PanelLeft : PanelRight}
+          aria-pressed={docked}
+          onClick={() => setPanel(name, { docked: !docked })}
+        />
+        <IconButton label={`Close ${name}`} icon={X} onClick={close} />
+      </header>
+      <div className="overflow-y-auto px-4 pb-4">{children}</div>
+    </aside>
+  );
+}

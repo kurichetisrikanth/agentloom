@@ -1,12 +1,16 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { DesignDirections } from './features/design/DesignDirections';
 import './index.css';
+import { App } from './App';
+import { applyTheme } from './features/shell/theme';
+import { useUi } from './state/ui';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
+// Before the first paint, so the page never flashes the wrong theme.
+applyTheme(useUi.getState().theme);
 createRoot(root).render(
   <StrictMode>
-    <DesignDirections />
+    <App />
   </StrictMode>,
 );
