@@ -31,6 +31,48 @@ const layouts: Record<
     context: Point;
   }
 > = {
+  clear: {
+    start: { x: 20, y: 262 },
+    planner: { x: 112, y: 198 },
+    gate: { x: 392, y: 180 },
+    implementer: { x: 528, y: 198 },
+    decision: { x: 812, y: 198 },
+    end: { x: 1062, y: 262 },
+    wires: ['M78 280H112', 'M352 280H392', 'M488 280H528', 'M768 280H812', 'M1002 280H1062'],
+    retry: 'M1002 320H1012Q1032 320 1032 340V540Q1032 560 1012 560H668Q648 560 648 540V364',
+    retryLabel: { x: 840, y: 560 },
+    context: { x: 528, y: 152 },
+  },
+  bento: {
+    start: { x: 20, y: 257 },
+    planner: { x: 116, y: 190 },
+    gate: { x: 376, y: 180 },
+    implementer: { x: 512, y: 190 },
+    decision: { x: 780, y: 202 },
+    end: { x: 1050, y: 288 },
+    wires: ['M80 275H116', 'M336 275H376', 'M476 275H512', 'M732 275H780', 'M980 306H1050'],
+    retry: 'M831 350V532Q831 560 803 560H650Q622 560 622 532V437',
+    retryLabel: { x: 726, y: 560 },
+    context: { x: 512, y: 146 },
+  },
+  current: {
+    start: { x: 20, y: 212 },
+    planner: { x: 122, y: 160 },
+    gate: { x: 384, y: 210 },
+    implementer: { x: 522, y: 220 },
+    decision: { x: 790, y: 160 },
+    end: { x: 1062, y: 192 },
+    wires: [
+      'M78 230H122',
+      'M342 230C370 230 356 280 384 280',
+      'M484 280C504 280 502 290 522 290',
+      'M742 290C776 290 756 230 790 230',
+      'M990 237C1026 237 1026 210 1062 210',
+    ],
+    retry: 'M990 279C1080 285 1070 580 950 580H720C650 580 632 550 632 416',
+    retryLabel: { x: 835, y: 580 },
+    context: { x: 522, y: 174 },
+  },
   schematic: {
     start: { x: 20, y: 264 },
     planner: { x: 116, y: 230 },
@@ -73,6 +115,22 @@ const layouts: Record<
     retryLabel: { x: 743, y: 576 },
     context: { x: 580, y: 168 },
   },
+};
+
+/** Colours each wire blends between in the Current direction: `wires` in order, then `retry`. */
+const blends = [
+  ['wire', 'agent'],
+  ['agent', 'gate'],
+  ['gate', 'agent'],
+  ['agent', 'decision'],
+  ['decision', 'wire'],
+  ['agent', 'decision'],
+];
+/** A gradient needs page coordinates, because a level line has no height to scale against. */
+const xRange = (d: string) => {
+  const start = Number(/^M(\d+)/.exec(d)?.[1]);
+  const end = Number(/H(\d+)$/.exec(d)?.[1] ?? /(\d+) \d+$/.exec(d)?.[1]);
+  return { x1: Math.min(start, end), x2: Math.max(start, end) };
 };
 
 const at = ({ x, y }: Point): CSSProperties => ({ left: x, top: y });
@@ -142,6 +200,8 @@ export function Scene({ direction }: { direction: Direction }) {
   const l = layouts[direction.id];
   const Decision = icons.decision;
   const arrow = `arrow-${direction.id}`;
+  const blended = direction.id === 'current';
+  const bigArrow = ['thread', 'signal', 'current'].includes(direction.id);
   return (
     <>
       <svg className="wires" width="1440" height="800" aria-hidden="true">
@@ -170,13 +230,28 @@ export function Scene({ direction }: { direction: Direction }) {
           >
             <path d="M0 0L8 4L0 8Z" fill="var(--wire)" />
           </marker>
+          {blended &&
+            [...l.wires, l.retry].map((d, i) => (
+              <linearGradient
+                key={d}
+                id={`blend-${i}`}
+                gradientUnits="userSpaceOnUse"
+                y1="0"
+                y2="0"
+                {...xRange(d)}
+              >
+                <stop stopColor={`var(--${blends[i]?.[0]})`} />
+                <stop offset="1" stopColor={`var(--${blends[i]?.[1]})`} />
+              </linearGradient>
+            ))}
         </defs>
-        {[...l.wires, l.retry].map((d) => (
+        {[...l.wires, l.retry].map((d, i) => (
           <g key={d} className={d === l.retry ? 'retry' : undefined}>
             <path
               className="wire"
               d={d}
-              markerEnd={`url(#${arrow}${d === l.retry && direction.id !== 'schematic' ? '-retry' : ''})`}
+              style={blended ? { stroke: `url(#blend-${i})` } : undefined}
+              markerEnd={`url(#${arrow}${d === l.retry && bigArrow ? '-retry' : ''})`}
             />
             <path className="strand" d={d} />
           </g>

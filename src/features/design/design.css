@@ -357,7 +357,7 @@
   font-size: 14px;
   line-height: 1.25;
 }
-.scene:not(.scene-schematic) g:not(.retry) .wire {
+:is(.scene-thread, .scene-signal, .scene-current) g:not(.retry) .wire {
   marker-end: none;
 }
 
@@ -589,4 +589,352 @@
 .scene-signal .field {
   border-radius: 10px;
   border-color: transparent;
+}
+
+/* D. Clear: soft depth, black and white controls, colour only on items */
+.scene-clear {
+  --lift: 0 0 0 1px rgb(0 0 0 / 0.05), 0 2px 4px rgb(0 0 0 / 0.04), 0 12px 28px rgb(0 0 0 / 0.08);
+  font-family: "Instrument Sans", sans-serif;
+  font-size: 13.5px;
+  background-image: radial-gradient(var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+[data-theme="dark"] .scene-clear {
+  --lift: 0 0 0 1px rgb(255 255 255 / 0.09), 0 12px 28px rgb(0 0 0 / 0.4);
+}
+.scene-clear .wire {
+  stroke-width: 2;
+}
+.scene-clear .node {
+  border: 0;
+  border-radius: 20px;
+  box-shadow: var(--lift);
+}
+.scene-clear .node h3 {
+  font-size: 16px;
+}
+.scene-clear .agent {
+  width: 240px;
+  height: 164px;
+  padding: 14px;
+}
+.scene-clear .mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--hue) 16%, var(--surface));
+}
+.scene-clear .agent p {
+  margin: 8px 0 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.scene-clear .agent ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.scene-clear .agent li {
+  height: 27px;
+  gap: 5px;
+  padding: 0 9px 0 8px;
+  border-radius: 14px;
+  background: var(--raised);
+  font-size: 12px;
+  font-weight: 500;
+}
+.scene-clear .item-kind {
+  display: none;
+}
+.scene-clear .agent.selected {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    var(--lift);
+}
+.scene-clear .decision {
+  width: 190px;
+  height: 152px;
+}
+.scene-clear .decision .node-head {
+  height: 62px;
+  padding: 0 14px;
+}
+.scene-clear .decision li {
+  height: 36px;
+  margin: 0 8px 4px;
+  padding: 0 12px;
+  justify-content: flex-end;
+  border-radius: 12px;
+  background: var(--raised);
+  font-weight: 600;
+}
+.scene-clear .gate {
+  width: 96px;
+  height: 200px;
+  padding: 0 10px;
+  border-radius: 48px;
+  background: var(--gate);
+}
+.scene-clear .gate h3 {
+  font-size: 15px;
+  line-height: 1.2;
+}
+.scene-clear .strength {
+  border: 0;
+  border-radius: 10px;
+  padding: 2px 10px;
+  background: var(--onGate);
+  color: var(--gate);
+}
+.scene-clear .pill {
+  height: 36px;
+  border-radius: 18px;
+}
+.scene-clear .panel {
+  border: 0;
+  border-radius: 18px;
+  box-shadow: var(--lift);
+}
+.scene-clear :is(.export, .views .on) {
+  border-radius: 18px;
+}
+.scene-clear .field {
+  border: 0;
+  border-radius: 12px;
+}
+
+/* E. Bento: an agent is a board of coloured tiles */
+.scene-bento {
+  font-family: Sora, sans-serif;
+  font-size: 12.5px;
+}
+.scene-bento .wire {
+  stroke-width: 3;
+}
+.scene-bento .node {
+  border: 0;
+  border-radius: 24px;
+}
+.scene-bento .node h3 {
+  font-size: 15px;
+  font-weight: 700;
+}
+.scene-bento .agent {
+  padding: 6px;
+}
+.scene-bento .agent .node-head {
+  height: 46px;
+  padding: 4px 6px 0;
+}
+.scene-bento .mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: var(--hue);
+  color: var(--surface);
+}
+.scene-bento .agent p {
+  height: 42px;
+  padding: 4px 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.scene-bento :is(.agent, .decision) ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.scene-bento :is(.agent, .decision) li {
+  height: 70px;
+  padding: 8px 10px;
+  line-height: 1.2;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--hue) 16%, var(--surface));
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.scene-bento .agent li svg {
+  width: 20px;
+  height: 20px;
+}
+.scene-bento .agent li:nth-child(3) {
+  grid-column: span 2;
+}
+.scene-bento .item-kind {
+  display: none;
+}
+.scene-bento .agent.selected {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.scene-bento .decision {
+  padding: 6px;
+}
+.scene-bento .decision .node-head {
+  height: 62px;
+  padding: 0 6px 6px;
+}
+.scene-bento .decision li {
+  font-size: 15px;
+  justify-content: flex-end;
+}
+.scene-bento .decision li:first-child {
+  order: 2;
+}
+.scene-bento .gate {
+  height: 190px;
+  padding: 0 8px;
+  justify-content: space-evenly;
+}
+.scene-bento .gate svg {
+  width: 36px;
+  height: 36px;
+}
+.scene-bento .strength {
+  border: 0;
+  border-radius: 10px;
+  padding: 4px 12px;
+  background: var(--onGate);
+  color: var(--gate);
+}
+.scene-bento .pill {
+  height: 36px;
+  border-radius: 14px;
+}
+.scene-bento .panel {
+  border: 0;
+  border-radius: 20px;
+}
+.scene-bento :is(.export, .views .on, .field) {
+  border: 0;
+  border-radius: 14px;
+}
+.scene-bento .dock {
+  gap: 5px;
+}
+.scene-bento .dock-item {
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--hue) 16%, var(--surface));
+  font-size: 10.5px;
+}
+.scene-bento .dock-item kbd {
+  color: var(--text);
+}
+
+/* F. Current: blended lines, lit edges, and a gate drawn as a beam */
+.scene-current {
+  font-family: Geist, sans-serif;
+  background-image: radial-gradient(var(--grid) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.scene-current .wire {
+  stroke-width: 3;
+}
+.scene-current .retry .wire {
+  stroke-dasharray: 7 6;
+}
+.scene-current .node {
+  border-radius: 16px;
+}
+.scene-current :is(.agent, .decision) {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(160deg, var(--hue), var(--line) 55%) border-box;
+}
+.scene-current .agent {
+  height: 186px;
+  padding: 14px;
+}
+.scene-current .mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--hue) 16%, var(--surface));
+}
+.scene-current .agent p {
+  height: 36px;
+  margin: 8px 0 6px;
+  color: var(--muted);
+}
+.scene-current .agent li {
+  height: 24px;
+}
+.scene-current .agent .item-kind {
+  order: 3;
+  margin-left: auto;
+  font-size: 12px;
+}
+.scene-current .agent.selected {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 36px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.scene-current .decision {
+  height: 146px;
+}
+.scene-current .decision .node-head {
+  height: 56px;
+  padding: 0 14px;
+}
+.scene-current .decision li {
+  height: 42px;
+  padding: 0 14px;
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+.scene-current .gate {
+  height: 140px;
+  padding: 0 8px;
+  border: 2px solid var(--gate);
+  background: var(--surface);
+  color: var(--gateInk);
+  box-shadow: 0 0 44px color-mix(in srgb, var(--gate) 40%, transparent);
+}
+.scene-current .gate::before,
+.scene-current .gate::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 6px;
+  height: 80px;
+  margin-left: -3px;
+  background: linear-gradient(to top, var(--gate), transparent);
+}
+.scene-current .gate::before {
+  bottom: 100%;
+}
+.scene-current .gate::after {
+  top: 100%;
+  transform: scaleY(-1);
+}
+.scene-current .strength {
+  border: 0;
+  border-radius: 10px;
+  padding: 2px 10px;
+  background: var(--gate);
+  color: var(--onGate);
+}
+.scene-current .pill {
+  height: 36px;
+  border-radius: 18px;
+}
+.scene-current .panel {
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(14px);
+}
+.scene-current :is(.export, .views .on, .field) {
+  border-radius: 12px;
+}
+.scene-current .inspector .item-kind {
+  width: 72px;
+}
+.scene-current marker path {
+  fill: var(--agent);
 }

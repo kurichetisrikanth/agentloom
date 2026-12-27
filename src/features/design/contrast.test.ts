@@ -13,6 +13,19 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
+/** Same maths as CSS color-mix(in srgb, a 16%, b). */
+const tint = (a: string, b: string) =>
+  `#${[1, 3, 5]
+    .map((i) =>
+      Math.round(
+        Number.parseInt(a.slice(i, i + 2), 16) * 0.16 +
+          Number.parseInt(b.slice(i, i + 2), 16) * 0.84,
+      )
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+
 const kinds: ItemKind[] = [
   'agent',
   'instruction',
@@ -40,6 +53,8 @@ describe.each(directions)('$name contrast', ({ tokens }) => {
     for (const kind of kinds) {
       checks.push([`${kind} on surface`, t[kind], t.surface, 4.5]);
       checks.push([`${kind} on raised`, t[kind], t.raised, 4.5]);
+      checks.push([`text on ${kind} tint`, t.text, tint(t[kind], t.surface), 4.5]);
+      checks.push([`${kind} icon on its tint`, t[kind], tint(t[kind], t.surface), 3]);
       checks.push([`surface on ${kind}`, t.surface, t[kind], 4.5]);
     }
     const failures = checks

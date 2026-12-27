@@ -20,7 +20,7 @@ export type Tokens = Record<ItemKind, string> & {
   gateInk: string;
 };
 
-export type DirectionId = 'schematic' | 'thread' | 'signal';
+export type DirectionId = 'clear' | 'bento' | 'current' | 'schematic' | 'thread' | 'signal';
 
 export type Direction = {
   id: DirectionId;
@@ -32,7 +32,154 @@ export type Direction = {
   tokens: Record<Theme, Tokens>;
 };
 
+const vividLight = {
+  agent: '#1a56db',
+  instruction: '#855000',
+  prompt: '#a21caf',
+  skill: '#0a6e4c',
+  tool: '#4b5563',
+  decision: '#6d3be0',
+  ask: '#0b6a89',
+  subflow: '#7a4a2f',
+};
+const vividDark = {
+  agent: '#7db4ff',
+  instruction: '#ffc96b',
+  prompt: '#f29bff',
+  skill: '#5fe0ae',
+  tool: '#b6c0cf',
+  decision: '#b9a2ff',
+  ask: '#67d8f5',
+  subflow: '#e0b394',
+};
+
 export const directions: Direction[] = [
+  {
+    id: 'clear',
+    letter: 'D',
+    name: 'Clear',
+    idea: 'Quiet and light. Soft depth instead of borders, black and white controls, and colour only where it identifies an item.',
+    goodFor: 'Long sessions, and keeping attention on the content.',
+    tradeOff: 'The least distinctive at first glance.',
+    tokens: {
+      light: {
+        ...vividLight,
+        canvas: '#f3f4f6',
+        grid: '#dfe2e7',
+        surface: '#ffffff',
+        raised: '#f3f4f6',
+        line: '#e3e6ea',
+        text: '#111318',
+        muted: '#596070',
+        accent: '#15171c',
+        onAccent: '#ffffff',
+        wire: '#7c8493',
+        gate: '#ff6a2b',
+        onGate: '#2a0d00',
+        gateInk: '#b23c00',
+      },
+      dark: {
+        ...vividDark,
+        canvas: '#101114',
+        grid: '#24262b',
+        surface: '#1c1e23',
+        raised: '#272a30',
+        line: '#34383f',
+        text: '#f4f5f7',
+        muted: '#a6adba',
+        accent: '#f4f5f7',
+        onAccent: '#15171c',
+        wire: '#7f8796',
+        gate: '#ff7a40',
+        onGate: '#2a0d00',
+        gateInk: '#ff9466',
+      },
+    },
+  },
+  {
+    id: 'bento',
+    letter: 'E',
+    name: 'Bento',
+    idea: 'Each agent is a small board of coloured tiles, one tile for each thing attached to it.',
+    goodFor: 'Recognising agents and what they carry, even when zoomed out.',
+    tradeOff: 'The most colourful, so large workflows look busy.',
+    tokens: {
+      light: {
+        ...vividLight,
+        canvas: '#e6eaf4',
+        grid: '#d3d9e8',
+        surface: '#ffffff',
+        raised: '#f1f4fa',
+        line: '#d5dbe9',
+        text: '#10162b',
+        muted: '#515a75',
+        accent: '#1b3fd8',
+        onAccent: '#ffffff',
+        wire: '#65708f',
+        gate: '#ff4d88',
+        onGate: '#2b0012',
+        gateInk: '#bf0d50',
+      },
+      dark: {
+        ...vividDark,
+        canvas: '#0f1426',
+        grid: '#1c2340',
+        surface: '#1a2138',
+        raised: '#252e4b',
+        line: '#364063',
+        text: '#f0f3fc',
+        muted: '#a9b3d1',
+        accent: '#8fa9ff',
+        onAccent: '#0a1130',
+        wire: '#7783a8',
+        gate: '#ff6b9b',
+        onGate: '#2b0012',
+        gateInk: '#ff8fb3',
+      },
+    },
+  },
+  {
+    id: 'current',
+    letter: 'F',
+    name: 'Current',
+    idea: 'Lines blend from one step colour to the next, and the gate is a beam of light across the path.',
+    goodFor: 'Dark mode, and showing the workflow to others.',
+    tradeOff: 'Strongest in dark. The light theme is calmer.',
+    tokens: {
+      light: {
+        ...vividLight,
+        canvas: '#f5f6f8',
+        grid: '#e4e6eb',
+        surface: '#ffffff',
+        raised: '#f1f3f6',
+        line: '#d9dde4',
+        text: '#0e1116',
+        muted: '#565e6b',
+        accent: '#0062b8',
+        onAccent: '#ffffff',
+        wire: '#717a89',
+        gate: '#cf3512',
+        onGate: '#ffffff',
+        gateInk: '#c23210',
+      },
+      dark: {
+        ...vividDark,
+        canvas: '#0a0a0c',
+        grid: '#1a1a1f',
+        surface: '#141418',
+        raised: '#1f1f25',
+        line: '#303038',
+        text: '#f5f5f7',
+        muted: '#a5a6b1',
+        accent: '#6cc4ff',
+        onAccent: '#04131f',
+        wire: '#7d7e8a',
+        gate: '#ff6b4a',
+        onGate: '#2a0800',
+        gateInk: '#ff8468',
+      },
+    },
+  },
   {
     id: 'schematic',
     letter: 'A',
