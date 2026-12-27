@@ -118,15 +118,21 @@ Outlines that identify each compact node without colour: Instruction has a folde
 |---|---|
 | Add from the dock | `1` to `9` |
 | Move between connected nodes | Arrow keys |
-| Edit text | `Enter` |
+| Move the selection | `Shift` + arrow keys |
+| Edit text (the name, until Phase 4) | `Enter` |
 | Attach to the selected agent | `A` |
 | Connect to another node | `C` |
 | Insert a gate on the selected line | `G` |
-| Tidy layout | `Shift+L` |
+| Tidy layout, fit to view | `Shift+L`, `F` |
+| Undo, redo | `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z` |
+| Copy, cut, paste | `Ctrl/Cmd+C`, `X`, `V` |
 | Duplicate, delete | `Ctrl/Cmd+D`, `Delete` |
+| Select everything, or an area | `Ctrl/Cmd+A`, `Shift` + drag |
 | All shortcuts | `?` |
 
 Deleting an agent never deletes shared instructions or skills.
+
+**What the keys do with a selection:** a new step goes after the selected step, or into the selected line. With nothing selected it goes before End. An instruction attaches to the selected agent. With no agent selected it becomes a card for the whole project.
 
 ## Writing text
 

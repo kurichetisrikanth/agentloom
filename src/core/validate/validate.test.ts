@@ -130,6 +130,33 @@ for (const [id, cases] of Object.entries(failing)) {
   });
 }
 
+describe('V21', () => {
+  const problems = (role: string) =>
+    compile(changed(guided, (p) => (first(p.agents).role = role))).problems;
+
+  it('warns when agent text uses a name Copilot fills in itself', () => {
+    expect(problems('Work in {{cwd}} and {{ homedir }}.')).toEqual([
+      {
+        id: 'V21',
+        level: 'warning',
+        message:
+          'Agent "Planner" uses {{cwd}} and {{homedir}}, which Copilot fills in itself. Rename them if you meant your own variables.',
+        itemId: 'planner',
+      },
+    ]);
+  });
+  it('looks at attached text too', () => {
+    const { problems: found, files } = compile(
+      changed(guided, (p) => (first(p.instructions).body = 'Use {{shellToolName}}')),
+    );
+    expect(found.map((problem) => problem.id)).toEqual(['V21', 'V21']);
+    expect(files.length).toBeGreaterThan(0);
+  });
+  it('allows other names, and compares capitals', () => {
+    expect(problems('Work on {{ticket}} in {{CWD}} or {{Cwd}}.')).toEqual([]);
+  });
+});
+
 describe('secrets', () => {
   it.each([
     'AKIAIOSFODNN7EXAMPLE',

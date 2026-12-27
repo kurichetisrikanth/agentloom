@@ -22,20 +22,12 @@ test('panels open, dock, close and remember their state', async ({ page }) => {
   await expect(library(page)).toHaveCount(0);
 });
 
-test('number keys and dock clicks describe an item', async ({ page }) => {
-  await page.goto('/');
-  await page.keyboard.press('8');
-  await expect(page.getByRole('complementary', { name: 'Gate' })).toBeVisible();
-  await page.getByRole('button', { name: 'Skill' }).click();
-  await expect(page.getByRole('complementary', { name: 'Skill' })).toBeVisible();
-});
-
 test('typing in a field does not trigger shortcuts', async ({ page }) => {
   await page.goto('/');
   await openLibrary(page).click();
   await page.getByRole('searchbox').press('1');
   await expect(page.getByRole('searchbox')).toHaveValue('1');
-  await expect(page.getByRole('complementary', { name: 'Agent' })).toHaveCount(0);
+  await expect(page.locator('.react-flow__node')).toHaveCount(2);
 });
 
 test('command menu switches theme, and the choice is remembered', async ({ page }) => {
@@ -60,7 +52,7 @@ test('focus mode hides everything but the canvas, and Escape leaves it', async (
 test('views switch and zoom works', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Zoom in' }).click();
-  await expect(page.locator('output')).toHaveText('120%');
+  await expect(page.getByRole('group', { name: 'Zoom' }).locator('output')).toHaveText('120%');
   await page.getByRole('tab', { name: 'files' }).click();
   await expect(page.getByText('No files yet')).toBeVisible();
   await expect(page.getByRole('toolbar', { name: 'Items' })).toHaveCount(0);
@@ -85,7 +77,15 @@ for (const theme of ['light', 'dark'] as const) {
     await shot('empty');
     await openLibrary(page).click();
     await page.keyboard.press('1');
+    await page.keyboard.press('2');
+    await page.keyboard.press('1');
     await shot('panels');
+    await page.keyboard.press('a');
+    await shot('picker');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Shift+?');
+    await shot('shortcuts');
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Dock library' }).click();
     await page.getByRole('button', { name: 'Dock inspector' }).click();
     await shot('docked');

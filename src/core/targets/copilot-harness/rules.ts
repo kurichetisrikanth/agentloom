@@ -1,3 +1,4 @@
+import { list, variables } from '../../compile/markdown.ts';
 import type { Plan } from '../../compile/plan.ts';
 import type { Project } from '../../model/project.ts';
 import type { OutputFile, Problem } from '../../problems.ts';
@@ -6,6 +7,16 @@ import { agentBody, guidedPlaces, inlineTool } from './agents.ts';
 const MAX_NAME = 64;
 const MAX_DESCRIPTION = 1024;
 const MAX_AGENT_TEXT = 30_000;
+/** Copilot replaces these in agent files. They are case-sensitive. */
+const RESERVED = new Set([
+  'cwd',
+  'homedir',
+  'configDir',
+  'grepToolName',
+  'globToolName',
+  'shellToolName',
+  'shellCommandExamples',
+]);
 
 /** Rules that come from Copilot's own limits. See docs/04-copilot-target-spec.md. */
 export function targetRules(project: Project, plan: Plan, files: OutputFile[]): Problem[] {
@@ -43,13 +54,23 @@ export function targetRules(project: Project, plan: Plan, files: OutputFile[]): 
   }
 
   for (const agent of project.agents) {
-    const size = agentBody(project, agent, plan).length;
+    const body = agentBody(project, agent, plan);
+    const size = body.length;
     if (size > MAX_AGENT_TEXT) {
       error(
         'V20',
         `Agent "${agent.name}" has ${size} characters of text, including what is attached. The limit is ${MAX_AGENT_TEXT}.`,
         agent.id,
       );
+    }
+    const reserved = variables(body).filter((name) => RESERVED.has(name));
+    if (reserved.length > 0) {
+      problems.push({
+        id: 'V21',
+        level: 'warning',
+        message: `Agent "${agent.name}" uses ${list(reserved.map((name) => `{{${name}}}`))}, which Copilot fills in itself. Rename them if you meant your own variables.`,
+        itemId: agent.id,
+      });
     }
   }
 

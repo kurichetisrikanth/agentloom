@@ -26,7 +26,7 @@ Start a new chat with **Copilot** as the session target. Use the same chat for e
 
 | Step | Select agent | Send | You should get |
 |---|---|---|---|
-| Optional | Default agent | `/feature-request` followed by your idea | A clear feature request |
+| Optional | Default agent | `/feature-request` followed by the rough idea | A clear feature request |
 | 1 | **Planner** | Your feature request | A plan, then it stops |
 | **Approval** | - | Check the plan (section 4) | - |
 | 2 | **Implementer** | `Implement the approved plan above.` | Changed files and test results |
@@ -51,4 +51,4 @@ To reject, stay with **Planner** and say what to change. After 3 rejections, rew
 | Agent not listed | Check that the folder is at the project root and the session target is **Copilot** |
 | Skill not listed | The folder name and `name` in `SKILL.md` must be identical |
 | Still missing | Run **Developer: Policy Diagnostics**. Your organization may restrict custom files |
-| Implementer says there is no plan | Use the same chat, or paste the plan into your message |
+| An agent says earlier work is missing | Use the same chat, or paste the earlier result into your message |

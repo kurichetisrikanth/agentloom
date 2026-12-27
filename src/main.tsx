@@ -3,12 +3,14 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import { App } from './App';
 import { applyTheme } from './features/shell/theme';
+import { startAutosave } from './state/autosave';
 import { useUi } from './state/ui';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
 // Before the first paint, so the page never flashes the wrong theme.
 applyTheme(useUi.getState().theme);
+startAutosave();
 createRoot(root).render(
   <StrictMode>
     <App />

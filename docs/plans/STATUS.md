@@ -8,8 +8,8 @@ Statuses: Draft, Approved, In progress, In review, Done
 |---|---|---|---|
 | 0 | [Compatibility test](phase-0-compatibility.md) | 9 (deferred) | Draft |
 | 1 | [Foundation and design](phase-1-foundation-design.md) | - | Done |
-| 2 | [Model and compiler](phase-2-model-compiler.md) | 1 | In review |
-| 3 | [Canvas](phase-3-canvas.md) | 2 | Draft |
+| 2 | [Model and compiler](phase-2-model-compiler.md) | 1 | Done |
+| 3 | [Canvas](phase-3-canvas.md) | 2 | In review |
 | 4 | [Nodes and editing](phase-4-nodes-editing.md) | 3 | Draft |
 | 5 | [Workflow logic](phase-5-workflow-logic.md) | 4 | Draft |
 | 6 | [Check, preview and export](phase-6-check-export.md) | 5 | Draft |
@@ -27,3 +27,5 @@ Statuses: Draft, Approved, In progress, In review, Done
 | 2026-12-27 | 1 | Approved | Starts without Phase 0 results |
 | 2026-12-27 | 1 | Accepted | Merged in pull request 3. Design: D + F mix |
 | 2026-12-27 | 2 | Approved | |
+| 2026-12-27 | 2 | Accepted | Merged in pull request 4. Both proposals accepted: expected wording and rule V21 |
+| 2026-12-27 | 3 | Approved | |

@@ -187,6 +187,7 @@ Repository-wide text goes in `.github/copilot-instructions.md`, which needs no f
 | V18 | Error | Guided workflow starts with a step that is not an agent |
 | V19 | Error | Agent used in more than one step of a Guided workflow. If V07 also applies, show only V07 |
 | V20 | Error | Agent text over 30,000 characters, the maximum in GitHub's custom agent reference |
+| V21 | Warning | Agent text uses a variable name that Copilot fills in itself, such as `{{cwd}}` |
 
 ## Sources
 

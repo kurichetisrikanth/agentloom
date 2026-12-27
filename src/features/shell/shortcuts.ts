@@ -1,35 +1,170 @@
 import { useEffect } from 'react';
+import { select, useCanvas } from '@/state/canvas';
+import { redo, undo } from '@/state/project';
 import { useUi } from '@/state/ui';
+import {
+  addItem,
+  copySelection,
+  type Direction,
+  deleteSelection,
+  duplicateSelection,
+  fit,
+  nudge,
+  openAttach,
+  openConnect,
+  pasteText,
+  selectAll,
+  step,
+  tidyLayout,
+} from '../canvas/commands';
 import { itemKinds } from '../items';
 
 export const mod = /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘' : 'Ctrl';
 
+const closest = (target: EventTarget | null, selector: string) =>
+  target instanceof Element ? target.closest(selector) : null;
 const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLElement && target.closest('input, textarea, [contenteditable="true"]');
+  !!closest(target, 'input, textarea, [contenteditable="true"]');
+/** Menus and dialogs handle their own keys. */
+const isElsewhere = (target: EventTarget | null) =>
+  !!closest(target, '[role="dialog"], [role="menu"]');
+
+const arrows: Record<string, [Direction, number, number]> = {
+  ArrowLeft: ['left', -1, 0],
+  ArrowRight: ['right', 1, 0],
+  ArrowUp: ['up', 0, -1],
+  ArrowDown: ['down', 0, 1],
+};
+
+/** Moves to the name in the inspector, opening the inspector if needed. */
+export function editSelected() {
+  const [id] = useCanvas.getState().nodes;
+  if (!id) return;
+  useUi.getState().setPanel('inspector', { open: true });
+  requestAnimationFrame(() => document.getElementById('item-name')?.focus());
+}
+
+function withModifier(event: KeyboardEvent): (() => void) | undefined {
+  const key = event.key.toLowerCase();
+  if (key === 'z') return event.shiftKey ? redo : undo;
+  if (event.shiftKey) return;
+  if (key === 'y') return redo;
+  if (key === 'd') return duplicateSelection;
+  if (key === 'a') return selectAll;
+}
+
+function plain(event: KeyboardEvent): (() => void) | undefined {
+  const { key, shiftKey, target } = event;
+  const arrow = arrows[key];
+  if (arrow) {
+    if (closest(target, '[role="tablist"]')) return;
+    const [direction, x, y] = arrow;
+    return shiftKey ? () => nudge(x * 24, y * 24) : () => step(direction);
+  }
+  if (key === 'Delete' || key === 'Backspace') return deleteSelection;
+  if (shiftKey) return key.toLowerCase() === 'l' ? tidyLayout : undefined;
+  if (key === 'a') return openAttach;
+  if (key === 'c') return openConnect;
+  if (key === 'f') return fit;
+  const kind = itemKinds[Number(key) - 1];
+  if (kind) return () => addItem({ kind });
+}
+
+function onKey(event: KeyboardEvent) {
+  const ui = useUi.getState();
+  const mainKey = event.metaKey || event.ctrlKey;
+  const run = (action: (() => void) | undefined) => {
+    if (!action) return;
+    event.preventDefault();
+    action();
+  };
+  if (mainKey && event.key.toLowerCase() === 'k') {
+    return run(() => ui.setDialog(ui.dialog === 'commands' ? null : 'commands'));
+  }
+  if (ui.dialog || isElsewhere(event.target)) return;
+  if (mainKey && event.key === '\\') return run(() => ui.setFocusMode(!ui.focusMode));
+  if (event.altKey || event.defaultPrevented || isTyping(event.target)) return;
+  if (!mainKey && event.key === '?') return run(() => ui.setDialog('shortcuts'));
+  if (event.key === 'Escape') {
+    const { nodes, edges } = useCanvas.getState();
+    if (nodes.length + edges.length > 0) return select([]);
+    return ui.setFocusMode(false);
+  }
+  if (ui.view !== 'design' && !ui.focusMode) return;
+  run(mainKey ? withModifier(event) : plain(event));
+}
+
+/** Enter selects a focused step first. On a step that is already selected, it edits the name. */
+function onEnter(event: KeyboardEvent) {
+  if (event.key !== 'Enter' || event.metaKey || event.ctrlKey || useUi.getState().dialog) return;
+  const line = closest(event.target, '.react-flow__edge')?.getAttribute('data-id');
+  if (line) {
+    event.preventDefault();
+    return select([], [line]);
+  }
+  const { nodes } = useCanvas.getState();
+  const [id] = nodes;
+  const focused = event.target instanceof HTMLElement ? event.target : null;
+  const onNode = focused?.classList.contains('react-flow__node') && focused.dataset.id === id;
+  if (nodes.length !== 1 || !(onNode || focused === document.body)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  editSelected();
+}
+
+const isCanvasTarget = (event: ClipboardEvent) =>
+  !isTyping(event.target) &&
+  !isElsewhere(event.target) &&
+  useUi.getState().view === 'design' &&
+  !window.getSelection()?.toString();
+
+function onCopy(event: ClipboardEvent) {
+  const text = isCanvasTarget(event) && copySelection();
+  if (!text) return;
+  event.clipboardData?.setData('text/plain', text);
+  event.preventDefault();
+  if (event.type === 'cut') deleteSelection();
+}
+
+function onPaste(event: ClipboardEvent) {
+  if (!isCanvasTarget(event)) return;
+  if (pasteText(event.clipboardData?.getData('text/plain') ?? '')) event.preventDefault();
+}
 
 export function useShortcuts() {
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const ui = useUi.getState();
-      const withMod = event.metaKey || event.ctrlKey;
-      if (withMod && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        ui.setDialog(ui.dialog === 'commands' ? null : 'commands');
-        return;
-      }
-      if (ui.dialog) return;
-      if (withMod && event.key === '\\') {
-        event.preventDefault();
-        ui.setFocusMode(!ui.focusMode);
-        return;
-      }
-      if (withMod || event.altKey || event.defaultPrevented || isTyping(event.target)) return;
-      if (event.key === 'Escape' && ui.focusMode) ui.setFocusMode(false);
-      if (event.key === '?') ui.setDialog('shortcuts');
-      const kind = itemKinds[Number(event.key) - 1];
-      if (kind && !ui.focusMode) ui.pick(kind);
-    };
+    window.addEventListener('keydown', onEnter, true);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    document.addEventListener('copy', onCopy);
+    document.addEventListener('cut', onCopy);
+    document.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('keydown', onEnter, true);
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('copy', onCopy);
+      document.removeEventListener('cut', onCopy);
+      document.removeEventListener('paste', onPaste);
+    };
   }, []);
 }
+
+export const shortcuts = [
+  ['Add an item from the dock', '1 to 9'],
+  ['Move between steps', 'Arrow keys'],
+  ['Move the selection', 'Shift + arrows'],
+  ['Rename the selected item', 'Enter'],
+  ['Attach to the selected agent', 'A'],
+  ['Connect to another step', 'C'],
+  ['Undo', `${mod} Z`],
+  ['Redo', `${mod} Shift Z`],
+  ['Copy, cut, paste', `${mod} C, X, V`],
+  ['Duplicate', `${mod} D`],
+  ['Delete', 'Delete'],
+  ['Select everything', `${mod} A`],
+  ['Select an area', 'Shift + drag'],
+  ['Tidy layout', 'Shift L'],
+  ['Fit to view', 'F'],
+  ['Command menu', `${mod} K`],
+  ['Focus mode', `${mod} \\`],
+  ['This list', '?'],
+];

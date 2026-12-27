@@ -1,0 +1,200 @@
+import { Command } from 'cmdk';
+import { Popover } from 'radix-ui';
+import type { ReactNode } from 'react';
+import { connectProblem, mainFlow, type XY } from '@/core/edit/flow';
+import { attachProblem, type Source, type StepKind } from '@/core/edit/items';
+import type { Project } from '@/core/model/project';
+import { openPicker, type Picker as PickerState, selectAndFocus, useCanvas } from '@/state/canvas';
+import { addStep, connect, currentProject, useProject } from '@/state/project';
+import { hueOf, type ItemKind, items } from '../items';
+import { attachCard, attachWithNotice, elementOf } from './commands';
+import { describeItem, labelOf } from './describe';
+
+type Choice = { key: string; kind: ItemKind | null; text: string; run: () => void };
+type Section = { heading: string; choices: Choice[] };
+
+const libraryOf = (project: Project): (Source & { title: string })[] => [
+  ...project.agents.map(({ id, name }) => ({ kind: 'agent' as const, id, title: name })),
+  ...project.instructions.map(({ id, title }) => ({ kind: 'instruction' as const, id, title })),
+  ...project.skills.map(({ id, title, kind }) => ({ kind, id, title })),
+];
+
+function sectionsFor(picker: PickerState, project: Project): Section[] {
+  switch (picker.type) {
+    case 'step': {
+      const { from, edgeId, place } = picker;
+      const add = (source: Source & { kind: StepKind }) =>
+        selectAndFocus(
+          addStep(source, {
+            ...(place && { at: place }),
+            ...(from && { after: from }),
+            ...(edgeId && { edgeId }),
+          }),
+        );
+      return [
+        {
+          heading: 'New step',
+          choices: (['agent', 'prompt', 'skill'] as const).map((kind) => ({
+            key: `new-${kind}`,
+            kind,
+            text: items[kind].label,
+            run: () => add({ kind }),
+          })),
+        },
+        {
+          heading: 'From the library',
+          choices: libraryOf(project).flatMap(({ kind, id, title }) =>
+            kind === 'instruction' || !id
+              ? []
+              : [{ key: id, kind, text: title, run: () => add({ kind, id }) }],
+          ),
+        },
+      ];
+    }
+    case 'attach': {
+      const { agentId } = picker;
+      return [
+        {
+          heading: 'New',
+          choices: (['instruction', 'prompt', 'skill'] as const).map((kind) => ({
+            key: `new-${kind}`,
+            kind,
+            text: `New ${items[kind].label.toLowerCase()}`,
+            run: () => attachWithNotice(agentId, { kind }),
+          })),
+        },
+        {
+          heading: 'From the library',
+          choices: libraryOf(project)
+            .filter((source) => !attachProblem(project, agentId, source))
+            .map(({ kind, id = '', title }) => ({
+              key: id,
+              kind,
+              text: title,
+              run: () => attachWithNotice(agentId, { kind, id }),
+            })),
+        },
+      ];
+    }
+    case 'agent': {
+      const { instructionId } = picker;
+      const source = { kind: 'instruction' as const, id: instructionId };
+      return [
+        {
+          heading: 'Attach to',
+          choices: project.agents
+            .filter((agent) => !attachProblem(project, agent.id, source))
+            .map((agent) => ({
+              key: agent.id,
+              kind: 'agent',
+              text: agent.name,
+              run: () => attachCard(instructionId, agent.id),
+            })),
+        },
+      ];
+    }
+    case 'connect': {
+      const { from } = picker;
+      return [
+        {
+          heading: 'Connect to',
+          choices: mainFlow(project).nodes.flatMap((node) => {
+            const item = describeItem(project, node.id);
+            if (!item || connectProblem(project, from, node.id)) return [];
+            const kind = item.kind === 'start' || item.kind === 'end' ? null : item.kind;
+            const text = kind ? item.title : labelOf(item.kind);
+            return [{ key: node.id, kind, text, run: () => connect(from, node.id) }];
+          }),
+        },
+      ];
+    }
+  }
+}
+
+const nothing: Record<PickerState['type'], string> = {
+  step: 'Nothing matches.',
+  attach: 'Nothing matches.',
+  agent: 'There is no agent to attach this to.',
+  connect: 'There is no step this one can lead to.',
+};
+const titles: Record<PickerState['type'], string> = {
+  step: 'Add a step',
+  attach: 'Attach an item',
+  agent: 'Choose an agent',
+  connect: 'Choose the next step',
+};
+
+function List({ picker }: { picker: PickerState }) {
+  const project = useProject((s) => s.project);
+  const sections = sectionsFor(picker, project).filter(({ choices }) => choices.length > 0);
+  const row = ({ key, kind, text, run }: Choice): ReactNode => {
+    const Icon = kind && items[kind].icon;
+    return (
+      <Command.Item
+        key={key}
+        value={`${text} ${key}`}
+        className="flex h-9 cursor-default items-center gap-2.5 rounded-xl px-2.5 data-[selected=true]:bg-raised"
+        onSelect={() => {
+          openPicker(null);
+          run();
+        }}
+      >
+        {Icon && <Icon size={16} aria-hidden style={{ color: hueOf(kind) }} />}
+        <span className="truncate">{text}</span>
+      </Command.Item>
+    );
+  };
+  return (
+    <Command label={titles[picker.type]}>
+      <Command.Input
+        autoFocus
+        placeholder={titles[picker.type]}
+        className="h-11 w-full border-b border-line bg-transparent px-4 outline-none placeholder:text-muted"
+      />
+      <Command.List className="max-h-72 overflow-y-auto p-1.5">
+        <Command.Empty className="p-3 text-muted">{nothing[picker.type]}</Command.Empty>
+        {sections.map(({ heading, choices }) => (
+          <Command.Group
+            key={heading}
+            heading={heading}
+            className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[12.5px] [&_[cmdk-group-heading]]:text-muted"
+          >
+            {choices.map(row)}
+          </Command.Group>
+        ))}
+      </Command.List>
+    </Command>
+  );
+}
+
+const anchorAt = ({ x, y }: XY) => ({
+  current: { getBoundingClientRect: () => new DOMRect(x, y, 0, 0) },
+});
+
+/** A small searchable menu that opens where the work is. */
+export function Picker() {
+  const picker = useCanvas((s) => s.picker);
+  if (!picker) return null;
+  return (
+    <Popover.Root open onOpenChange={(open) => !open && openPicker(null)}>
+      <Popover.Anchor virtualRef={anchorAt(picker.at ?? { x: 400, y: 200 })} />
+      <Popover.Portal>
+        <Popover.Content
+          align="start"
+          collisionPadding={16}
+          aria-label={titles[picker.type]}
+          className="floating panel-in z-30 w-64 origin-top-left overflow-hidden"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            // Back to the canvas, so the next key press acts on the selection.
+            const id = useCanvas.getState().nodes[0];
+            const known = id && describeItem(currentProject(), id);
+            (known ? elementOf(id) : null)?.focus({ preventScroll: true });
+          }}
+        >
+          <List picker={picker} />
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}

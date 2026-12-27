@@ -32,7 +32,7 @@ Use **Node 24, version 24.15 or newer**, on the laptop and in CI. Vitest 5, jsdo
 | Components | shadcn/ui on Radix | radix-ui 1.10 | Accessible, and the code lives in the repo to customize |
 | Class helpers | clsx, tailwind-merge, class-variance-authority | 2.1 / 3.7 / 0.7 | Required by shadcn/ui components |
 | Fonts | Font files in `src/assets/fonts`, each with its licence | - | Bundled, so there are no runtime requests |
-| Animation | Motion | 15.0 | Node, panel and drop feedback |
+| Animation | Motion | 15.0 | Node, panel and drop feedback. Not installed yet: CSS is enough up to Phase 3 |
 | Icons | lucide-react | 1.96 | One consistent set |
 | Command menu | cmdk | 1.1 | Ctrl/Cmd+K |
 | Text editor | CodeMirror 6 through `@uiw/react-codemirror`, with `@codemirror/lang-markdown` | 4.25 / 6.5 | Lighter than Monaco |

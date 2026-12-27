@@ -1,12 +1,12 @@
 import { Play, Square, TriangleAlert } from 'lucide-react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, DragEvent, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { hueOf, type ItemKind, items } from '../../items';
 import './nodes.css';
 
-export type NodeLook = 'normal' | 'hover' | 'selected' | 'drop' | 'dimmed' | 'problem';
+export type NodeLook = 'normal' | 'hover' | 'selected' | 'drop' | 'over' | 'dimmed' | 'problem';
 type Look = { look?: NodeLook };
-export type Attached = { kind: ItemKind; label: string };
+export type Attached = { kind: ItemKind; label: string; id?: string };
 
 function Frame({
   form,
@@ -42,21 +42,41 @@ function Head({ kind, title }: { kind: ItemKind; title: string }) {
   );
 }
 
-export function AgentNode(p: Look & { name: string; description: string; attached: Attached[] }) {
+export function AgentNode(
+  p: Look & {
+    name: string;
+    description: string;
+    attached: Attached[];
+    /** Shown instead of the list when zoomed out. */
+    count?: string;
+    /** The item that was just attached, so it can settle into place. */
+    landed?: string | null;
+    onDragItem?: (event: DragEvent, item: Attached) => void;
+    children?: ReactNode;
+  },
+) {
   return (
     <Frame form="agent" kind="agent" look={p.look}>
       <Head kind="agent" title={p.name} />
       <p>{p.description}</p>
+      {p.count && <span className="al-count">{p.count}</span>}
       <ul>
-        {p.attached.map(({ kind, label }) => {
-          const Icon = items[kind].icon;
+        {p.attached.map((item) => {
+          const Icon = items[item.kind].icon;
           return (
-            <li key={`${kind}-${label}`} style={{ '--hue': hueOf(kind) } as CSSProperties}>
-              <Icon size={14} aria-label={items[kind].label} />
-              {label}
+            <li
+              key={`${item.kind}-${item.id ?? item.label}`}
+              className={cn(p.onDragItem && 'nodrag nopan', item.id === p.landed && 'al-landed')}
+              style={{ '--hue': hueOf(item.kind) } as CSSProperties}
+              draggable={!!p.onDragItem}
+              onDragStart={(event) => p.onDragItem?.(event, item)}
+            >
+              <Icon size={14} aria-label={items[item.kind].label} />
+              <span>{item.label}</span>
             </li>
           );
         })}
+        {p.children}
       </ul>
     </Frame>
   );
