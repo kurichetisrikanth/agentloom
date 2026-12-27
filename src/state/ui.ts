@@ -17,14 +17,11 @@ type Saved = z.infer<typeof savedSchema>;
 type UiState = Saved & {
   view: View;
   focusMode: boolean;
-  /** The dock item being described in the inspector. */
-  picked: string | null;
-  dialog: 'commands' | 'shortcuts' | null;
+  dialog: 'commands' | 'shortcuts' | 'projects' | 'rename' | null;
   setTheme: (theme: ThemeChoice) => void;
   setPanel: (name: PanelName, change: Partial<Saved[PanelName]>) => void;
   setView: (view: View) => void;
   setFocusMode: (on: boolean) => void;
-  pick: (kind: string) => void;
   setDialog: (dialog: UiState['dialog']) => void;
 };
 
@@ -34,17 +31,14 @@ export const useUi = create<UiState>()(
     (set) => ({
       theme: 'system',
       library: { open: false, docked: false },
-      inspector: { open: false, docked: false },
+      inspector: { open: true, docked: false },
       view: 'design',
       focusMode: false,
-      picked: null,
       dialog: null,
       setTheme: (theme) => set({ theme }),
       setPanel: (name, change) => set((s) => ({ [name]: { ...s[name], ...change } })),
       setView: (view) => set({ view }),
       setFocusMode: (focusMode) => set({ focusMode }),
-      pick: (picked) =>
-        set((s) => ({ picked, view: 'design', inspector: { ...s.inspector, open: true } })),
       setDialog: (dialog) => set({ dialog }),
     }),
     {

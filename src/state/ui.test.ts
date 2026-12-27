@@ -26,8 +26,3 @@ it('ignores saved data it does not understand', async () => {
   expect(useUi.getState().theme).toBe('system');
   expect(useUi.getState().library).toEqual({ open: false, docked: false });
 });
-
-it('opens the inspector when an item is picked', () => {
-  useUi.getState().pick('gate');
-  expect(useUi.getState()).toMatchObject({ picked: 'gate', inspector: { open: true } });
-});
