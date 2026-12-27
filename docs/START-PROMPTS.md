@@ -33,7 +33,7 @@ Update every affected document so they agree with each other. Commit to the open
 
 ## 3. Run a phase
 
-Merge the plan pull request first. This needs a GitHub remote; Phase 0 must also be Done before Phase 1. Then, for each phase:
+Merge the plan pull request first. This needs a GitHub remote. Phase 0 is deferred until after Phase 9. Then, for each phase:
 
 ```
 /run-phase 1

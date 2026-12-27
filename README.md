@@ -2,14 +2,14 @@
 
 A visual workflow designer for GitHub Copilot, as a web app. Design on a canvas, export the files, and run them at work with nothing to install there.
 
-**Status:** planning. No application code yet.
+**Status:** Phase 1, foundation and design. Run `npm install && npm run dev`.
 
 ## Start here
 
-1. Run the compatibility test in [`compat-test/`](compat-test/CHECKLIST.md) at work. It takes no code and tells you whether the idea works under your organization's settings.
-2. Read [gaps and decisions](docs/01-gaps-and-decisions.md) and answer the open questions.
-3. Read the [plan overview](docs/plans/OVERVIEW.md), then approve phases in the [plan status](docs/plans/STATUS.md).
-4. Use the prompts in [`docs/START-PROMPTS.md`](docs/START-PROMPTS.md) with Claude Code.
+1. Read [gaps and decisions](docs/01-gaps-and-decisions.md) and answer the open questions.
+2. Read the [plan overview](docs/plans/OVERVIEW.md), then approve phases in the [plan status](docs/plans/STATUS.md).
+3. Use the prompts in [`docs/START-PROMPTS.md`](docs/START-PROMPTS.md) with Claude Code.
+4. Before release, run the compatibility test in [`compat-test/`](compat-test/CHECKLIST.md) at work. It tells you whether your organization's settings allow the exported files.
 
 ## Documents
 

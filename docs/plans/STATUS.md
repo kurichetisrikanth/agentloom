@@ -6,8 +6,8 @@ Statuses: Draft, Approved, In progress, In review, Done
 
 | Phase | Plan | Depends on | Status |
 |---|---|---|---|
-| 0 | [Compatibility test](phase-0-compatibility.md) | - | Draft |
-| 1 | [Foundation and design](phase-1-foundation-design.md) | 0 | Draft |
+| 0 | [Compatibility test](phase-0-compatibility.md) | 9 (deferred) | Draft |
+| 1 | [Foundation and design](phase-1-foundation-design.md) | - | In progress |
 | 2 | [Model and compiler](phase-2-model-compiler.md) | 1 | Draft |
 | 3 | [Canvas](phase-3-canvas.md) | 2 | Draft |
 | 4 | [Nodes and editing](phase-4-nodes-editing.md) | 3 | Draft |
@@ -16,11 +16,12 @@ Statuses: Draft, Approved, In progress, In review, Done
 | 7 | [Import, templates and library](phase-7-import-library.md) | 6 | Draft |
 | 8 | [Edit with AI](phase-8-edit-with-ai.md) | 6 | Draft |
 | 9 | [Walkthrough and overview](phase-9-walkthrough-overview.md) | 6 | Draft |
-| 10 | [Polish and release](phase-10-release.md) | 7, 8, 9 | Draft |
+| 10 | [Polish and release](phase-10-release.md) | 0, 7, 8, 9 | Draft |
 | 11 | [Extensions](phase-11-extensions.md) (optional) | 10 | Draft |
 
 ## Approval log
 
 | Date | Phase | Decision | Notes |
 |---|---|---|---|
-| | | | |
+| 2026-12-27 | 0 | Deferred | Owner chose to run the work test after the app is built, before release |
+| 2026-12-27 | 1 | Approved | Starts without Phase 0 results |

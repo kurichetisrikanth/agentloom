@@ -4,7 +4,6 @@
 
 ## Before starting
 
-- Phase 0 is Done
 - The repository has a private GitHub remote, and the plan is merged to `main`
 - Node 24.15 or newer (24.x) is installed
 
