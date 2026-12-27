@@ -13,4 +13,4 @@ Start > Planner > [Strict gate: Approve plan] > Implementer > Reviewer > End
 - "TypeScript tests" is a file-pattern instruction
 - "Feature request" is a Prompt, so it becomes a manual skill
 
-Phase 2 adds `project.json`. The files in `expected/` are the agreed target, so change them only with the owner's approval.
+`project.json` is the project these files come from. The files in `expected/` are the agreed target, so change them only with the owner's approval.

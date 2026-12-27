@@ -2,7 +2,7 @@
 
 A visual workflow designer for GitHub Copilot, as a web app. Design on a canvas, export the files, and run them at work with nothing to install there.
 
-**Status:** Phase 1, foundation and design. Run `npm install && npm run dev`.
+**Status:** Phase 2, model and compiler. Run `npm install && npm run dev` for the app, or `npm run compile -- fixtures/triage-bug/project.json <empty folder>` to generate files.
 
 ## Start here
 

@@ -32,6 +32,7 @@ AgentLoom (working title) is a browser app for designing GitHub Copilot agents a
 - `npm run check`: Biome + TypeScript
 - `npm test`: Vitest
 - `npm run e2e`: Playwright
+- `npm run compile -- <project.json> <empty folder>`: write a project's files to a folder
 
 Run `check`, `test` and `build` before every PR. Do not say something works unless you ran it.
 

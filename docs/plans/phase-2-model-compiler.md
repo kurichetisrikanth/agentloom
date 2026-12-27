@@ -25,3 +25,28 @@
 ## Demo
 
 Compile a fixture, take the result to work, and confirm that Copilot lists the agents and skills.
+
+## Result
+
+### Differences that remain until Phase 5
+
+The full fixtures contain a gate and branches, so their workflows are left out for now. With those steps removed, the tests show that everything else matches.
+
+| Fixture | Missing until Phase 5 |
+|---|---|
+| feature-delivery | Task and ending in each agent, `disable-model-invocation` after the gate, the approval section and the steps in the run guide |
+| triage-bug | `triage-bug/SKILL.md` and the steps in the run guide |
+
+### Wording proposed to the owner
+
+These expected phrases cannot come from a model field or a fixed template. The `expected/` files have not been changed.
+
+| File | Expected now | Compiler writes |
+|---|---|---|
+| triage-bug `SKILL.md` | Follow this workflow for the bug the user described. | Follow this workflow for the user's request. |
+| feature-delivery run guide | `/feature-request` followed by your idea | `/feature-request` followed by the rough idea |
+| feature-delivery run guide, last row | Implementer says there is no plan: Use the same chat, or paste the plan into your message | An agent says earlier work is missing: Use the same chat, or paste the earlier result into your message |
+
+### Rule proposed to the owner
+
+**V21, warning:** a variable uses a name Copilot fills in itself, such as `{{cwd}}`. Found while rereading the official docs.
