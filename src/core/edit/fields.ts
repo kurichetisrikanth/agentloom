@@ -64,11 +64,25 @@ const optional = new Set([
   'closing',
 ]);
 
+/** Every other field is a single line. */
+const multiline = new Set([
+  'description',
+  'role',
+  'boundaries',
+  'outputFormat',
+  'body',
+  'intro',
+  'task',
+  'text',
+]);
+
 /** Changes the text of a field. An empty optional field is left out of the document. */
-export function setField(project: Project, at: At, field: string, text: string): Project {
+export function setField(project: Project, at: At, field: string, input: string): Project {
+  const text = multiline.has(field) ? input : input.replace(/[\r\n]+/g, ' ');
   const item = find(project, at);
   if (!item || readField(project, at, field) === text) return project;
   const type = 'type' in item ? item.type : null;
+  if (type === 'start' || type === 'end') return project;
   const isName =
     at.list === 'steps'
       ? field === 'title' && type === 'prompt'

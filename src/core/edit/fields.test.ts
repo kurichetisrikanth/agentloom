@@ -145,6 +145,14 @@ describe('every field that affects the output', () => {
     }
   });
 
+  it('joins lines in a field that holds one line', () => {
+    const { project, at } = full();
+    const edited = setField(project, at.agent, 'model', 'A\nB');
+    valid(edited);
+    expect(readField(edited, at.agent, 'model')).toBe('A B');
+    expect(readField(setField(project, at.agent, 'role', 'A\nB'), at.agent, 'role')).toBe('A\nB');
+  });
+
   it('leaves empty optional fields out of the document', () => {
     const { project, at, steps } = full();
     for (const [where, field] of [
