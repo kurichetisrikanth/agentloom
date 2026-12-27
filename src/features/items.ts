@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { At } from '@/core/edit/fields';
 import type { LibraryKind, StepKind } from '@/core/edit/items';
+import type { Project } from '@/core/model/project';
 
 export const itemKinds = [
   'agent',
@@ -102,20 +103,19 @@ export const items: Record<ItemKind, ItemInfo> = {
   },
 };
 
-/** Item types that can be placed or attached so far. */
-export const canAdd = (kind: ItemKind) =>
-  ['agent', 'instruction', 'prompt', 'skill', 'mcp', 'decision', 'ask', 'gate'].includes(kind);
+export const isStepKind = (kind: ItemKind): kind is StepKind => kind !== 'instruction';
 
-export const isStepKind = (kind: ItemKind): kind is StepKind =>
-  kind !== 'instruction' && kind !== 'subflow';
+/** The main workflow comes first. Used only while it is on the canvas, or with the whole project. */
+export const subflowsOf = (project: Project) => project.flows.slice(1);
 
 /** The list of the project that holds items of a type. */
-export const listFor: Record<LibraryKind, At['list']> = {
+export const listFor: Record<LibraryKind | 'subflow', At['list']> = {
   agent: 'agents',
   instruction: 'instructions',
   prompt: 'skills',
   skill: 'skills',
   mcp: 'mcpServers',
+  subflow: 'flows',
 };
 
 export const hueOf = (kind: ItemKind) => (kind === 'gate' ? 'var(--gate-ink)' : `var(--${kind})`);

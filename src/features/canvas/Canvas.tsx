@@ -18,20 +18,23 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
-import {
-  cardId,
-  connectProblem,
-  instructionIdOf,
-  mainFlow,
-  positionsOf,
-  retryLines,
-} from '@/core/edit/flow';
+import { cardId, connectProblem, instructionIdOf, mainFlow, retryLines } from '@/core/edit/flow';
+import { groupIdOf, groupPlace, shownAs } from '@/core/edit/groups';
 import type { LibraryKind } from '@/core/edit/items';
 import { exitName, exitsOf } from '@/core/model/graph';
 import type { Project } from '@/core/model/project';
-import { canvasIds, type Over, openPicker, select, setOver, useCanvas } from '@/state/canvas';
+import {
+  canvasIds,
+  type Over,
+  openPicker,
+  placesOf,
+  select,
+  setOver,
+  useCanvas,
+} from '@/state/canvas';
 import * as store from '@/state/project';
 import { hueOf, listFor } from '../items';
 import { IconButton } from '../shell/IconButton';
@@ -45,15 +48,19 @@ import {
   elementOf,
   fit,
   fitOptions,
+  groupUnder,
   openItem,
+  openSelected,
   reveal,
   setView,
   zoomBy,
 } from './commands';
-import { type Described, describeItem, spokenName } from './describe';
+import { type Described, describeItem, itemKindOf, spokenName } from './describe';
 import { checkDrop } from './drop';
+import { fitFrames, frameLayer, moveSteps } from './frames';
+import { GroupCanvasNode } from './GroupCanvasNode';
 
-const nodeTypes: NodeTypes = { item: CanvasNode };
+const nodeTypes: NodeTypes = { item: CanvasNode, frame: GroupCanvasNode };
 const edgeTypes = { line: CanvasEdge } as unknown as EdgeTypes;
 const noData = {};
 const origin: [number, number] = [0, 0.5];
@@ -68,14 +75,21 @@ const labels = {
 
 /** Canvas nodes for the document. Keeps the old objects where nothing changed, so little redraws. */
 function toNodes(project: Project, selected: string[], old: Node[]): Node[] {
-  const places = positionsOf(project);
+  const places = placesOf(project);
+  const { groups } = mainFlow(project);
   const before = new Map(old.map((node) => [node.id, node]));
-  return canvasIds(project).flatMap((id): Node[] => {
+  const nodes = canvasIds(project).flatMap((id): Node[] => {
     const item = describeItem(project, id);
-    const position = places[id];
-    if (!item || !position) return [];
-    const last = before.get(id);
+    const place = places[id];
+    if (!item || !place) return [];
     const isSelected = selected.includes(id);
+    const group = groups.find((entry) => entry.id === groupIdOf(id));
+    const isFrame = group && !group.collapsed;
+    // A frame and a card have different sizes, so neither starts from the other.
+    const found = before.get(id);
+    const last = !!found?.zIndex === !!isFrame ? found : undefined;
+    // `fitFrames` places a frame around its steps.
+    const position = (isFrame && last?.position) || place;
     const ariaLabel = spokenName(item);
     if (
       last &&
@@ -86,33 +100,40 @@ function toNodes(project: Project, selected: string[], old: Node[]): Node[] {
     ) {
       return [last];
     }
-    const base = last ?? { id, type: 'item', data: noData };
+    // React Flow styles the name `group` itself.
+    const type = group ? 'frame' : 'item';
+    const base = last ?? { id, type, data: noData, ...(isFrame && { zIndex: frameLayer }) };
     return [{ ...base, position, selected: isSelected, ariaLabel }];
   });
+  return fitFrames(nodes, mainFlow(project));
 }
 
-const endKind = (item: Described | null) =>
-  !item || item.kind === 'start' || item.kind === 'end' ? 'neutral' : item.kind;
+const endKind = (item: Described | null) => (item && itemKindOf(item.kind)) ?? 'neutral';
 
 function toEdges(project: Project, selected: string[]): Edge<LineData>[] {
   const flow = mainFlow(project);
   const retries = retryLines(flow);
   return flow.edges.flatMap((edge) => {
     if (!edge.to) return [];
+    // Lines of a hidden step start and end at the card of its group.
+    const source = shownAs(flow, edge.from);
+    const target = shownAs(flow, edge.to);
+    if (source === target) return [];
     const exits = exitsOf(flow, edge.from);
-    const from = describeItem(project, edge.from);
-    const to = describeItem(project, edge.to);
+    const from = describeItem(project, source);
+    const to = describeItem(project, target);
     const between = `${from?.title} and ${to?.title}`;
     const isChoice = edge.kind === 'branch';
     const limit = retries.has(edge.id) ? `up to ${edge.maxAttempts}×` : '';
     const isBranch = edge.kind !== 'next';
-    const text = [isChoice ? '' : exitName(edge), limit].filter(Boolean).join(', ');
+    const hasRow = isChoice && source === edge.from;
+    const text = [hasRow ? '' : exitName(edge), limit].filter(Boolean).join(', ');
     const line: Edge<LineData> = {
       id: edge.id,
       type: 'line',
-      source: edge.from,
-      ...(isBranch && { sourceHandle: edge.id }),
-      target: edge.to,
+      source,
+      ...(isBranch && source === edge.from && { sourceHandle: edge.id }),
+      target,
       selected: selected.includes(edge.id),
       ariaLabel: `Line from ${from?.title} to ${to?.title}${isBranch ? `, ${exitName(edge)}` : ''}`,
       data: {
@@ -131,6 +152,8 @@ function toEdges(project: Project, selected: string[]): Edge<LineData>[] {
 /** What is under the pointer, ignoring one node that is being dragged. */
 function overAt(elements: Element[], except?: string): Over {
   for (const element of elements) {
+    // The area of an open group is part of the canvas.
+    if (element.closest('.al-group')) continue;
     const node = element.closest<HTMLElement>('.react-flow__node')?.dataset.id;
     if (node && node !== except) return { type: 'node', id: node };
     const edge =
@@ -154,7 +177,7 @@ function agentUnder(event: MouseEvent | TouchEvent, card: string) {
   const over = under(event, card);
   const node =
     over?.type === 'node'
-      ? mainFlow(store.currentProject()).nodes.find((item) => item.id === over.id)
+      ? mainFlow(store.shownProject()).nodes.find((item) => item.id === over.id)
       : undefined;
   return node?.type === 'agent' ? { nodeId: node.id, agentId: node.agentId } : null;
 }
@@ -170,7 +193,7 @@ function onDrag(event: DragEvent) {
 function DropHint() {
   const text = useCanvas(({ dragged, over }) => {
     if (!dragged || !over) return null;
-    const result = checkDrop(store.currentProject(), dragged, over);
+    const result = checkDrop(store.shownProject(), dragged, over);
     return `${result.ok ? '' : '✕ '}${result.text}`;
   });
   const isCard = useCanvas(
@@ -186,7 +209,7 @@ function DropHint() {
 }
 
 export function Canvas() {
-  const project = store.useProject((s) => s.project);
+  const project = store.useShown((shown) => shown);
   const selectedNodes = useCanvas((s) => s.nodes);
   const selectedEdges = useCanvas((s) => s.edges);
   const focusRequest = useCanvas((s) => s.focusRequest);
@@ -197,7 +220,7 @@ export function Canvas() {
   const [nodes, setNodes] = useState(() => toNodes(project, selectedNodes, []));
   const edges = useMemo(() => toEdges(project, selectedEdges), [project, selectedEdges]);
   const reset = useCallback(
-    () => setNodes((old) => toNodes(store.currentProject(), useCanvas.getState().nodes, old)),
+    () => setNodes((old) => toNodes(store.shownProject(), useCanvas.getState().nodes, old)),
     [],
   );
   useLayoutEffect(() => {
@@ -240,11 +263,13 @@ export function Canvas() {
       if (over.id !== from) connect(from, over.id, state.fromHandle?.id ?? undefined);
       return;
     }
-    const node = mainFlow(store.currentProject()).nodes.find((item) => item.id === from);
+    const node = mainFlow(store.shownProject()).nodes.find((item) => item.id === from);
     if (!node) return;
     const edgeId = state.fromHandle?.id;
+    const groupId = groupUnder(pointOf(event));
     openPicker({
       type: 'step',
+      ...(groupId && { groupId }),
       ...(edgeId ? { edgeId } : { from }),
       place: state.to,
       at: pointOf(event),
@@ -270,7 +295,24 @@ export function Canvas() {
       reset();
       return;
     }
-    store.move(Object.fromEntries(moved.map((item) => [item.id, item.position])));
+    finishMove(moved);
+  };
+
+  // A group moves its steps by as much as it was moved itself.
+  const grabbed = useRef<Node[]>([]);
+  const grab = (moved: Node[]) => {
+    grabbed.current = moved;
+  };
+  const finishMove = (moved: Node[]) => {
+    const now = store.shownProject();
+    const entries = moved.map(({ id, position }) => {
+      const groupId = groupIdOf(id);
+      const from = grabbed.current.find((node) => node.id === id)?.position ?? position;
+      if (!groupId) return [id, position] as const;
+      const place = groupPlace(now, groupId);
+      return [id, { x: place.x + position.x - from.x, y: place.y + position.y - from.y }] as const;
+    });
+    store.move(Object.fromEntries(entries));
   };
 
   return (
@@ -301,7 +343,8 @@ export function Canvas() {
         nodeOrigin={origin}
         onInit={setView}
         onNodesChange={(changes) => {
-          setNodes((old) => changes.applyTo(old));
+          const flow = mainFlow(store.shownProject());
+          setNodes((old) => fitFrames(moveSteps(old, changes.applyTo(old), flow), flow));
           const picks = changes.getByType('select');
           if (picks.length === 0) return;
           const next = new Set(useCanvas.getState().nodes);
@@ -329,17 +372,23 @@ export function Canvas() {
           if (kind) openItem({ list: listFor[kind as LibraryKind], id: item });
         }}
         isValidConnection={({ source, target, sourceHandle }) =>
-          !connectProblem(store.currentProject(), source, target, sourceHandle ?? undefined)
+          !connectProblem(store.shownProject(), source, target, sourceHandle ?? undefined)
         }
         onConnect={({ source, target, sourceHandle }) =>
           connect(source, target, sourceHandle ?? undefined)
         }
         onConnectEnd={onConnectEnd}
+        onNodeDoubleClick={(_, { id }) => {
+          const kind = describeItem(store.shownProject(), id)?.kind;
+          if (kind !== 'subflow' && kind !== 'group') return;
+          select([id]);
+          openSelected();
+        }}
+        onNodeDragStart={(_, __, moved) => grab(moved)}
+        onSelectionDragStart={(_, moved) => grab(moved)}
         onNodeDrag={onNodeDrag}
         onNodeDragStop={onNodeDragStop}
-        onSelectionDragStop={(_, moved) =>
-          store.move(Object.fromEntries(moved.map((item) => [item.id, item.position])))
-        }
+        onSelectionDragStop={(_, moved) => finishMove(moved)}
         elevateEdgesOnSelect={false}
         connectionRadius={36}
         connectionLineStyle={{ stroke: 'var(--accent)', strokeWidth: 2.5 }}
@@ -382,10 +431,10 @@ export function MapAndZoom() {
         maskStrokeWidth={2}
         nodeBorderRadius={20}
         nodeColor={(node) => {
-          const item = describeItem(store.currentProject(), node.id);
-          return !item || item.kind === 'start' || item.kind === 'end'
-            ? 'var(--wire)'
-            : hueOf(item.kind);
+          const item = describeItem(store.shownProject(), node.id);
+          if (item?.kind === 'group') return 'color-mix(in srgb, var(--wire) 35%, transparent)';
+          const kind = item && itemKindOf(item.kind);
+          return kind ? hueOf(kind) : 'var(--wire)';
         }}
         ariaLabel="Map of the workflow"
       />

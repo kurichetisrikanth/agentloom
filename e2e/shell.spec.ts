@@ -94,7 +94,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.setViewportSize({ width: 2060, height: 2420 });
     await page.goto('/#/components');
     await page.reload();
-    await expect(page.getByRole('row')).toHaveCount(14);
+    await expect(page.getByRole('row')).toHaveCount(15);
     await shot('gallery');
     expect(problems).toEqual([]);
   });

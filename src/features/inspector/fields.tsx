@@ -4,7 +4,7 @@ import { type KeyboardEvent, type ReactNode, useId, useState } from 'react';
 import { type At, readField } from '@/core/edit/fields';
 import { looksLikeSecret } from '@/core/validate/secrets';
 import { cn } from '@/lib/utils';
-import { endTyping, setField, typing, useProject } from '@/state/project';
+import { endTyping, setField, typing, useShown } from '@/state/project';
 import { useUi } from '@/state/ui';
 import { IconButton } from '../shell/IconButton';
 
@@ -116,7 +116,7 @@ type FieldProps = Omit<InputProps, 'value' | 'onSave' | 'action'> & { at: At; fi
 
 /** A field of the project document. Long texts can also be opened in the large editor. */
 export function Field({ at, field, ...rest }: FieldProps) {
-  const value = useProject((s) => readField(s.project, at, field));
+  const value = useShown((project) => readField(project, at, field));
   const openText = useUi((s) => s.openText);
   return (
     <Input

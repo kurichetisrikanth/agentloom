@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { compile } from '@/core/compile/compile';
+import { extract } from '@/core/edit/clip';
 import { mainFlow } from '@/core/edit/flow';
+import { groupCardId } from '@/core/edit/groups';
 import { newProject } from '@/core/edit/items';
 import { parseProject } from '@/core/model/parse';
 import { projectFromText, projectToText } from '@/storage/files';
@@ -20,7 +23,7 @@ function random(seed: number) {
 
 /** One random edit. Some do nothing, for example a connection that is not allowed. */
 function act(pick: (max: number) => number) {
-  const project = store.currentProject();
+  const project = store.shownProject();
   const flow = mainFlow(project);
   const one = <T>(list: T[]) => list[pick(list.length)];
   const node = one(flow.nodes)?.id ?? '';
@@ -30,6 +33,9 @@ function act(pick: (max: number) => number) {
   const kind = one(['agent', 'prompt', 'skill', 'mcp'] as const) ?? 'agent';
   const server = one(project.mcpServers)?.id;
   const step = one(flow.nodes.filter((item) => item.type === 'prompt'))?.id ?? '';
+  const part = one(store.currentProject().flows.slice(1))?.id;
+  const group = one(flow.groups)?.id ?? '';
+  const hasExpect = flow.nodes.find((item) => item.id === node)?.type !== 'subflow';
   const text = one(['', 'Some text', '# Heading\n- item']) ?? '';
   const actions = [
     () => store.addStep({ kind }, { after: node }),
@@ -48,7 +54,8 @@ function act(pick: (max: number) => number) {
     () => store.deleteItem(skill?.id ?? ''),
     () => store.renameProject(`Project ${pick(99)}`),
     () => store.setField({ list: 'agents', id: agent }, one(['role', 'model']) ?? '', text),
-    () => store.setField({ list: 'steps', id: node }, 'expect', pick(2) ? 'A plan' : ''),
+    () =>
+      hasExpect && store.setField({ list: 'steps', id: node }, 'expect', pick(2) ? 'A plan' : ''),
     () => store.setTool(agent, one(['read', 'edit', 'web'] as const) ?? 'read', pick(2) === 1),
     () => store.attach(agent, { kind: 'mcp', ...(server && { id: server }) }),
     () => store.setServerTools(agent, server ?? '', pick(2) ? '*' : ['find']),
@@ -58,34 +65,57 @@ function act(pick: (max: number) => number) {
     () => store.moveUp(agent, skill?.id ?? ''),
     () => step && store.savePrompt(step),
     () => store.setMode(pick(2) ? 'guided' : 'command'),
+    () => !store.isInSubflow() && store.addStep({ kind: 'subflow' }, { after: node }),
+    () =>
+      !store.isInSubflow() && part && store.addStep({ kind: 'subflow', id: part }, { after: node }),
+    () => store.showFlow(part ?? null),
+    () => store.showFlow(null),
+    () => pick(4) === 0 && store.deleteItem(part ?? ''),
+    () => store.group([node, one(flow.nodes)?.id ?? '']),
+    () => store.changeGroup(group, { collapsed: pick(2) === 1 }),
+    () => store.move({ [groupCardId(group)]: { x: pick(900), y: pick(900) } }),
+    () => pick(3) === 0 && store.ungroup([group]),
+    () => {
+      const clip = extract(project, canvasIds(project));
+      const hasPart = clip && mainFlow(clip).nodes.some((item) => item.type === 'subflow');
+      if (clip && pick(4) === 0 && !(hasPart && store.isInSubflow())) {
+        store.paste(clip, { x: 0, y: 100 });
+      }
+    },
   ];
   one(actions)?.();
 }
 
 describe('history', () => {
-  it.each([1, 2, 3, 4, 5, 6, 7, 8])('50 mixed actions undo and redo exactly (seed %i)', (seed) => {
-    const pick = random(seed);
-    const start = store.currentProject();
-    const states = [start];
-    while (states.length <= 50) {
-      act(pick);
-      store.endTyping();
-      const now = store.currentProject();
-      const result = parseProject(structuredClone(now));
-      expect(result.ok ? [] : result.errors).toEqual([]);
-      if (now !== states.at(-1)) states.push(now);
-    }
-    expect(past()).toBe(50);
-    const end = store.currentProject();
-    for (const expected of states.slice(0, -1).reverse()) {
-      store.undo();
-      expect(store.currentProject()).toEqual(expected);
-    }
-    expect(store.currentProject()).toEqual(start);
-    for (let i = 0; i < 50; i++) store.redo();
-    expect(store.currentProject()).toEqual(end);
-    expect(projectFromText(projectToText(end))).toEqual({ ok: true, project: end });
-  });
+  it.each(Array.from({ length: 24 }, (_, i) => i + 1))(
+    '50 mixed actions undo and redo exactly (seed %i)',
+    (seed) => {
+      const pick = random(seed);
+      const start = store.currentProject();
+      const states = [start];
+      while (states.length <= 50) {
+        act(pick);
+        store.endTyping();
+        const now = store.currentProject();
+        const result = parseProject(structuredClone(now));
+        expect(result.ok ? [] : result.errors).toEqual([]);
+        expect(() => compile(now)).not.toThrow();
+        // The main workflow stays first, whatever is on the canvas.
+        expect(now.flows[0]?.id).toBe('main');
+        if (now !== states.at(-1)) states.push(now);
+      }
+      expect(past()).toBe(50);
+      const end = store.currentProject();
+      for (const expected of states.slice(0, -1).reverse()) {
+        store.undo();
+        expect(store.currentProject()).toEqual(expected);
+      }
+      expect(store.currentProject()).toEqual(start);
+      for (let i = 0; i < 50; i++) store.redo();
+      expect(store.currentProject()).toEqual(end);
+      expect(projectFromText(projectToText(end))).toEqual({ ok: true, project: end });
+    },
+  );
 
   it('counts typing in one field as one step', () => {
     store.addStep({ kind: 'agent' }, { after: 'start' });
@@ -115,4 +145,42 @@ it('drops items from the selection when they disappear', () => {
   select(['start', id]);
   store.undo();
   expect(useCanvas.getState().nodes).toEqual(['start']);
+});
+
+describe('an open sub-flow', () => {
+  const opened = () => {
+    store.addStep({ kind: 'subflow' }, { edgeId: 'first' });
+    const id = store.currentProject().flows[1]?.id ?? '';
+    store.showFlow(id);
+    return id;
+  };
+
+  it('gets the edits, and hides the instructions for the whole project', () => {
+    store.placeInstruction(undefined, { x: 0, y: 400 });
+    opened();
+    expect(canvasIds(store.shownProject())).toHaveLength(2);
+    store.addStep({ kind: 'prompt' }, {});
+    expect(store.currentProject().flows.map((flow) => flow.nodes.length)).toEqual([3, 3]);
+    store.setMode('guided');
+    expect(store.currentProject().flows.map((flow) => flow.mode)).toEqual(['guided', 'command']);
+  });
+
+  it('closes when it disappears or another project is opened', () => {
+    const id = opened();
+    store.deleteItem(id);
+    expect(store.isInSubflow()).toBe(false);
+    opened();
+    store.openProject(newProject('other'));
+    expect(store.isInSubflow()).toBe(false);
+  });
+
+  it('opens again when undo changes it', () => {
+    const id = opened();
+    store.addStep({ kind: 'prompt' }, {});
+    store.showFlow(null);
+    store.undo();
+    expect(store.useOpenFlow.getState().flowId).toBe(id);
+    store.undo();
+    expect(store.isInSubflow()).toBe(false);
+  });
 });

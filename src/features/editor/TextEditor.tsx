@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { placeholders, variables } from '@/core/compile/markdown';
 import { find, readField } from '@/core/edit/fields';
 import { looksLikeSecret } from '@/core/validate/secrets';
-import { setField, useProject } from '@/state/project';
+import { setField, useShown } from '@/state/project';
 import type { TextField } from '@/state/ui';
 import { UsedBy } from '../inspector/UsedBy';
 
@@ -28,12 +28,12 @@ function Names({ label, names }: { label: string; names: string[] }) {
 
 /** A large editor for one text of the project. Every change is saved at once. */
 export function TextEditor({ at, field, label }: TextField) {
-  const text = useProject((s) => readField(s.project, at, field));
-  const owner = useProject((s) => {
-    const item = find(s.project, at);
+  const text = useShown((project) => readField(project, at, field));
+  const owner = useShown((project) => {
+    const item = find(project, at);
     if (!item) return '';
-    if ('agentId' in item) return s.project.agents.find((a) => a.id === item.agentId)?.name;
-    if ('skillId' in item) return s.project.skills.find((a) => a.id === item.skillId)?.title;
+    if ('agentId' in item) return project.agents.find((a) => a.id === item.agentId)?.name;
+    if ('skillId' in item) return project.skills.find((a) => a.id === item.skillId)?.title;
     return 'name' in item ? item.name : 'title' in item ? item.title : '';
   });
   return (

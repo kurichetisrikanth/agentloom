@@ -6,15 +6,17 @@ import { attachProblem, nounOf, type Source, type StepSource } from '@/core/edit
 import { exitName, exitsOf } from '@/core/model/graph';
 import type { Project } from '@/core/model/project';
 import { openPicker, type Picker as PickerState, selectAndFocus, useCanvas } from '@/state/canvas';
-import { addStep, currentProject, useProject } from '@/state/project';
-import { canAdd, hueOf, type ItemKind, isStepKind, itemKinds, items } from '../items';
+import { addStep, shownProject, useShown } from '@/state/project';
+import { hueOf, type ItemKind, isStepKind, itemKinds, items, subflowsOf } from '../items';
 import { attachCard, attachWithNotice, connect, elementOf } from './commands';
-import { describeItem, labelOf } from './describe';
+import { describeItem, itemKindOf, labelOf } from './describe';
+import { placeProblem } from './drop';
 
 type Choice = { key: string; kind: ItemKind | null; text: string; run: () => void };
 type Section = { heading: string; choices: Choice[] };
 
-const libraryOf = (project: Project): (Source & { title: string })[] => [
+type Entry = { kind: Source['kind']; id: string; title: string };
+const libraryOf = (project: Project): Entry[] => [
   ...project.agents.map(({ id, name }) => ({ kind: 'agent' as const, id, title: name })),
   ...project.instructions.map(({ id, title }) => ({ kind: 'instruction' as const, id, title })),
   ...project.skills.map(({ id, title, kind }) => ({ kind, id, title })),
@@ -24,20 +26,21 @@ const libraryOf = (project: Project): (Source & { title: string })[] => [
 function sectionsFor(picker: PickerState, project: Project): Section[] {
   switch (picker.type) {
     case 'step': {
-      const { from, edgeId, place } = picker;
+      const { from, edgeId, place, groupId } = picker;
       const add = (source: StepSource) =>
         selectAndFocus(
           addStep(source, {
             ...(place && { at: place }),
             ...(from && { after: from }),
             ...(edgeId && { edgeId }),
+            ...(groupId && { groupId }),
           }),
         );
       return [
         {
           heading: 'New step',
           choices: itemKinds
-            .filter((kind) => canAdd(kind) && isStepKind(kind))
+            .filter((kind) => isStepKind(kind) && !placeProblem(kind))
             .map((kind) => ({
               key: `new-${kind}`,
               kind,
@@ -47,8 +50,15 @@ function sectionsFor(picker: PickerState, project: Project): Section[] {
         },
         {
           heading: 'From the library',
-          choices: libraryOf(project).flatMap(({ kind, id, title }) =>
-            kind === 'instruction' || !id
+          choices: [
+            ...libraryOf(project),
+            ...subflowsOf(project).map(({ id, name }) => ({
+              kind: 'subflow' as const,
+              id,
+              title: name,
+            })),
+          ].flatMap(({ kind, id, title }) =>
+            kind === 'instruction' || placeProblem(kind)
               ? []
               : [{ key: id, kind, text: title, run: () => add({ kind, id }) }],
           ),
@@ -71,7 +81,7 @@ function sectionsFor(picker: PickerState, project: Project): Section[] {
           heading: 'From the library',
           choices: libraryOf(project)
             .filter((source) => !attachProblem(project, agentId, source))
-            .map(({ kind, id = '', title }) => ({
+            .map(({ kind, id, title }) => ({
               key: id,
               kind,
               text: title,
@@ -108,7 +118,7 @@ function sectionsFor(picker: PickerState, project: Project): Section[] {
         choices: flow.nodes.flatMap((node) => {
           const item = describeItem(project, node.id);
           if (!item || connectProblem(project, from, node.id, exit?.id)) return [];
-          const kind = item.kind === 'start' || item.kind === 'end' ? null : item.kind;
+          const kind = itemKindOf(item.kind);
           const text = kind ? item.title : labelOf(item.kind);
           return [
             {
@@ -138,7 +148,7 @@ const titles: Record<PickerState['type'], string> = {
 };
 
 function List({ picker }: { picker: PickerState }) {
-  const project = useProject((s) => s.project);
+  const project = useShown((shown) => shown);
   const sections = sectionsFor(picker, project).filter(({ choices }) => choices.length > 0);
   const row = ({ key, kind, text, run }: Choice): ReactNode => {
     const Icon = kind && items[kind].icon;
@@ -201,7 +211,7 @@ export function Picker() {
             event.preventDefault();
             // Back to the canvas, so the next key press acts on the selection.
             const id = useCanvas.getState().nodes[0];
-            const known = id && describeItem(currentProject(), id);
+            const known = id && describeItem(shownProject(), id);
             (known ? elementOf(id) : null)?.focus({ preventScroll: true });
           }}
         >

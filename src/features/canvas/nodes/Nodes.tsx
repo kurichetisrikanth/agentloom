@@ -1,4 +1,4 @@
-import { Play, Square, TriangleAlert } from 'lucide-react';
+import { Group, Play, Square, TriangleAlert } from 'lucide-react';
 import type { CSSProperties, DragEvent, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { hueOf, type ItemKind, items } from '../../items';
@@ -151,11 +151,11 @@ export function GateNode(
   );
 }
 
-export function SubflowNode(p: Look & { name: string; steps: number }) {
+export function SubflowNode(p: Look & { name: string; steps: string }) {
   return (
     <Frame form="subflow" kind="subflow" look={p.look}>
       <Head kind="subflow" title={p.name} />
-      <p>{p.steps} steps</p>
+      <p>{p.steps}</p>
     </Frame>
   );
 }
@@ -164,6 +164,21 @@ export function GroupNode(p: Look & { title: string }) {
   return (
     <Frame form="group" look={p.look}>
       <span className="al-tab">{p.title}</span>
+    </Frame>
+  );
+}
+
+/** A collapsed group. */
+export function FoldedGroupNode(p: Look & { title: string; steps: string }) {
+  return (
+    <Frame form="folded" look={p.look}>
+      <div className="al-head">
+        <span className="al-mark">
+          <Group size={19} aria-hidden />
+        </span>
+        <span className="al-title">{p.title}</span>
+      </div>
+      <p>{p.steps}</p>
     </Frame>
   );
 }

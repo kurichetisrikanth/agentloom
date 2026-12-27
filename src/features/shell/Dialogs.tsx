@@ -1,26 +1,30 @@
 import { Command } from 'cmdk';
-import { X } from 'lucide-react';
+import { Group, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import { type ReactNode, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { canvasIds, selectAndFocus, useCanvas } from '@/state/canvas';
-import { endTyping, redo, undo, useProject } from '@/state/project';
+import { endTyping, redo, undo, useOpenFlow, useShown } from '@/state/project';
 import { useUi, type View } from '@/state/ui';
 import {
   addItem,
   deleteSelection,
   duplicateSelection,
   fit,
+  groupSelection,
+  leaveSubflow,
   openAttach,
   openConnect,
+  openSelected,
   selectAll,
   tidyLayout,
+  ungroupSelection,
 } from '../canvas/commands';
-import { describeItem } from '../canvas/describe';
+import { describeItem, itemKindOf } from '../canvas/describe';
 import { TextEditor } from '../editor/TextEditor';
 import { ExportProject } from '../export/ExportProject';
 import { editWorkflow } from '../inspector/focus';
-import { canAdd, hueOf, itemKinds, items } from '../items';
+import { hueOf, itemKinds, items } from '../items';
 import {
   createProject,
   download,
@@ -41,7 +45,8 @@ const heading =
 
 function CommandMenu() {
   const ui = useUi();
-  const project = useProject((s) => s.project);
+  const project = useShown((shown) => shown);
+  const inSubflow = useOpenFlow((s) => s.flowId !== null);
   const selected = useCanvas((s) => s.nodes.length + s.edges.length > 0);
   const run = (action: () => void) => () => {
     ui.setDialog(null);
@@ -71,20 +76,27 @@ function CommandMenu() {
       <Command.List className="max-h-[min(420px,60vh)] overflow-y-auto p-2 pt-0">
         <Command.Empty className="p-5 text-muted">Nothing matches. Try another word.</Command.Empty>
         <Command.Group heading="Add" className={heading}>
-          {itemKinds.filter(canAdd).map((kind) => {
-            const { icon: Icon, label } = items[kind];
-            return (
-              <Command.Item key={kind} className={row} onSelect={onCanvas(() => addItem({ kind }))}>
-                <Icon size={18} aria-hidden style={{ color: hueOf(kind) }} /> {label}
-              </Command.Item>
-            );
-          })}
+          {itemKinds
+            .filter((kind) => kind !== 'subflow' || !inSubflow)
+            .map((kind) => {
+              const { icon: Icon, label } = items[kind];
+              return (
+                <Command.Item
+                  key={kind}
+                  className={row}
+                  onSelect={onCanvas(() => addItem({ kind }))}
+                >
+                  <Icon size={18} aria-hidden style={{ color: hueOf(kind) }} /> {label}
+                </Command.Item>
+              );
+            })}
         </Command.Group>
         <Command.Group heading="Find on the canvas" className={heading}>
           {canvasIds(project).flatMap((id) => {
             const item = describeItem(project, id);
             if (!item || item.kind === 'start' || item.kind === 'end') return [];
-            const Icon = items[item.kind].icon;
+            const kind = itemKindOf(item.kind);
+            const Icon = kind ? items[kind].icon : Group;
             return [
               <Command.Item
                 key={id}
@@ -92,7 +104,11 @@ function CommandMenu() {
                 className={row}
                 onSelect={onCanvas(() => selectAndFocus(id))}
               >
-                <Icon size={18} aria-hidden style={{ color: hueOf(item.kind) }} />
+                <Icon
+                  size={18}
+                  aria-hidden
+                  style={{ color: kind ? hueOf(kind) : 'var(--muted)' }}
+                />
                 <span className="truncate">{item.title}</span>
               </Command.Item>,
             ];
@@ -103,11 +119,15 @@ function CommandMenu() {
           {command('Redo', run(redo))}
           {command('Tidy layout', onCanvas(tidyLayout))}
           {command('Fit to view', onCanvas(fit))}
+          {inSubflow && command('Back to the main workflow', onCanvas(leaveSubflow))}
           {command('Select everything', onCanvas(selectAll))}
           {selected && (
             <>
               {command('Attach', onCanvas(openAttach))}
               {command('Connect', onCanvas(openConnect))}
+              {command('Group selection', onCanvas(groupSelection))}
+              {command('Ungroup', onCanvas(ungroupSelection))}
+              {command('Open sub-flow, or collapse group', onCanvas(openSelected))}
               {command('Duplicate selection', onCanvas(duplicateSelection))}
               {command('Delete selection', onCanvas(deleteSelection))}
             </>

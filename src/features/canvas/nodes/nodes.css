@@ -377,6 +377,21 @@
   font-weight: 600;
 }
 
+/* On the canvas a frame is as large as its steps need. */
+.react-flow__node .al-group {
+  width: 100%;
+  height: 100%;
+  margin-top: 0;
+}
+[data-zoom="far"] .al-tab {
+  font-size: 22px;
+}
+/* Collapsed: a card with the same dashed edge */
+.al-folded {
+  --hue: var(--muted);
+  border: 1.5px dashed var(--wire);
+}
+
 /* Start and End: small pills */
 .al-start,
 .al-end {

@@ -1,22 +1,22 @@
 import { Pencil, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { mainFlow } from '@/core/edit/flow';
-import type { LibraryKind } from '@/core/edit/items';
+import { itemOf, type LibraryKind } from '@/core/edit/items';
 import type { Project } from '@/core/model/project';
 import { deleteItem, useProject } from '@/state/project';
 import { startDrag } from '../canvas/CanvasNode';
 import { addItem, openItem, undoable } from '../canvas/commands';
 import { focusInspector } from '../inspector/focus';
-import { hueOf, items, listFor } from '../items';
+import { hueOf, items, listFor, subflowsOf } from '../items';
 import { IconButton } from '../shell/IconButton';
 import { Panel } from '../shell/Panel';
 
-type Entry = { kind: LibraryKind; id: string; title: string; use: string };
+type Kind = LibraryKind | 'subflow';
+type Entry = { kind: Kind; id: string; title: string; use: string };
 
 const agents = (n: number) => `${n} agent${n === 1 ? '' : 's'}`;
 
 function entriesOf(project: Project): Entry[] {
-  const steps = mainFlow(project).nodes;
+  const steps = project.flows.flatMap((flow) => flow.nodes);
   const users = (id: string) =>
     project.agents.filter(
       (a) =>
@@ -24,13 +24,7 @@ function entriesOf(project: Project): Entry[] {
         a.skillIds.includes(id) ||
         a.mcp.some((entry) => entry.serverId === id),
     ).length;
-  const inSteps = (id: string) =>
-    steps.filter(
-      (n) =>
-        (n.type === 'agent' && n.agentId === id) ||
-        (n.type === 'skill' && n.skillId === id) ||
-        (n.type === 'mcp' && n.serverId === id),
-    ).length;
+  const inSteps = (id: string) => steps.filter((node) => itemOf(node) === id).length;
   const use = (id: string, extra?: string) => {
     const uses = [
       extra,
@@ -65,15 +59,22 @@ function entriesOf(project: Project): Entry[] {
       title: name,
       use: use(id),
     })),
+    ...subflowsOf(project).map(({ id, name }) => ({
+      kind: 'subflow' as const,
+      id,
+      title: name,
+      use: use(id),
+    })),
   ];
 }
 
-const headings: [LibraryKind, string][] = [
+const headings: [Kind, string][] = [
   ['agent', 'Agents'],
   ['instruction', 'Instructions'],
   ['prompt', 'Prompts'],
   ['skill', 'Skills'],
   ['mcp', 'MCP servers'],
+  ['subflow', 'Sub-flows'],
 ];
 
 function Row({ kind, id, title, use }: Entry) {
