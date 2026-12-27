@@ -1,5 +1,13 @@
 import { exitName, exitsOf, isInLoop, runningOrder } from '../model/graph.ts';
-import type { Agent, Flow, FlowNode, McpServer, Project, Skill } from '../model/project.ts';
+import type {
+  Agent,
+  Flow,
+  FlowEdge,
+  FlowNode,
+  McpServer,
+  Project,
+  Skill,
+} from '../model/project.ts';
 
 type NodeOf<T extends FlowNode['type']> = Extract<FlowNode, { type: T }>;
 
@@ -13,10 +21,12 @@ export type InlineStep =
 export type BranchStep =
   | (Base & { type: 'decision'; node: NodeOf<'decision'> })
   | (Base & { type: 'ask'; node: NodeOf<'ask'> });
-export type Step = AgentStep | InlineStep | BranchStep;
+export type GateStep = Base & { type: 'gate'; node: NodeOf<'gate'> };
+export type Step = AgentStep | InlineStep | BranchStep | GateStep;
 
 /** A way out of a step. `to` is null when it leads nowhere, which blocks export. */
 export type Exit = {
+  kind: FlowEdge['kind'];
   name: string;
   condition?: string | undefined;
   otherwise: boolean;
@@ -36,7 +46,6 @@ export type Plan =
 export type StepsPlan = Extract<Plan, { type: 'steps' }>;
 
 const laterNodes = {
-  gate: 'an approval gate',
   subflow: 'a sub-flow',
 };
 
@@ -49,7 +58,6 @@ export function planWorkflow(project: Project): Plan {
   if (!flow || !hasSteps(flow)) return { type: 'none' };
   // A workflow that is only partly understood is never exported: leaving out a gate would be unsafe.
   const unsupported = (reason: string): Plan => ({ type: 'unsupported', flow, reason });
-  if (flow.mode === 'coordinated') return unsupported('Coordinated mode');
   for (const node of flow.nodes) {
     if (node.type in laterNodes) {
       return unsupported(laterNodes[node.type as keyof typeof laterNodes]);
@@ -71,6 +79,7 @@ function stepsOf(project: Project, flow: Flow): Step[] {
     step.number = String(i + 1);
     const exits = exitsOf(flow, step.node.id);
     step.exits = exits.map((edge) => ({
+      kind: edge.kind,
       name: exitName(edge),
       condition: edge.condition,
       otherwise: !!edge.otherwise,
@@ -129,6 +138,8 @@ function toStep(project: Project, node: FlowNode): Step | null {
       return { ...base, type: 'decision', node };
     case 'ask':
       return { ...base, type: 'ask', node };
+    case 'gate':
+      return { ...base, type: 'gate', node };
     default:
       return null;
   }

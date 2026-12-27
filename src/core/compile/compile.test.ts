@@ -15,83 +15,30 @@ const triageLine = straighten(triage, ['investigate', 'fix-plan']);
 const output = (project: Project) =>
   Object.fromEntries(compile(project).files.map((file) => [file.path, file.content]));
 const agentPath = (slug: string) => `.github/agents/${slug}.agent.md`;
-const upTo = (text: string | undefined, mark: string) => text?.split(mark)[0];
 
 describe('expected files', () => {
-  it('matches every file that does not depend on the workflow', () => {
-    const files = output(feature);
-    for (const path of [
-      '.github/instructions/typescript-tests.instructions.md',
-      '.github/skills/feature-request/SKILL.md',
-    ]) {
-      expect(files[path]).toBe(expectedFeature[path]);
-    }
-    expect(output(triage)[agentPath('investigator')]).toBe(
-      expectedTriage[agentPath('investigator')],
-    );
+  it('matches feature-delivery completely', () => {
+    expect(compile(feature).problems).toEqual([]);
+    expect(output(feature)).toEqual(expectedFeature);
   });
 
   it('matches triage-bug completely', () => {
     expect(compile(triage).problems).toEqual([]);
     expect(output(triage)).toEqual(expectedTriage);
   });
-
-  it('creates the same set of files as expected', () => {
-    expect(Object.keys(output(feature)).sort()).toEqual(Object.keys(expectedFeature).sort());
-    expect(Object.keys(output(triageLine)).sort()).toEqual(Object.keys(expectedTriage).sort());
-  });
-
-  it('matches the Guided agents once the gate is taken out', () => {
-    const files = output(featureLine);
-    for (const slug of ['implementer', 'reviewer']) {
-      const path = agentPath(slug);
-      // Set only because of the Strict gate, which comes in Phase 5.
-      const expected = expectedFeature[path]?.replace('disable-model-invocation: true\n', '');
-      expect(files[path]).toBe(expected);
-    }
-    const planner = agentPath('planner');
-    const ending = '# When you finish';
-    expect(upTo(files[planner], ending)).toBe(upTo(expectedFeature[planner], ending));
-    expect(files[planner]).toContain(
-      'Tell the user: "Next: select the **Implementer** agent and send: `Implement the approved plan above.`"',
-    );
-  });
-
-  it('matches the One command steps once the branches are taken out', () => {
-    const path = '.github/skills/triage-bug/SKILL.md';
-    const skill = output(triageLine)[path] ?? '';
-    const expected = expectedTriage[path] ?? '';
-    const part = (text: string, from: string, to: string) => text.split(from)[1]?.split(to)[0];
-    expect(upTo(skill, '## Steps')).toBe(upTo(expected, '## Steps'));
-    expect(part(skill, '### 1. Investigate', '### ')).toBe(
-      part(expected, '### 1. Investigate', '### '),
-    );
-    expect(skill.split('### 2. Fix plan')[1]?.trim()).toBe(
-      part(expected, '### 4. Fix plan', '### ')?.trim(),
-    );
-  });
-
-  it('matches the run guide rows that do not depend on gates or branches', () => {
-    const lines = new Set(output(featureLine)['AGENT-RUN-GUIDE.md']?.split('\n'));
-    const missing = expectedFeature['AGENT-RUN-GUIDE.md']
-      ?.split('## 4.')[0]
-      ?.split('\n')
-      .filter((line) => !lines.has(line));
-    // The gate comes in Phase 5.
-    expect(missing).toEqual(['| **Approval** | - | Check the plan (section 4) | - |']);
-  });
-});
-
-it('matches the last section of the run guide', () => {
-  const last = (text = '') => text.split('If something goes wrong')[1];
-  expect(last(output(featureLine)['AGENT-RUN-GUIDE.md'])).toBe(
-    last(expectedFeature['AGENT-RUN-GUIDE.md']),
-  );
 });
 
 describe('safety', () => {
-  it('never exports a workflow whose gate it cannot export', () => {
-    const { files, problems } = compile(feature);
+  it('never exports a workflow with a part it cannot export', () => {
+    const { files, problems } = compile(
+      changed(feature, (p) => {
+        const flow = first(p.flows);
+        p.flows.push({ ...structuredClone(featureLine.flows[0] ?? flow), id: 'sub', slug: 'sub' });
+        flow.nodes = flow.nodes.map((node) =>
+          node.id === 'review' ? { id: 'review', type: 'subflow', flowId: 'sub' } : node,
+        );
+      }),
+    );
     const text = files.map((file) => file.content).join('\n');
     expect(problems).toEqual([expect.objectContaining({ id: 'LATER', level: 'warning' })]);
     expect(text).not.toContain('Implement the approved plan above.');
@@ -267,14 +214,6 @@ describe('steps without an agent', () => {
 });
 
 describe('workflows', () => {
-  it('Coordinated mode is left out, and says so', () => {
-    const { problems, files } = compile(
-      changed(featureLine, (p) => (first(p.flows).mode = 'coordinated')),
-    );
-    expect(problems[0]?.message).toContain('Coordinated mode');
-    expect(files.length).toBeGreaterThan(0);
-  });
-
   it('an empty workflow is simply left out', () => {
     const { problems, files } = compile(straighten(feature, []));
     expect(problems).toEqual([]);
@@ -348,7 +287,7 @@ Fill in these values from the conversation, and ask for any that are missing: \`
 
 List the causes for {{suite}}.
 
-Then do your task again, using what you found.
+Then do your task again, using what you learned.
 `);
     expect(files['AGENT-RUN-GUIDE.md']).toContain('| **Decision** | - | - |');
     expect(files['AGENT-RUN-GUIDE.md']).toContain('only the steps on the chosen path');
@@ -360,5 +299,205 @@ Then do your task again, using what you found.
       if (edge) edge.maxAttempts = 3;
     });
     expect(output(project)).toEqual(expectedTriage);
+  });
+});
+
+describe('approvals', () => {
+  const change = (update: (flow: Project['flows'][number], project: Project) => void) =>
+    changed(feature, (p) => update(first(p.flows), p));
+  const setGate = (flow: Project['flows'][number], values: object) =>
+    Object.assign(flow.nodes.find((node) => node.id === 'approve') ?? {}, values);
+  const ending = (project: Project, slug = 'planner') =>
+    output(project)[agentPath(slug)]?.split('# When you finish')[1] ?? '';
+
+  it('protects every agent after a Strict gate, and no other', () => {
+    const files = output(feature);
+    const isProtected = (slug: string) =>
+      parseFrontmatter(files[agentPath(slug)] ?? '').fields['disable-model-invocation'];
+    expect(['planner', 'implementer', 'reviewer'].map(isProtected)).toEqual([
+      undefined,
+      true,
+      true,
+    ]);
+  });
+
+  it('does not protect an agent that can also run without approval', () => {
+    // Plan > Big change? > (yes) gate > Implementer, (otherwise) Implementer
+    const project = change((flow) => {
+      flow.nodes.push({ id: 'big', type: 'decision', question: 'Is it big?' });
+      for (const edge of flow.edges) if (edge.id === 'e2') edge.to = 'big';
+      flow.edges.push(
+        { id: 'b1', from: 'big', to: 'approve', kind: 'branch', label: 'Yes' },
+        { id: 'b2', from: 'big', to: 'implement', kind: 'branch', otherwise: true },
+      );
+    });
+    expect(compile(project).problems).toEqual([]);
+    expect(output(project)[agentPath('implementer')]).not.toContain('disable-model-invocation');
+    expect(ending(project)).toContain(`## 2. Approval: Approve plan
+
+Ask the user to check:
+
+- The plan covers the whole request
+- The list of files looks right
+- Open questions are answered
+
+Ask the user to approve or reject, then stop and wait for the answer. Never approve for the user.
+
+- **Approved**: stop. Tell the user: "Next: select the **Implementer** agent and send: \`Implement the approved plan above.\`".
+- **Rejected**: ask what to change, then do your task again, using what you learned. After 3 rejected plans, stop and ask the user to rewrite the request.`);
+  });
+
+  it('an Ask gate does not claim to enforce anything', () => {
+    const project = change((flow) => setGate(flow, { strength: 'ask', checklist: [] }));
+    const files = output(project);
+    expect(files[agentPath('implementer')]).not.toContain('disable-model-invocation');
+    expect(files['AGENT-RUN-GUIDE.md']).toContain(
+      'Strength: **Ask**. Planner is told to stop and wait for you, but nothing enforces it.',
+    );
+    expect(files['AGENT-RUN-GUIDE.md']).not.toContain('Check that:');
+    expect(ending(project)).not.toContain('Ask the user to check');
+  });
+
+  it.each([
+    ['Approve the plan', 3, '3 rejected plans'],
+    ['Approve changes', 1, '1 rejected change'],
+    ['Approve strategy', 2, '2 rejections'],
+    ['Budget is fine', 1, '1 rejection'],
+    ['ఆమోదం', 2, '2 rejections'],
+  ])('"%s" gives "%s" "%s"', (title, limit, text) => {
+    const project = change((flow) => {
+      setGate(flow, { title });
+      for (const edge of flow.edges) if (edge.kind === 'rejected') edge.maxAttempts = limit;
+    });
+    expect(ending(project)).toContain(`After ${text}, stop and ask the user to rewrite`);
+  });
+
+  it('can end the workflow or go to another agent when rejected', () => {
+    const rejectTo = (to: string) =>
+      ending(
+        change((flow) => {
+          for (const edge of flow.edges) {
+            if (edge.kind !== 'rejected') continue;
+            edge.to = to;
+            delete edge.maxAttempts;
+          }
+        }),
+      );
+    expect(rejectTo('end')).toContain('To reject, say so. The workflow then ends."');
+    expect(rejectTo('review')).toContain('To reject, select the **Reviewer** agent and send:');
+  });
+
+  it('describes each of several gates in the run guide', () => {
+    const project = change((flow) => {
+      flow.nodes.push({
+        id: 'ship',
+        type: 'gate',
+        title: 'Approve release',
+        checklist: [],
+        strength: 'ask',
+      });
+      for (const edge of flow.edges) if (edge.id === 'e6') edge.to = 'ship';
+      flow.edges.push(
+        { id: 's1', from: 'ship', to: 'end', kind: 'approved' },
+        { id: 's2', from: 'ship', to: 'implement', kind: 'rejected', maxAttempts: 1 },
+      );
+    });
+    expect(compile(project).problems).toEqual([]);
+    const guide = output(project)['AGENT-RUN-GUIDE.md'];
+    expect(guide).toContain('## 4. Approvals\n\n### Approve plan');
+    expect(guide).toContain('### Approve release\n\nStrength: **Ask**. Reviewer is told');
+    expect(guide).toContain(
+      'To reject, select **Implementer** and say what to change. After 1 rejection,',
+    );
+    expect(ending(project, 'reviewer')).toContain('To approve, say so. The workflow is complete.');
+  });
+
+  it('asks in the chat in One command mode', () => {
+    const project = change((flow) => {
+      flow.mode = 'command';
+      setGate(flow, { strength: 'ask' });
+    });
+    expect(compile(project).problems).toEqual([]);
+    const files = output(project);
+    expect(files['.github/skills/feature-delivery/SKILL.md']).toContain(
+      `### 2. Approval: Approve plan`,
+    );
+    expect(files['.github/skills/feature-delivery/SKILL.md']).toContain(
+      `- **Approved**: go to step 3.
+- **Rejected**: ask what to change, then go to step 1. After 3 rejected plans, stop and ask the user to rewrite the request.`,
+    );
+    expect(files['AGENT-RUN-GUIDE.md']).toContain(
+      '| 2. Approve plan | Copilot asks for your approval and waits | Check the plan (section 4), then approve or reject |',
+    );
+  });
+});
+
+describe('Coordinated mode', () => {
+  const project = changed(feature, (p) => {
+    const flow = first(p.flows);
+    flow.mode = 'coordinated';
+    flow.intro = 'Keep changes small.';
+    p.mcpServers.push({ id: 'jira', name: 'jira', connection: { type: 'existing' } });
+    flow.nodes = flow.nodes.map((node) =>
+      node.type === 'gate'
+        ? { ...node, strength: 'ask' }
+        : node.id === 'review'
+          ? { id: 'review', type: 'mcp', serverId: 'jira', tool: 'comment', task: 'Post it.' }
+          : node,
+    );
+  });
+  const files = output(project);
+  const text = files[agentPath('feature-delivery-coordinator')] ?? '';
+
+  it('writes a coordinator that may start only the named agents', () => {
+    expect(compile(project).problems).toEqual([]);
+    expect(parseFrontmatter(text).fields).toEqual({
+      name: 'Feature delivery coordinator',
+      description: 'Plans, implements and reviews a feature, with approval before any change.',
+      tools: ['read', 'search', 'agent', 'todo', 'jira/comment'],
+      'disable-model-invocation': true,
+    });
+    expect(text).toContain(
+      '- Start only these agents: **Planner** and **Implementer**. Never start a general-purpose agent.',
+    );
+    expect(text).toContain('# Rules for this workflow\n\nKeep changes small.');
+    expect(text).toContain('### 2. Approval: Approve plan');
+    expect(text).toContain('Never approve for the user.');
+  });
+
+  it('writes no workflow skill, and leaves the agents without next steps', () => {
+    expect(files['.github/skills/feature-delivery/SKILL.md']).toBeUndefined();
+    expect(files[agentPath('planner')]).not.toContain('# When you finish');
+  });
+
+  it('explains how to start it', () => {
+    const guide = files['AGENT-RUN-GUIDE.md'];
+    expect(guide).toContain('Select the **Feature delivery coordinator** agent');
+    expect(guide).toContain('Strength: **Ask**. Copilot is told to stop');
+  });
+});
+
+describe('handoff buttons', () => {
+  const project = changed(feature, (p) => (p.target.handoff = 'tool'));
+  const files = output(project);
+  const tools = (slug: string) =>
+    parseFrontmatter(files[agentPath(slug)] ?? '').fields.tools as string[];
+
+  it('are given only to agents with a next agent, and keep the text', () => {
+    expect(tools('planner')).toContain('request_agent_handoff');
+    expect(tools('implementer')).toContain('request_agent_handoff');
+    expect(tools('reviewer')).not.toContain('request_agent_handoff');
+    const planner = files[agentPath('planner')];
+    expect(planner).toContain(
+      '`handoffs`: `label`: `Approve plan`, `agent`: `Implementer`, `prompt`: `Implement the approved plan above.`.',
+    );
+    expect(planner).toContain('Tell the user: "To approve, select the **Implementer** agent');
+  });
+
+  it('warn, and name the setting in the run guide', () => {
+    expect(compile(project).problems.map(({ id }) => id)).toEqual(['V14']);
+    expect(files['AGENT-RUN-GUIDE.md']).toContain('`chat.agentHost.handoffs.enabled`');
+    const command = changed(triage, (p) => (p.target.handoff = 'tool'));
+    expect(compile(command).problems).toEqual([]);
   });
 });

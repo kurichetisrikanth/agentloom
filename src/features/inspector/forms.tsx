@@ -575,7 +575,14 @@ export function WorkflowForm() {
       {flow.mode === 'command' && (
         <FileName at={at} label="Command name" help={`You start it by typing /${flow.slug}`} />
       )}
-      {flow.mode === 'command' ? (
+      {flow.mode === 'coordinated' && (
+        <FileName
+          at={at}
+          label="File name"
+          help={`Its agent is called ${flow.name} coordinator.`}
+        />
+      )}
+      {flow.mode !== 'guided' ? (
         <>
           <Field
             at={at}
@@ -585,13 +592,15 @@ export function WorkflowForm() {
             needed
             placeholder="Investigates a bug, then writes a fix plan."
           />
-          <Field
-            at={at}
-            field="argumentHint"
-            label="Argument hint"
-            placeholder="[bug description]"
-            help="Shown after the command, to say what to type."
-          />
+          {flow.mode === 'command' && (
+            <Field
+              at={at}
+              field="argumentHint"
+              label="Argument hint"
+              placeholder="[bug description]"
+              help="Shown after the command, to say what to type."
+            />
+          )}
           <Field
             at={at}
             field="intro"

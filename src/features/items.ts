@@ -104,7 +104,7 @@ export const items: Record<ItemKind, ItemInfo> = {
 
 /** Item types that can be placed or attached so far. */
 export const canAdd = (kind: ItemKind) =>
-  ['agent', 'instruction', 'prompt', 'skill', 'mcp', 'decision', 'ask'].includes(kind);
+  ['agent', 'instruction', 'prompt', 'skill', 'mcp', 'decision', 'ask', 'gate'].includes(kind);
 
 export const isStepKind = (kind: ItemKind): kind is StepKind =>
   kind !== 'instruction' && kind !== 'subflow';

@@ -9,6 +9,14 @@ const guided = straighten(loadFixture('feature-delivery'), ['plan', 'implement',
 const command = straighten(loadFixture('triage-bug'), ['investigate', 'fix-plan']);
 
 const triage = loadFixture('triage-bug');
+const feature = loadFixture('feature-delivery');
+const agent = (project: Project, id: string) => {
+  const found = project.agents.find((item) => item.id === id);
+  if (!found) throw new Error(`No agent ${id}`);
+  return found;
+};
+const setStep = (project: Project, id: string, values: object) =>
+  Object.assign(first(project.flows).nodes.find((node) => node.id === id) ?? {}, values);
 const edge = (project: Project, id: string) => {
   const found = first(project.flows).edges.find((item) => item.id === id);
   if (!found) throw new Error(`No line ${id}`);
@@ -77,6 +85,8 @@ const failing: Record<string, Case[]> = {
     ['a step nothing leads to', command, (p) => (edge(p, 's0').to = 'end')],
     ['a step that leads nowhere', command, (p) => first(p.flows).edges.pop()],
     ['a branch that leads nowhere', triage, (p) => delete edge(p, 'e4').to],
+    ['a gate without a way to reject', feature, (p) => first(p.flows).edges.splice(3, 1)],
+    ['a rejection without a limit', feature, (p) => delete edge(p, 'e4').maxAttempts],
     ['a loop without a limit', triage, (p) => (edge(p, 'e4').to = 'investigate')],
     [
       'a loop without a limit through a later step',
@@ -99,6 +109,68 @@ const failing: Record<string, Case[]> = {
       guided,
       (p) => (first(p.instructions).scope = { type: 'files', applyTo: ' ' }),
     ],
+  ],
+  V07: [
+    [
+      'one agent plans and implements',
+      feature,
+      (p) => setStep(p, 'implement', { agentId: 'planner' }),
+    ],
+    [
+      'a prompt directly after the gate',
+      feature,
+      (p) => {
+        first(p.flows).nodes.push({ id: 'x', type: 'prompt', title: 'X', text: 'x' });
+        edge(p, 'e3').to = 'x';
+        first(p.flows).edges.push({ id: 'x', from: 'x', to: 'implement', kind: 'next' });
+      },
+    ],
+  ],
+  V09: [
+    ...(['edit', 'execute', 'agent'] as const).map(
+      (tool): Case => [tool, feature, (p) => agent(p, 'planner').tools.push(tool)],
+    ),
+    [
+      'an MCP tool',
+      feature,
+      (p) => {
+        p.mcpServers.push({ id: 'm', name: 'm', connection: { type: 'existing' } });
+        agent(p, 'planner').mcp.push({ serverId: 'm', tools: ['read_only'] });
+      },
+    ],
+    [
+      'an agent between two Strict gates',
+      feature,
+      (p) => {
+        const flow = first(p.flows);
+        flow.nodes.push({ id: 'g', type: 'gate', title: 'G', checklist: [], strength: 'strict' });
+        edge(p, 'e5').to = 'g';
+        flow.edges.push(
+          { id: 'g1', from: 'g', to: 'review', kind: 'approved' },
+          { id: 'g2', from: 'g', to: 'end', kind: 'rejected' },
+        );
+      },
+    ],
+    [
+      'an agent that reaches the gate only through a limited branch',
+      feature,
+      (p) => {
+        const flow = first(p.flows);
+        agent(p, 'reviewer').tools.push('edit');
+        flow.nodes.push({ id: 'd', type: 'decision', question: 'D' });
+        edge(p, 'e1').to = 'review';
+        edge(p, 'e5').to = 'end';
+        edge(p, 'e6').to = 'd';
+        flow.edges.push(
+          { id: 'd1', from: 'd', to: 'plan', kind: 'branch', label: 'A', maxAttempts: 2 },
+          { id: 'd2', from: 'd', to: 'end', kind: 'branch', label: 'B' },
+        );
+      },
+    ],
+  ],
+  V16: [
+    ['in One command mode', feature, (p) => (first(p.flows).mode = 'command')],
+    ['in Coordinated mode', feature, (p) => (first(p.flows).mode = 'coordinated')],
   ],
   V18: [['starts with a prompt', guided, (p) => startWithPrompt(p)]],
   V23: [
@@ -172,6 +244,33 @@ const passing: Record<string, Case[]> = {
       },
     ],
   ],
+  V07: [
+    [
+      'going back to an implementer after review',
+      feature,
+      (p) => {
+        const flow = first(p.flows);
+        flow.nodes.push({ id: 'd', type: 'decision', question: 'Ready?' });
+        edge(p, 'e6').to = 'd';
+        flow.edges.push(
+          { id: 'd1', from: 'd', to: 'end', kind: 'branch', label: 'Yes' },
+          { id: 'd2', from: 'd', to: 'plan', kind: 'branch', label: 'No', maxAttempts: 2 },
+        );
+      },
+    ],
+  ],
+  V09: [
+    ['read, search, web and todo', feature, (p) => agent(p, 'planner').tools.push('web', 'todo')],
+    [
+      'edit before an Ask gate',
+      feature,
+      (p) => {
+        agent(p, 'planner').tools.push('edit');
+        setStep(p, 'approve', { strength: 'ask' });
+      },
+    ],
+  ],
+  V16: [['in a Guided workflow', feature, () => {}]],
   V18: [['starts with a prompt in One command mode', command, () => {}]],
   V23: [
     ['otherwise without a name', triage, (p) => delete edge(p, 'e4').label],
@@ -220,6 +319,17 @@ for (const [id, cases] of Object.entries(failing)) {
     });
   });
 }
+
+it('shows only V07 when an agent is on both sides of a Strict gate', () => {
+  const problems = ids(['', feature, (p) => setStep(p, 'implement', { agentId: 'planner' })]);
+  expect(problems).not.toContain('V19');
+});
+
+it('needs a description for a coordinator', () => {
+  const change = (p: Project) =>
+    Object.assign(first(p.flows), { mode: 'coordinated', description: '' });
+  expect(ids(['', guided, change])).toEqual(['V01']);
+});
 
 describe('V21', () => {
   const problems = (role: string) =>

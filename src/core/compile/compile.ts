@@ -18,7 +18,7 @@ export function compile(project: Project): CompileResult {
   const target = targets[project.target.profile];
   const plan = planWorkflow(project);
   const files = target.render(project, plan);
-  const problems = [...projectRules(project), ...target.rules(project, plan, files)];
+  const problems = [...projectRules(project, plan), ...target.rules(project, plan, files)];
   const blocked = problems.some((problem) => problem.level === 'error');
   return { files: blocked ? [] : files, problems };
 }

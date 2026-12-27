@@ -58,6 +58,7 @@ function plain(event: KeyboardEvent): (() => void) | undefined {
   if (shiftKey) return key.toLowerCase() === 'l' ? tidyLayout : undefined;
   if (key === 'a') return openAttach;
   if (key === 'c') return openConnect;
+  if (key === 'g') return () => addItem({ kind: 'gate' });
   if (key === 'f') return fit;
   const kind = itemKinds[Number(key) - 1];
   if (kind) return () => addItem({ kind });
@@ -148,6 +149,7 @@ export const shortcuts = [
   ['Edit the selected item', 'Enter'],
   ['Attach to the selected agent', 'A'],
   ['Connect to another step', 'C'],
+  ['Add a gate on the selected line', 'G'],
   ['Undo', `${mod} Z`],
   ['Redo', `${mod} Shift Z`],
   ['Copy, cut, paste', `${mod} C, X, V`],

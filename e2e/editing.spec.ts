@@ -259,7 +259,6 @@ test('project settings offer models and change the step fields', async ({ page }
   await dialog(page)
     .getByRole('radio', { name: /Guided/ })
     .check();
-  await expect(dialog(page).getByRole('radio', { name: /Coordinated/ })).toBeDisabled();
   await page.keyboard.press('Escape');
   await node(page, 'Agent Agent 2').click();
   await field(page, 'Model').selectOption('Model B');

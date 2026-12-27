@@ -186,3 +186,28 @@ export const setTarget = (
 
 export const setMode = (project: Project, mode: Flow['mode']): Project =>
   update(project, { list: 'flows', id: mainFlow(project).id }, { mode });
+
+type Strength = Extract<FlowNode, { type: 'gate' }>['strength'];
+
+/** Whether any gate of the main workflow is Strict. */
+export const hasStrictGate = (project: Project) =>
+  mainFlow(project).nodes.some((node) => node.type === 'gate' && node.strength === 'strict');
+
+/** Changes one gate. A Strict gate needs a Guided workflow, so `guided` can switch both at once. */
+export function setStrength(
+  project: Project,
+  stepId: string,
+  strength: Strength,
+  guided = false,
+): Project {
+  const next = update(project, { list: 'steps', id: stepId }, { strength } as Partial<FlowNode>);
+  return guided ? setMode(next, 'guided') : next;
+}
+
+/** Makes every Strict gate an Ask gate, for a workflow that is not Guided. */
+export const askAtEveryGate = (project: Project): Project =>
+  withFlow(project, {
+    nodes: mainFlow(project).nodes.map((node) =>
+      node.type === 'gate' ? { ...node, strength: 'ask' } : node,
+    ),
+  });

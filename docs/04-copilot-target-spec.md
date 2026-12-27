@@ -1,6 +1,6 @@
 # Copilot target specification
 
-**Profile:** `copilot-harness`. **Checked against the live official docs:** 27 December 2026, at the start of Phase 2. The agent, skill, instruction, prompt file and subagent pages were read; the MCP, hook and policy pages were not needed yet, so reread them before the phase that uses them.
+**Profile:** `copilot-harness`. **Checked against the live official docs:** 27 December 2026, at the start of Phase 2. The agent, subagent and migration pages were read again for Phase 5. The agent, skill, instruction, prompt file and subagent pages were read; the MCP, hook and policy pages were not needed yet, so reread them before the phase that uses them.
 
 VS Code runs agents through a "harness". The older **Local** harness is deprecated and due for removal in February 2027. This profile targets the **Copilot** harness only. If the compatibility test shows your work version offers only Local, stop and add a `local-legacy` profile to the plan.
 
@@ -149,7 +149,15 @@ Repository-wide text goes in `.github/copilot-instructions.md`, which needs no f
 3. Tell the user: "Next: review the Handover. To continue, select the **Implementer** agent and send: `Implement the approved plan above.`"
 ```
 
-**`tool` (experimental).** Add `request_agent_handoff` to `tools`, and tell the agent to call it with 1 to 5 options, each with `label`, `agent` and `prompt`. Requires `chat.agentHost.handoffs.enabled`. The run guide must say so.
+**`tool` (experimental).** Add `request_agent_handoff` to `tools`, and tell the agent to call it. Its `handoffs` field holds 1 to 5 choices, each with `label`, `agent` and `prompt`. `agent` is the name of an agent the user can select, ignoring case. The docs do not say whether that is the display name or the file name; we write the display name. Requires `chat.agentHost.handoffs.enabled`, and the run guide must say so. The docs call it experimental, and say the prompt is sent after the user confirms.
+
+The tool works only in the chat the user started, not in a subagent. The agent text always repeats the next step in words, because the setting may be off. A rejection has no button: the user has to write what to change.
+
+## Coordinator (Coordinated)
+
+- Tools: `read`, `search`, `agent` and `todo`, plus the MCP tools its own steps name. Never `edit` or `execute`: work that changes files belongs to an agent.
+- `disable-model-invocation: true`, so only the user starts it.
+- Its text lists the agents it may start and forbids general-purpose ones. No field enforces that.
 
 ## Run guide contents
 

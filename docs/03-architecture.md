@@ -154,6 +154,9 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 2. Agents before the gate must not have `edit`, `execute`, `agent` or any MCP tool. This is an error (V09), because the app cannot tell whether an MCP tool changes something. If such an agent is needed, use an Ask gate.
 3. Every agent reachable only after a Strict gate gets `disable-model-invocation: true`, so another agent cannot start it.
 4. An agent used both before and after a Strict gate is an error. Suggest duplicating it.
+5. The step right after a Strict gate must be an agent. Otherwise the agent before the gate would do it, which is the same error.
+
+"Before" means: it can run without the approval, and the gate can come after it, including through loops. An agent that can also be reached without passing a Strict gate is not protected, because the workflow does not ask for approval there.
 
 **One agent, several steps.** In Guided mode the task and the "next agent" text live in the agent's file, so an agent used in two steps would have two conflicting endings. That is an error (V19) with a one-click fix: duplicate the agent. Going back to the same step after a rejection is not a second use. In the other modes the task lives in the workflow skill or the coordinator, so reuse is fine.
 
@@ -166,6 +169,7 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 - Each way out of a step has one next step, so a new line from it replaces the old one.
 - A line that closes a loop puts a limit of 3 attempts on the last branch in that loop. Without a branch there, the line is refused. A limit on a line outside a loop has no effect.
 - A branch belongs to its decision or question. Deleting its line, or the step it leads to, leaves the branch open with its name and condition, and export is blocked until it leads somewhere.
+- A new gate sends rejected work back to the nearest step before it, at most 3 times. It starts as Ask. Choosing Strict outside a Guided workflow offers to switch the run mode; both changes are one undo step.
 - Removing a step joins the steps around it. For a decision, question or gate, the first branch or the approval is joined. An agent is removed with its last step.
 - An instruction card means "whole project" or "matching files". Attaching a whole-project instruction to an agent takes it off the canvas, so the agent does not get the text twice.
 - Copying a step copies its agent but shares its instructions and skills.
@@ -182,7 +186,7 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 2. Order steps from Start, each one before the steps it leads to. Loops are allowed only on `rejected` or `branch` edges with `maxAttempts`. Join sub-flows here, so later stages see one flow.
 3. Build each agent body in this order: role, boundaries, attached instructions, attached prompts, skills to use, task per step, output format, next step.
 4. Render frontmatter with the `yaml` library, never by joining strings.
-5. In One command mode, write the workflow skill with numbered steps. Every step says where to go next.
+5. In One command mode, write the workflow skill with numbered steps. Every step says where to go next. In Coordinated mode, write the same steps into the coordinator.
 6. Build the run guide and the walkthrough from the same workflow plan, so they cannot disagree with the agents.
 
 A workflow that contains something not supported yet is left out as a whole, with a warning. It is never exported without its gates or branches. A workflow with steps that are not connected blocks export.
