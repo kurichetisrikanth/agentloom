@@ -195,7 +195,7 @@ export const setScope = (project: Project, id: string, scope: Instruction['scope
 export type Place = { at?: XY; edgeId?: string; after?: string; groupId?: string };
 
 /** The nearest step that produces something, looking back from a line. A gate sends work back to it. */
-function workBefore(flow: Flow, line: FlowEdge | undefined): string | undefined {
+export function workBefore(flow: Flow, line: FlowEdge | undefined): string | undefined {
   const seen = new Set<string>();
   for (let edge = line; edge && !seen.has(edge.from); ) {
     const { from } = edge;
@@ -313,7 +313,7 @@ export function addStep(project: Project, source: StepSource, place: Place, newI
 }
 
 /** The way out that a new step takes when it is added after a step. */
-function freeExit(flow: Flow, node: FlowNode): FlowEdge | undefined {
+export function freeExit(flow: Flow, node: FlowNode): FlowEdge | undefined {
   if (node.type === 'end') return undefined;
   if (hasOneNext(node)) {
     return nextEdge(flow, node.id) ?? { id: '', from: node.id, kind: 'next' };
@@ -323,7 +323,7 @@ function freeExit(flow: Flow, node: FlowNode): FlowEdge | undefined {
 }
 
 /** To the right of a step. Branches are spread out, and steps on a line that goes back go below. */
-function beside(flow: Flow, node: FlowNode, from: XY, line: FlowEdge | undefined): XY {
+export function beside(flow: Flow, node: FlowNode, from: XY, line: FlowEdge | undefined): XY {
   const exits = exitsOf(flow, node.id);
   const i = Math.max(
     0,

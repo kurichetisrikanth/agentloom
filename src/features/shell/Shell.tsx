@@ -1,7 +1,8 @@
 import { ReactFlowProvider } from '@xyflow/react';
-import { Import, LayoutTemplate } from 'lucide-react';
+import { Import, LayoutTemplate, Sparkles } from 'lucide-react';
 import { Tabs } from 'radix-ui';
 import { Toaster } from 'sonner';
+import { setAi } from '@/state/ai';
 import { useSave } from '@/state/autosave';
 import { canvasIds, useCanvas } from '@/state/canvas';
 import { useOpenFlow, useProject, useShown } from '@/state/project';
@@ -58,6 +59,16 @@ export function Shell() {
                 </p>
                 {openFlow === null && (
                   <div className="flex items-center gap-2 *:pointer-events-auto">
+                    <button
+                      type="button"
+                      className={start}
+                      onClick={() => {
+                        setAi({ kind: 'create' });
+                        setDialog('ai');
+                      }}
+                    >
+                      <Sparkles size={16} aria-hidden /> Describe a goal
+                    </button>
                     <button type="button" className={start} onClick={() => setDialog('templates')}>
                       <LayoutTemplate size={16} aria-hidden /> Start from a template
                     </button>

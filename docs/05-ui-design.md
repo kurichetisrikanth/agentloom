@@ -65,6 +65,14 @@
 - When the files belong to the open project, updating it is already chosen.
 - Fields and tools the app does not know are listed in the inspector, where they can be removed.
 
+## Edit with AI
+
+- Two steps side by side: say what you want and copy the message, then paste the answer. The full message is always shown before it is copied.
+- The review fills the window: the workflow with its changes on the left, the list on the right, with a second tab for the files.
+- **New** has a solid outline, **Changed** a dotted one, **Removed** a dashed one and is faded. Each also says so in words. New lines are thicker.
+- Changes that give more power or weaken an approval have their own section, are never ticked in advance, and are not part of **All of these**.
+- Ticking a change also ticks what it needs. If that is a risky change, it has to be ticked first.
+
 ## Nodes
 
 Shape shows the kind of node, so the flow can be read before any text.
@@ -166,7 +174,7 @@ Instructions, prompts and skills open in a large focused editor with Markdown hi
 
 ## First visit
 
-Three choices on the empty canvas: a template, import files, or add the first step. Describing a goal comes with Phase 8. The starter example is a real workflow that can be exported immediately.
+Four choices on the empty canvas: describe a goal, a template, import files, or add the first step. The starter example is a real workflow that can be exported immediately.
 
 ## Targets
 

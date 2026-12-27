@@ -6,11 +6,13 @@ import {
   PanelRight,
   Play,
   Redo2,
+  Sparkles,
   Undo2,
 } from 'lucide-react';
 import { DropdownMenu, Tabs } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { useStore } from 'zustand';
+import { cn } from '@/lib/utils';
 import { type SaveStatus, useSave } from '@/state/autosave';
 import { redo, undo, useProject } from '@/state/project';
 import { type PanelName, type ThemeChoice, useUi } from '@/state/ui';
@@ -59,6 +61,9 @@ function ProjectMenu() {
             Project settings
           </DropdownMenu.Item>
           <DropdownMenu.Separator className="mx-3 my-1.5 h-px bg-line" />
+          <DropdownMenu.Item className={entry} onSelect={() => setDialog('ai')}>
+            Edit with AI
+          </DropdownMenu.Item>
           <DropdownMenu.Item className={entry} onSelect={() => setDialog('import')}>
             Import Copilot files
           </DropdownMenu.Item>
@@ -171,9 +176,19 @@ export function TopBar() {
         ))}
       </Tabs.List>
       <div className="flex gap-2 justify-self-end">
+        <button
+          type="button"
+          // On a phone there is no room for it. The project menu has it too.
+          className={cn(pill, '@max-[480px]:hidden')}
+          aria-label="Edit with AI"
+          onClick={() => setDialog('ai')}
+        >
+          <Sparkles size={15} aria-hidden />
+          <span className="hidden @min-[1160px]:inline">Edit with AI</span>
+        </button>
         <button type="button" className={pill} aria-label="Walk through" onClick={openWalk}>
           <Play size={15} aria-hidden />
-          <span className="hidden @min-[1160px]:inline">Walk through</span>
+          <span className="hidden @min-[1290px]:inline">Walk through</span>
         </button>
         <button
           type="button"

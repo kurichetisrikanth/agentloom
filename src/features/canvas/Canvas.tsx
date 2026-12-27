@@ -117,7 +117,8 @@ function toNodes(project: Project, selected: string[], old: Node[]): Node[] {
 
 const endKind = (item: Described | null) => (item && itemKindOf(item.kind)) ?? 'neutral';
 
-function toEdges(project: Project, selected: string[]): Edge<LineData>[] {
+/** The lines of the first workflow. */
+export function toEdges(project: Project, selected: string[]): Edge<LineData>[] {
   const flow = mainFlow(project);
   const retries = retryLines(flow);
   return flow.edges.flatMap((edge) => {

@@ -29,6 +29,7 @@ type UiState = Saved & {
     | 'export'
     | 'import'
     | 'templates'
+    | 'ai'
     | 'text'
     | null;
   /** Whether the overview shows long texts, such as the role of an agent. */

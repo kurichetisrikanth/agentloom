@@ -605,3 +605,49 @@
 [data-zoom="far"] .al-line > button {
   display: none;
 }
+
+/* Preview of suggested changes. The label says it in words, and the outline differs in form. */
+.al-mark-label {
+  position: absolute;
+  z-index: 1;
+  top: -12px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 23px;
+  padding: 0 9px;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.al-mark-icon {
+  width: 1em;
+  height: 1em;
+}
+[data-mark] > .al-node {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 4px;
+}
+[data-mark="changed"] > .al-node {
+  outline-style: dotted;
+}
+[data-mark="removed"] > .al-node {
+  opacity: 0.4;
+  outline-style: dashed;
+}
+[data-mark="removed"] > .al-mark-label {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 0 0 1.5px var(--wire);
+}
+[data-zoom="far"] .al-mark-label {
+  top: -26px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 19px;
+  font-size: 22px;
+}

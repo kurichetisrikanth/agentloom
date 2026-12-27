@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page } from '@playwright/test';
 
+const own = `http://localhost:${process.env.E2E_PORT ?? '4173'}/`;
+/** Whether a request stays in the app. */
+export const isOwn = (url: string) => [own, 'data:', 'blob:'].some((part) => url.startsWith(part));
+
 export const nodes = (page: Page) => page.locator('.react-flow__node');
 export const lines = (page: Page) => page.locator('.react-flow__edge');
 export const node = (page: Page, name: string) =>

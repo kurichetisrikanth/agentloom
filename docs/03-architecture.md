@@ -29,6 +29,7 @@ src/
     overview/           the overview page and its diagram, as text
     export/             setup scripts, differences between two texts
     templates/          complete projects to start from
+    ai/                 message for an AI chat, reading its answer, and its changes with their risks
     targets/
       copilot-harness/  paths, frontmatter, run guide, and the importer that reads the files back
   state/                Zustand store, history, autosave
@@ -245,6 +246,19 @@ Export adds `agentloom.project.json` only when the user ticks "include project f
 - The same instruction in several agents becomes one item. If the texts differ, both are kept.
 - A file that is broken is reported and skipped. The open project changes only when the user agrees, as one undo step.
 - Text from files is only shown as text. A ZIP is unpacked in memory, only the files that are needed, at most 1 MB each.
+
+## Edit with AI
+
+The app makes a message, the user carries it to any AI chat and brings the answer back. Nothing is sent from the app.
+
+1. `message.ts` writes the request, the project and the list of possible changes. IDs are the real ones, so an answer still fits after a reload. What is not selected is only named.
+2. `read.ts` finds the JSON in the answer, whatever text is around it. Each change is checked with Zod on its own, so one mistake does not spoil the rest. An answer that was cut off is refused.
+3. `units.ts` splits the changes, so that `edit`, `execute` and `agent` are always changes of their own.
+4. `apply.ts` applies the chosen ones in an order that works: items, steps, updates, attachments, removals, lines. After each one the project is checked against its schema. If that fails, the change is left out.
+5. `risks.ts` compares the project before and after. A step is held back by a gate if it can be reached only through its approval. If it can be reached without it afterwards, that is a risk.
+6. `review.ts` gives the list for the user. A risk that no single chosen change explains must be confirmed separately.
+
+The five operations are add, update, remove, attach and connect. They cannot change project settings. An accepted answer is one store action, so it is one undo step.
 
 ## Personal library
 
