@@ -1,7 +1,12 @@
-import { Check, ChevronDown, Command, PanelLeft, PanelRight } from 'lucide-react';
+import { Check, ChevronDown, Command, PanelLeft, PanelRight, Redo2, Undo2 } from 'lucide-react';
 import { DropdownMenu, Tabs } from 'radix-ui';
 import type { ReactNode } from 'react';
+import { useStore } from 'zustand';
+import { type SaveStatus, useSave } from '@/state/autosave';
+import { redo, undo, useProject } from '@/state/project';
 import { type PanelName, type ThemeChoice, useUi } from '@/state/ui';
+import { createProject, download, openFile } from '../projects/commands';
+import { IconButton } from './IconButton';
 
 const entry =
   'flex h-9 cursor-default items-center gap-2 rounded-xl px-3 outline-none data-[highlighted]:bg-raised';
@@ -15,10 +20,12 @@ const themes: [ThemeChoice, string][] = [
 
 function ProjectMenu() {
   const { theme, setTheme, setDialog, setFocusMode } = useUi();
+  const name = useProject((s) => s.project.name);
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger className={pill}>
-        Untitled project <ChevronDown size={14} aria-hidden />
+        <span className="max-w-52 truncate">{name}</span>
+        <ChevronDown size={14} aria-hidden />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
@@ -26,6 +33,23 @@ function ProjectMenu() {
           sideOffset={8}
           className="floating panel-in z-20 w-64 origin-top-left p-1.5"
         >
+          <DropdownMenu.Item className={entry} onSelect={() => setDialog('projects')}>
+            All projects
+          </DropdownMenu.Item>
+          <DropdownMenu.Item className={entry} onSelect={createProject}>
+            New project
+          </DropdownMenu.Item>
+          <DropdownMenu.Item className={entry} onSelect={() => setDialog('rename')}>
+            Rename
+          </DropdownMenu.Item>
+          <DropdownMenu.Separator className="mx-3 my-1.5 h-px bg-line" />
+          <DropdownMenu.Item className={entry} onSelect={openFile}>
+            Open a project file
+          </DropdownMenu.Item>
+          <DropdownMenu.Item className={entry} onSelect={download}>
+            Download project file
+          </DropdownMenu.Item>
+          <DropdownMenu.Separator className="mx-3 my-1.5 h-px bg-line" />
           <DropdownMenu.Item className={entry} onSelect={() => setDialog('commands')}>
             Command menu
           </DropdownMenu.Item>
@@ -61,6 +85,31 @@ function ProjectMenu() {
   );
 }
 
+const statusText: Record<SaveStatus, string> = {
+  new: '',
+  saving: 'Saving',
+  saved: 'Saved',
+  conflict: 'Not saved',
+  failed: 'Not saved',
+};
+
+function History() {
+  const canUndo = useStore(useProject.temporal, (s) => s.pastStates.length > 0);
+  const canRedo = useStore(useProject.temporal, (s) => s.futureStates.length > 0);
+  const status = useSave((s) => s.status);
+  return (
+    <>
+      <div className="floating flex h-9 items-center px-0.5">
+        <IconButton label="Undo" icon={Undo2} disabled={!canUndo} onClick={undo} />
+        <IconButton label="Redo" icon={Redo2} disabled={!canRedo} onClick={redo} />
+      </div>
+      <output className="text-[13px] text-muted" aria-label="Save status" data-status={status}>
+        {statusText[status]}
+      </output>
+    </>
+  );
+}
+
 export function OpenPanel({ name, children }: { name: PanelName; children: ReactNode }) {
   const open = useUi((s) => s[name].open);
   const setPanel = useUi((s) => s.setPanel);
@@ -82,8 +131,9 @@ export function TopBar() {
   const setDialog = useUi((s) => s.setDialog);
   return (
     <header className="pointer-events-none absolute inset-x-4 top-4 z-10 grid grid-cols-[1fr_auto_1fr] items-center *:pointer-events-auto">
-      <div className="justify-self-start">
+      <div className="flex items-center gap-2 justify-self-start">
         <ProjectMenu />
+        <History />
       </div>
       <Tabs.List aria-label="View" className="floating flex h-9 p-[3px]">
         {(['design', 'files', 'overview'] as const).map((view) => (

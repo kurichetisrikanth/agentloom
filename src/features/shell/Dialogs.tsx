@@ -1,10 +1,32 @@
 import { Command } from 'cmdk';
 import { X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
+import type { ReactNode } from 'react';
+import { canvasIds, selectAndFocus, useCanvas } from '@/state/canvas';
+import { redo, undo, useProject } from '@/state/project';
 import { useUi, type View } from '@/state/ui';
-import { hueOf, itemKinds, items } from '../items';
+import {
+  addItem,
+  deleteSelection,
+  duplicateSelection,
+  fit,
+  openAttach,
+  openConnect,
+  selectAll,
+  tidyLayout,
+} from '../canvas/commands';
+import { describeItem } from '../canvas/describe';
+import { canAdd, hueOf, itemKinds, items } from '../items';
+import {
+  createProject,
+  download,
+  openFile,
+  resolveIncoming,
+  useIncoming,
+} from '../projects/commands';
+import { ProjectList, primary, RenameProject, secondary } from '../projects/ProjectDialogs';
 import { IconButton } from './IconButton';
-import { mod } from './shortcuts';
+import { shortcuts } from './shortcuts';
 
 const overlay = 'fixed inset-0 z-30 bg-black/35';
 const row =
@@ -14,10 +36,23 @@ const heading =
 
 function CommandMenu() {
   const ui = useUi();
+  const project = useProject((s) => s.project);
+  const selected = useCanvas((s) => s.nodes.length + s.edges.length > 0);
   const run = (action: () => void) => () => {
     ui.setDialog(null);
-    action();
+    // After the dialog has closed and given focus back.
+    setTimeout(action);
   };
+  const onCanvas = (action: () => void) =>
+    run(() => {
+      ui.setView('design');
+      action();
+    });
+  const command = (text: string, action: () => void) => (
+    <Command.Item key={text} className={row} onSelect={action}>
+      {text}
+    </Command.Item>
+  );
   const view = (name: View) => run(() => ui.setView(name));
   const toggle = (name: 'library' | 'inspector') =>
     run(() => ui.setPanel(name, { open: !ui[name].open }));
@@ -30,15 +65,55 @@ function CommandMenu() {
       />
       <Command.List className="max-h-[min(420px,60vh)] overflow-y-auto p-2 pt-0">
         <Command.Empty className="p-5 text-muted">Nothing matches. Try another word.</Command.Empty>
-        <Command.Group heading="Items" className={heading}>
-          {itemKinds.map((kind) => {
+        <Command.Group heading="Add" className={heading}>
+          {itemKinds.filter(canAdd).map((kind) => {
             const { icon: Icon, label } = items[kind];
             return (
-              <Command.Item key={kind} className={row} onSelect={run(() => ui.pick(kind))}>
+              <Command.Item key={kind} className={row} onSelect={onCanvas(() => addItem({ kind }))}>
                 <Icon size={18} aria-hidden style={{ color: hueOf(kind) }} /> {label}
               </Command.Item>
             );
           })}
+        </Command.Group>
+        <Command.Group heading="Find on the canvas" className={heading}>
+          {canvasIds(project).flatMap((id) => {
+            const item = describeItem(project, id);
+            if (!item || item.kind === 'start' || item.kind === 'end') return [];
+            const Icon = items[item.kind].icon;
+            return [
+              <Command.Item
+                key={id}
+                value={`${item.title} ${id}`}
+                className={row}
+                onSelect={onCanvas(() => selectAndFocus(id))}
+              >
+                <Icon size={18} aria-hidden style={{ color: hueOf(item.kind) }} />
+                <span className="truncate">{item.title}</span>
+              </Command.Item>,
+            ];
+          })}
+        </Command.Group>
+        <Command.Group heading="Edit" className={heading}>
+          {command('Undo', run(undo))}
+          {command('Redo', run(redo))}
+          {command('Tidy layout', onCanvas(tidyLayout))}
+          {command('Fit to view', onCanvas(fit))}
+          {command('Select everything', onCanvas(selectAll))}
+          {selected && (
+            <>
+              {command('Attach', onCanvas(openAttach))}
+              {command('Connect', onCanvas(openConnect))}
+              {command('Duplicate selection', onCanvas(duplicateSelection))}
+              {command('Delete selection', onCanvas(deleteSelection))}
+            </>
+          )}
+        </Command.Group>
+        <Command.Group heading="Project" className={heading}>
+          {command('All projects', () => ui.setDialog('projects'))}
+          {command('New project', run(createProject))}
+          {command('Rename project', () => ui.setDialog('rename'))}
+          {command('Open a project file', run(openFile))}
+          {command('Download project file', run(download))}
         </Command.Group>
         <Command.Group heading="View" className={heading}>
           <Command.Item className={row} onSelect={view('design')}>
@@ -81,47 +156,85 @@ function CommandMenu() {
   );
 }
 
-const shortcuts = [
-  ['Show an item from the dock', '1 to 9'],
-  ['Command menu', `${mod} K`],
-  ['Focus mode', `${mod} \\`],
-  ['Leave focus mode', 'Esc'],
-  ['This list', '?'],
-];
+function Titled({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="p-5">
+      <div className="mb-3 flex items-center justify-between">
+        <Dialog.Title className="text-[17px] font-semibold">{title}</Dialog.Title>
+        <Dialog.Close asChild>
+          <IconButton label="Close" icon={X} />
+        </Dialog.Close>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function ShortcutList() {
+  return (
+    <dl className="max-h-[60vh] overflow-y-auto pr-2">
+      {shortcuts.map(([action, keys]) => (
+        <div key={action} className="flex justify-between border-t border-line py-2 first:border-0">
+          <dt>{action}</dt>
+          <dd className="font-mono text-[13px] text-muted">{keys}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function IncomingFile({ name }: { name: string }) {
+  return (
+    <Titled title="You already have this project">
+      <p>
+        The file contains <strong>{name}</strong>, which is saved in this browser with different
+        content.
+      </p>
+      <div className="mt-5 flex gap-2">
+        <button type="button" className={primary} onClick={() => resolveIncoming('copy')}>
+          Keep both
+        </button>
+        <button type="button" className={secondary} onClick={() => resolveIncoming('replace')}>
+          Replace the saved one
+        </button>
+      </div>
+    </Titled>
+  );
+}
 
 export function Dialogs() {
   const dialog = useUi((s) => s.dialog);
   const setDialog = useUi((s) => s.setDialog);
+  const incoming = useIncoming((s) => s.project);
+  const close = () => {
+    setDialog(null);
+    resolveIncoming(null);
+  };
   return (
-    <Dialog.Root open={dialog !== null} onOpenChange={(open) => !open && setDialog(null)}>
+    <Dialog.Root
+      open={dialog !== null || incoming !== null}
+      onOpenChange={(open) => !open && close()}
+    >
       <Dialog.Portal>
         <Dialog.Overlay className={overlay} />
         <Dialog.Content
           aria-describedby={undefined}
-          className="floating panel-in fixed inset-x-0 top-[14vh] z-30 mx-auto w-[min(560px,92vw)] overflow-hidden"
+          className="floating panel-in fixed inset-x-0 top-[14vh] z-30 mx-auto w-[min(560px,92vw)] overflow-hidden outline-none"
         >
-          {dialog === 'shortcuts' ? (
-            <div className="p-5">
-              <div className="mb-3 flex items-center justify-between">
-                <Dialog.Title className="text-[17px] font-semibold">
-                  Keyboard shortcuts
-                </Dialog.Title>
-                <Dialog.Close asChild>
-                  <IconButton label="Close" icon={X} />
-                </Dialog.Close>
-              </div>
-              <dl>
-                {shortcuts.map(([action, keys]) => (
-                  <div
-                    key={action}
-                    className="flex justify-between border-t border-line py-2.5 first:border-0"
-                  >
-                    <dt>{action}</dt>
-                    <dd className="font-mono text-[13px] text-muted">{keys}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
+          {incoming ? (
+            <IncomingFile name={incoming.name} />
+          ) : dialog === 'shortcuts' ? (
+            <Titled title="Keyboard shortcuts">
+              <ShortcutList />
+            </Titled>
+          ) : dialog === 'projects' ? (
+            <Titled title="Projects">
+              <ProjectList />
+            </Titled>
+          ) : dialog === 'rename' ? (
+            <Titled title="Rename project">
+              <RenameProject />
+            </Titled>
           ) : (
             <>
               <Dialog.Title className="sr-only">Command menu</Dialog.Title>

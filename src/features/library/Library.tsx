@@ -1,7 +1,98 @@
-import { Search } from 'lucide-react';
+import { Search, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { mainFlow } from '@/core/edit/flow';
+import type { LibraryKind } from '@/core/edit/items';
+import type { Project } from '@/core/model/project';
+import { deleteItem, useProject } from '@/state/project';
+import { startDrag } from '../canvas/CanvasNode';
+import { addItem, undoable } from '../canvas/commands';
+import { hueOf, items } from '../items';
+import { IconButton } from '../shell/IconButton';
 import { Panel } from '../shell/Panel';
 
+type Entry = { kind: LibraryKind; id: string; title: string; use: string };
+
+const agents = (n: number) => `${n} agent${n === 1 ? '' : 's'}`;
+
+function entriesOf(project: Project): Entry[] {
+  const steps = mainFlow(project).nodes;
+  const users = (id: string) =>
+    project.agents.filter((a) => a.instructionIds.includes(id) || a.skillIds.includes(id)).length;
+  const inSteps = (id: string) =>
+    steps.filter(
+      (n) => (n.type === 'agent' && n.agentId === id) || (n.type === 'skill' && n.skillId === id),
+    ).length;
+  const use = (id: string, extra?: string) => {
+    const uses = [
+      extra,
+      users(id) > 0 && `On ${agents(users(id))}`,
+      inSteps(id) > 0 && `In ${inSteps(id)} step${inSteps(id) === 1 ? '' : 's'}`,
+    ].filter(Boolean);
+    return uses.join(', ') || 'Not used';
+  };
+  const scopes = { attached: undefined, repository: 'Whole project', files: 'Matching files' };
+  return [
+    ...project.agents.map(({ id, name }) => ({
+      kind: 'agent' as const,
+      id,
+      title: name,
+      use: use(id),
+    })),
+    ...project.instructions.map(({ id, title, scope }) => ({
+      kind: 'instruction' as const,
+      id,
+      title,
+      use: use(id, scopes[scope.type]),
+    })),
+    ...project.skills.map(({ id, title, kind }) => ({ kind, id, title, use: use(id) })),
+  ];
+}
+
+const headings: [LibraryKind, string][] = [
+  ['agent', 'Agents'],
+  ['instruction', 'Instructions'],
+  ['prompt', 'Prompts'],
+  ['skill', 'Skills'],
+];
+
+function Row({ kind, id, title, use }: Entry) {
+  const Icon = items[kind].icon;
+  return (
+    <li className="group relative">
+      <button
+        type="button"
+        draggable
+        title="Drag it to the canvas, or press to add it"
+        className="flex w-full cursor-grab items-center gap-2.5 rounded-xl py-1.5 pr-10 pl-2 text-left hover:bg-raised"
+        onDragStart={(event) => startDrag(event, { kind, id }, title)}
+        onClick={() => addItem({ kind, id })}
+      >
+        <Icon size={17} aria-hidden className="shrink-0" style={{ color: hueOf(kind) }} />
+        <span className="min-w-0">
+          <span className="block truncate font-medium">{title}</span>
+          <span className="block truncate text-[12.5px] text-muted">{use}</span>
+        </span>
+      </button>
+      <IconButton
+        label={`Delete ${title}`}
+        icon={Trash2}
+        className="absolute top-1.5 right-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+        onClick={() => {
+          deleteItem(id);
+          undoable(`${title} deleted from the project`);
+        }}
+      />
+    </li>
+  );
+}
+
 export function Library() {
+  const project = useProject((s) => s.project);
+  const [search, setSearch] = useState('');
+  const all = entriesOf(project);
+  const found = all.filter(({ title }) =>
+    title.toLowerCase().includes(search.trim().toLowerCase()),
+  );
   return (
     <Panel name="library" title="Library">
       <label className="flex h-9 items-center gap-2 rounded-xl bg-raised px-3 text-muted focus-within:outline-2 focus-within:outline-accent">
@@ -10,12 +101,32 @@ export function Library() {
           type="search"
           aria-label="Search library"
           placeholder="Search"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
           className="w-full bg-transparent text-text outline-none placeholder:text-muted"
         />
       </label>
-      <p className="mt-4 text-muted">
-        Nothing here yet. Agents, instructions and skills you create will be listed here to reuse.
-      </p>
+      {found.length === 0 && (
+        <p className="mt-4 text-muted">
+          {all.length === 0
+            ? 'Nothing here yet. Agents, instructions and skills you create will be listed here to reuse.'
+            : 'Nothing matches. Try another word.'}
+        </p>
+      )}
+      {headings.map(([kind, heading]) => {
+        const entries = found.filter((entry) => entry.kind === kind);
+        if (entries.length === 0) return null;
+        return (
+          <section key={kind} className="mt-4">
+            <h3 className="px-2 pb-1 text-[13px] text-muted">{heading}</h3>
+            <ul>
+              {entries.map((entry) => (
+                <Row key={entry.id} {...entry} />
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </Panel>
   );
 }

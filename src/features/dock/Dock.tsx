@@ -1,28 +1,30 @@
 import { Group, Wrench } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { builtInTools } from '@/core/targets/copilot-harness/tools';
-import { useUi } from '@/state/ui';
-import { hueOf, itemKinds, items } from '../items';
+import { startDrag } from '../canvas/CanvasNode';
+import { addItem } from '../canvas/commands';
+import { canAdd, hueOf, itemKinds, items } from '../items';
 
 const button =
-  'relative grid w-[74px] justify-items-center gap-1 rounded-xl pt-2.5 pb-1.5 text-[12px] hover:bg-raised aria-pressed:bg-raised data-[state=open]:bg-raised disabled:opacity-50 disabled:hover:bg-transparent';
+  'relative grid w-[74px] justify-items-center gap-1 rounded-xl pt-2.5 pb-1.5 text-[12px] hover:bg-raised aria-disabled:opacity-45 data-[state=open]:bg-raised disabled:opacity-50 disabled:hover:bg-transparent';
 
 export function Dock() {
-  const picked = useUi((s) => s.picked);
-  const open = useUi((s) => s.inspector.open);
-  const pick = useUi((s) => s.pick);
   return (
     <div role="toolbar" aria-label="Items" className="floating flex gap-0.5 p-1.5">
       {itemKinds.map((kind, i) => {
-        const { icon: Icon, label } = items[kind];
+        const { icon: Icon, label, about, use } = items[kind];
+        const ready = canAdd(kind);
         return (
           <button
             key={kind}
             type="button"
             className={button}
-            aria-pressed={open && picked === kind}
+            aria-disabled={!ready}
             aria-keyshortcuts={`${i + 1}`}
-            onClick={() => pick(kind)}
+            title={ready ? `${about} ${use}` : `${about} This cannot be added yet.`}
+            draggable={ready}
+            onDragStart={(event) => startDrag(event, { kind }, label)}
+            onClick={() => addItem({ kind })}
           >
             <Icon size={20} aria-hidden style={{ color: hueOf(kind) }} />
             {label}
@@ -57,7 +59,7 @@ export function Dock() {
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
-      <button type="button" className={button} disabled title="Select items on the canvas first">
+      <button type="button" className={button} disabled title="Groups cannot be added yet">
         <Group size={20} aria-hidden className="text-muted" />
         Group
       </button>

@@ -26,9 +26,11 @@
   background: color-mix(in srgb, var(--hue) 16%, var(--surface));
 }
 .al-title {
+  overflow: hidden;
   font-size: 15px;
   font-weight: 600;
   line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 .al-node p {
   margin-top: 8px;
@@ -68,7 +70,56 @@
   font-weight: 500;
 }
 .al-agent li svg {
+  flex: none;
   color: var(--hue);
+}
+.al-agent li {
+  max-width: 100%;
+}
+.al-agent li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.al-agent li[draggable="true"] {
+  cursor: grab;
+}
+.al-agent li.al-slot {
+  padding: 0;
+  background: none;
+}
+.al-agent li.al-slot svg {
+  color: inherit;
+}
+.al-attach {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 27px;
+  padding: 0 9px 0 7px;
+  color: var(--muted);
+  border: 1.5px dashed var(--wire);
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.al-attach:hover {
+  color: var(--text);
+  border-color: var(--text);
+}
+.al-count {
+  display: none;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.al-landed {
+  animation: land var(--settle) var(--ease);
+}
+@keyframes land {
+  from {
+    transform: scale(1.25);
+  }
 }
 
 /* Instruction: a page with a folded corner */
@@ -372,4 +423,112 @@
   right: auto;
   left: calc(100% + 10px);
   transform: translateY(-50%);
+}
+
+/* On the canvas */
+.al-node[data-look="over"] {
+  outline: 3.5px solid var(--accent);
+  outline-offset: 4px;
+}
+.react-flow__node:focus-visible {
+  border-radius: 20px;
+  outline: 2px solid var(--accent);
+  outline-offset: 7px;
+}
+/* The card draws its own ring, and this box would show square corners. */
+.react-flow__nodesselection-rect {
+  border: 1.5px dashed var(--accent);
+  background: transparent;
+  border-radius: 24px;
+}
+.react-flow__handle {
+  width: 13px;
+  height: 13px;
+  background: var(--surface);
+  border: 2.5px solid var(--wire);
+  transition: border-color var(--quick);
+}
+.react-flow__handle::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+}
+/* The arrow already shows where a line arrives. */
+.react-flow__handle-left {
+  opacity: 0;
+}
+.react-flow__handle-left:is(.connectingto, :hover) {
+  opacity: 1;
+}
+.react-flow__handle:hover,
+.react-flow__handle.connectingfrom {
+  border-color: var(--accent);
+}
+/* The compact outlines start or end outside their box. */
+.react-flow__node[data-kind="mcp"] .react-flow__handle-left {
+  left: 0;
+}
+.al-line {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: all;
+}
+.al-line[data-active="true"] {
+  z-index: 1001;
+}
+.al-line-text {
+  padding: 2px 9px;
+  background: var(--surface);
+  border-radius: 11px;
+  box-shadow: var(--lift);
+  font-size: 12px;
+  font-weight: 600;
+}
+.al-line > button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--muted);
+  background: var(--surface);
+  border-radius: 50%;
+  box-shadow: var(--lift);
+}
+.al-line > button::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.al-line > button:hover,
+.al-line[data-active="true"] > button {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+/* Zoom levels. Far: name and icon. Middle: description and counts. Near: every attached item. */
+[data-zoom="middle"] .al-agent ul,
+[data-zoom="far"] :is(.al-node p, .al-node ul, .al-count) {
+  display: none;
+}
+[data-zoom="middle"] .al-count {
+  display: block;
+}
+[data-zoom="far"] .al-title {
+  font-size: 25px;
+  line-height: 1.15;
+}
+[data-zoom="far"] .al-mark {
+  width: 48px;
+  height: 48px;
+}
+[data-zoom="far"] .al-mark svg {
+  width: 28px;
+  height: 28px;
+}
+[data-zoom="far"] .al-line > button {
+  display: none;
 }

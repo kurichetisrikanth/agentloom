@@ -1,11 +1,18 @@
 import { ReactFlowProvider } from '@xyflow/react';
 import { Tabs } from 'radix-ui';
 import type { ReactNode } from 'react';
+import { Toaster } from 'sonner';
+import { mainFlow } from '@/core/edit/flow';
+import { useSave } from '@/state/autosave';
+import { useCanvas } from '@/state/canvas';
+import { useProject } from '@/state/project';
 import { useUi, type View } from '@/state/ui';
-import { Canvas, ZoomBar } from '../canvas/Canvas';
+import { Canvas, MapAndZoom } from '../canvas/Canvas';
+import { Picker } from '../canvas/Picker';
 import { Dock } from '../dock/Dock';
 import { Inspector } from '../inspector/Inspector';
 import { Library } from '../library/Library';
+import { SaveNotice } from '../projects/SaveNotice';
 import { Dialogs } from './Dialogs';
 import { useShortcuts } from './shortcuts';
 import { OpenPanel, TopBar } from './TopBar';
@@ -25,6 +32,12 @@ export function Shell() {
   useShortcuts();
   const { view, setView, focusMode, setFocusMode, library, inspector } = useUi();
   const tools = view === 'design' && !focusMode;
+  const projectId = useProject((s) => s.project.id);
+  const isEmpty = useProject((s) => mainFlow(s.project).nodes.length <= 2);
+  const ready = useSave((s) => s.ready);
+  // Appears with a selection. When docked it stays, so the canvas does not jump.
+  const hasSelection = useCanvas((s) => s.nodes.length > 0);
+  if (!ready) return null;
   return (
     <ReactFlowProvider>
       <Tabs.Root
@@ -33,14 +46,16 @@ export function Shell() {
         className="flex h-full overflow-hidden"
       >
         {tools && library.open && library.docked && <Library />}
-        <main className="relative min-w-0 flex-1">
+        <main className="@container relative min-w-0 flex-1">
           {!focusMode && <TopBar />}
+          <SaveNotice />
           <Tabs.Content value="design" className="absolute inset-0" tabIndex={-1}>
-            <Canvas />
-            {!focusMode && (
-              <Empty title="This workflow is empty">
-                Choose an item in the dock below to see what you can build with.
-              </Empty>
+            <Canvas key={projectId} />
+            {!focusMode && isEmpty && (
+              <p className="pointer-events-none absolute inset-x-0 top-[62%] text-center text-muted">
+                Press <kbd className="font-mono text-text">1</kbd> or drag an agent onto the line to
+                add the first step.
+              </p>
             )}
           </Tabs.Content>
           <Tabs.Content value="files" className="absolute inset-0">
@@ -59,13 +74,15 @@ export function Shell() {
                 <OpenPanel name="library">Library</OpenPanel>
               </div>
               <div className="absolute top-[72px] right-4 z-10">
-                <OpenPanel name="inspector">Inspector</OpenPanel>
+                {hasSelection && <OpenPanel name="inspector">Inspector</OpenPanel>}
               </div>
               {library.open && !library.docked && <Library />}
-              {inspector.open && !inspector.docked && <Inspector />}
-              <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex flex-wrap-reverse items-end justify-center gap-3 *:pointer-events-auto">
+              {hasSelection && inspector.open && !inspector.docked && <Inspector />}
+              <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex justify-center *:pointer-events-auto">
                 <Dock />
-                <ZoomBar />
+              </div>
+              <div className="absolute right-4 bottom-[100px] @min-[1260px]:bottom-4">
+                <MapAndZoom />
               </div>
             </>
           )}
@@ -82,6 +99,21 @@ export function Shell() {
         {tools && inspector.open && inspector.docked && <Inspector />}
       </Tabs.Root>
       <Dialogs />
+      <Picker />
+      <Toaster
+        position="bottom-center"
+        offset={{ bottom: 104 }}
+        style={{ fontFamily: 'inherit' }}
+        duration={5000}
+        toastOptions={{
+          unstyled: true,
+          classNames: {
+            toast: 'floating flex w-max max-w-[90vw] items-center gap-4 px-4 py-2.5',
+            description: 'text-[13px] text-muted',
+            actionButton: 'font-semibold underline underline-offset-4',
+          },
+        }}
+      />
     </ReactFlowProvider>
   );
 }

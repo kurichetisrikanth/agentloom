@@ -1,0 +1,79 @@
+import { mainFlow } from '@/core/edit/flow';
+import {
+  attachProblem,
+  placeInstructionProblem,
+  type Source,
+  type StepKind,
+} from '@/core/edit/items';
+import type { Project } from '@/core/model/project';
+import type { Dragged, Over } from '@/state/canvas';
+import { items } from '../items';
+
+/** What a drop here would do, or why it is not possible. */
+export type Drop =
+  | { ok: true; text: string; action: 'step'; source: Source & { kind: StepKind }; edgeId?: string }
+  | { ok: true; text: string; action: 'place'; id?: string }
+  | { ok: true; text: string; action: 'attach'; agentId: string; source: Source }
+  | { ok: false; text: string };
+
+const no = (text: string): Drop => ({ ok: false, text });
+
+export function isSource(dragged: Dragged): dragged is Source {
+  return ['agent', 'instruction', 'prompt', 'skill'].includes(dragged.kind);
+}
+
+export function checkDrop(project: Project, dragged: Dragged, over: Exclude<Over, null>): Drop {
+  const label = items[dragged.kind].label;
+  if (!isSource(dragged)) return no(`${label} cannot be added yet.`);
+  const { kind, id } = dragged;
+  const source = { kind, ...(id && { id }) };
+  const name = label.toLowerCase();
+
+  if (over.type === 'node') {
+    const node = mainFlow(project).nodes.find((item) => item.id === over.id);
+    if (kind === 'agent') return no('Drop an agent on empty canvas or on a line.');
+    if (node?.type !== 'agent') return no(`Only agents can carry ${name}s.`);
+    const problem = attachProblem(project, node.agentId, source);
+    if (problem) return no(problem);
+    const agent = project.agents.find((item) => item.id === node.agentId);
+    return {
+      ok: true,
+      text: `Attach to ${agent?.name}`,
+      action: 'attach',
+      agentId: node.agentId,
+      source,
+    };
+  }
+  if (over.type === 'edge') {
+    const line = mainFlow(project).edges.find((edge) => edge.id === over.id);
+    if (line?.maxAttempts) return no('A step cannot be added to a retry line.');
+  }
+  if (kind === 'instruction') {
+    if (over.type === 'edge') return no('An instruction is not a step. Drop it on an agent.');
+    const problem = placeInstructionProblem(project, id);
+    if (problem) return no(problem);
+    return {
+      ok: true,
+      text: 'Use for the whole project. Drop it on an agent to attach it.',
+      action: 'place',
+      ...(id && { id }),
+    };
+  }
+  const step = { kind, ...(id && { id }) };
+  if (over.type === 'edge') {
+    return {
+      ok: true,
+      text: `Insert the ${name} here`,
+      action: 'step',
+      source: step,
+      edgeId: over.id,
+    };
+  }
+  const hint = kind === 'agent' ? 'a line to insert it' : 'an agent to attach it';
+  return {
+    ok: true,
+    text: `Add as a step. Drop it on ${hint}.`,
+    action: 'step',
+    source: step,
+  };
+}

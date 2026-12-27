@@ -84,4 +84,8 @@ export const items: Record<ItemKind, ItemInfo> = {
   },
 };
 
+/** Item types that can be placed or attached so far. */
+export const canAdd = (kind: ItemKind) =>
+  ['agent', 'instruction', 'prompt', 'skill'].includes(kind);
+
 export const hueOf = (kind: ItemKind) => (kind === 'gate' ? 'var(--gate-ink)' : `var(--${kind})`);
