@@ -1,14 +1,23 @@
 import { Group, Wrench } from 'lucide-react';
 import { Popover } from 'radix-ui';
-import { builtInTools } from '@/core/targets/copilot-harness/tools';
+import { mainFlow } from '@/core/edit/flow';
+import { useCanvas } from '@/state/canvas';
+import { useProject } from '@/state/project';
 import { startDrag } from '../canvas/CanvasNode';
 import { addItem } from '../canvas/commands';
+import { ToolSwitches } from '../inspector/Tools';
 import { canAdd, hueOf, itemKinds, items } from '../items';
 
 const button =
   'relative grid w-[74px] justify-items-center gap-1 rounded-xl pt-2.5 pb-1.5 text-[12px] hover:bg-raised aria-disabled:opacity-45 data-[state=open]:bg-raised disabled:opacity-50 disabled:hover:bg-transparent';
 
 export function Dock() {
+  const project = useProject((s) => s.project);
+  const only = useCanvas((s) => (s.nodes.length === 1 ? s.nodes[0] : undefined));
+  const dragging = useCanvas((s) => s.dragged?.kind === 'tool');
+  const step = mainFlow(project).nodes.find((node) => node.id === only);
+  const agent =
+    step?.type === 'agent' ? project.agents.find((item) => item.id === step.agentId) : undefined;
   return (
     <div role="toolbar" aria-label="Items" className="floating flex gap-0.5 p-1.5">
       {itemKinds.map((kind, i) => {
@@ -45,17 +54,20 @@ export function Dock() {
             side="top"
             sideOffset={14}
             aria-label="Built-in tools"
-            className="floating panel-in z-20 w-72 origin-bottom p-4"
+            // Out of the way while a tool is dragged. Removing it would end the drag.
+            data-dragging={dragging}
+            className="floating panel-in z-20 max-h-[70vh] w-88 origin-bottom overflow-y-auto p-4 data-[dragging=true]:pointer-events-none data-[dragging=true]:opacity-0"
           >
-            <h2 className="mb-2 font-semibold">Built-in tools</h2>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
-              {builtInTools.map((tool) => (
-                <div key={tool.name} className="contents">
-                  <dt className="font-mono text-[13px]">{tool.name}</dt>
-                  <dd className="text-muted">{tool.about}</dd>
-                </div>
-              ))}
-            </dl>
+            <h2 className="font-semibold">Built-in tools</h2>
+            <p className="mb-3 text-[12.5px] text-muted">
+              {agent
+                ? `What ${agent.name} may do. You can also drag a tool onto another agent.`
+                : 'Drag a tool onto an agent, or select an agent to switch its tools.'}
+            </p>
+            <ToolSwitches
+              agent={agent}
+              onDrag={(event, tool) => startDrag(event, { kind: 'tool', id: tool }, tool)}
+            />
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>

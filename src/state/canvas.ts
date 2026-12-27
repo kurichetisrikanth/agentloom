@@ -1,11 +1,12 @@
 import { create } from 'zustand';
+import { type At, find } from '@/core/edit/fields';
 import { cardId, mainFlow, type XY } from '@/core/edit/flow';
-import type { Project } from '@/core/model/project';
+import type { BuiltInTool, Project } from '@/core/model/project';
 import type { ItemKind } from '@/features/items';
 import { useProject } from './project';
 
-/** An item from the dock, or with an ID one that exists. */
-export type Dragged = { kind: ItemKind; id?: string };
+/** An item from the dock, or with an ID one that exists. The ID of a built-in tool is its name. */
+export type Dragged = { kind: ItemKind; id?: string } | { kind: 'tool'; id: BuiltInTool };
 /** What the pointer is over during a drag. */
 export type Over =
   { type: 'canvas' } | { type: 'node'; id: string } | { type: 'edge'; id: string } | null;
@@ -20,6 +21,8 @@ export type Picker = { at?: XY } & (
 type CanvasState = {
   nodes: string[];
   edges: string[];
+  /** A library item shown in the inspector instead of the selection. */
+  item: At | null;
   /** Goes up when the selected node should also get keyboard focus. */
   focusRequest: number;
   dragged: Dragged | null;
@@ -33,6 +36,7 @@ type CanvasState = {
 export const useCanvas = create<CanvasState>()(() => ({
   nodes: [],
   edges: [],
+  item: null,
   focusRequest: 0,
   dragged: null,
   over: null,
@@ -41,11 +45,16 @@ export const useCanvas = create<CanvasState>()(() => ({
 }));
 
 export const select = (nodes: string[], edges: string[] = []) =>
-  useCanvas.setState({ nodes, edges });
+  useCanvas.setState({ nodes, edges, item: null });
 
 /** Selects and moves keyboard focus there, for changes made with the keyboard. */
 export const selectAndFocus = (id: string) =>
-  useCanvas.setState((s) => ({ nodes: [id], edges: [], focusRequest: s.focusRequest + 1 }));
+  useCanvas.setState((s) => ({
+    nodes: [id],
+    edges: [],
+    item: null,
+    focusRequest: s.focusRequest + 1,
+  }));
 
 export const openPicker = (picker: Picker | null) => useCanvas.setState({ picker });
 
@@ -64,12 +73,13 @@ export const canvasIds = (project: Project) => [
 
 // Undo, redo and delete can remove what is selected.
 useProject.subscribe(({ project }) => {
-  const { nodes, edges } = useCanvas.getState();
+  const { nodes, edges, item } = useCanvas.getState();
+  if (item && !find(project, item)) useCanvas.setState({ item: null });
   const ids = new Set(canvasIds(project));
   const lines = new Set(mainFlow(project).edges.map((edge) => edge.id));
   if (nodes.every((id) => ids.has(id)) && edges.every((id) => lines.has(id))) return;
-  select(
-    nodes.filter((id) => ids.has(id)),
-    edges.filter((id) => lines.has(id)),
-  );
+  useCanvas.setState({
+    nodes: nodes.filter((id) => ids.has(id)),
+    edges: edges.filter((id) => lines.has(id)),
+  });
 });

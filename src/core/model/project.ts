@@ -60,6 +60,8 @@ export const skillSchema = z.strictObject({
   title: line.min(1),
   /** A prompt runs only when the user asks for it. */
   kind: z.enum(['skill', 'prompt']),
+  /** Already set up at work, so it is referred to by its command name and no file is written. */
+  existing: z.boolean().optional(),
   description: z.string(),
   body: z.string(),
   argumentHint: line.optional(),

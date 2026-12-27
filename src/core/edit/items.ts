@@ -1,4 +1,4 @@
-import type { Agent, FlowNode, Instruction, Project, Skill } from '../model/project.ts';
+import type { Agent, FlowNode, Instruction, McpServer, Project, Skill } from '../model/project.ts';
 import {
   cardId,
   downstream,
@@ -16,7 +16,7 @@ import {
 } from './flow.ts';
 import { slugify, unique } from './names.ts';
 
-export type StepKind = 'agent' | 'prompt' | 'skill';
+export type StepKind = 'agent' | 'prompt' | 'skill' | 'mcp';
 export type LibraryKind = StepKind | 'instruction';
 /** Something to place or attach. With an ID it is an item that already exists. */
 export type Source = { kind: LibraryKind; id?: string };
@@ -28,7 +28,11 @@ const labels: Record<LibraryKind, string> = {
   instruction: 'Instruction',
   prompt: 'Prompt',
   skill: 'Skill',
+  mcp: 'MCP server',
 };
+/** What an item is called in the middle of a sentence. */
+export const nounOf = (kind: LibraryKind) =>
+  kind === 'mcp' ? 'MCP server' : labels[kind].toLowerCase();
 
 const slugsOf = {
   agents: (project: Project) => project.agents.map((item) => item.slug),
@@ -132,6 +136,15 @@ function createSkill(project: Project, kind: Skill['kind'], newId: NewId) {
   return { project: { ...project, skills: [...project.skills, skill] }, id: skill.id };
 }
 
+/** The app cannot see the servers at work, so names start as placeholders the run guide lists. */
+function createServer(project: Project, newId: NewId) {
+  const taken = new Set(project.mcpServers.map((item) => item.name));
+  let name = '{{MCP_SERVER}}';
+  for (let n = 2; taken.has(name); n++) name = `{{MCP_SERVER_${n}}}`;
+  const server: McpServer = { id: newId(), name, connection: { type: 'existing' } };
+  return { project: { ...project, mcpServers: [...project.mcpServers, server] }, id: server.id };
+}
+
 export const setScope = (project: Project, id: string, scope: Instruction['scope']): Project => ({
   ...project,
   instructions: project.instructions.map((item) => (item.id === id ? { ...item, scope } : item)),
@@ -153,6 +166,12 @@ export function addStep(
     const agent = source.id ? { project, id: source.id } : createAgent(project, newId);
     draft = agent.project;
     node = { id, type: 'agent', agentId: agent.id, task: '' };
+  } else if (source.kind === 'mcp') {
+    // Names are entered once and reused, so a new step starts with the server used last.
+    const known = source.id ?? project.mcpServers.at(-1)?.id;
+    const server = known ? { project, id: known } : createServer(project, newId);
+    draft = server.project;
+    node = { id, type: 'mcp', serverId: server.id, tool: '{{MCP_TOOL}}', task: '' };
   } else if (source.id || source.kind === 'skill') {
     const skill = source.id ? { project, id: source.id } : createSkill(project, 'skill', newId);
     draft = skill.project;
@@ -229,8 +248,13 @@ export function attachProblem(project: Project, agentId: string, source: Source)
   const agent = project.agents.find((item) => item.id === agentId);
   if (!agent) return 'Only agents can carry other items.';
   if (source.kind === 'agent') return 'An agent cannot carry another agent.';
-  if (source.id && [...agent.instructionIds, ...agent.skillIds].includes(source.id)) {
-    return `${agent.name} already has this ${labels[source.kind].toLowerCase()}.`;
+  const carried = [
+    ...agent.instructionIds,
+    ...agent.skillIds,
+    ...agent.mcp.map((entry) => entry.serverId),
+  ];
+  if (source.id && carried.includes(source.id)) {
+    return `${agent.name} already has this ${nounOf(source.kind)}.`;
   }
   return null;
 }
@@ -238,6 +262,7 @@ export function attachProblem(project: Project, agentId: string, source: Source)
 /** Attaches an item to an agent. An existing item is shared, never copied. */
 export function attach(project: Project, agentId: string, source: Source, newId: NewId): Project {
   if (attachProblem(project, agentId, source)) return project;
+  if (source.kind === 'mcp') return attachServer(project, agentId, source.id, newId);
   let draft = project;
   let id = source.id;
   const isInstruction = source.kind === 'instruction';
@@ -260,6 +285,23 @@ export function attach(project: Project, agentId: string, source: Source, newId:
   };
 }
 
+/** Gives an agent every tool of a server. The user can narrow it to some tools. */
+function attachServer(project: Project, agentId: string, id: string | undefined, newId: NewId) {
+  const has = project.agents.find((agent) => agent.id === agentId)?.mcp ?? [];
+  const known =
+    id ??
+    project.mcpServers.findLast((server) => !has.some((entry) => entry.serverId === server.id))?.id;
+  const server = known ? { project, id: known } : createServer(project, newId);
+  return {
+    ...server.project,
+    agents: server.project.agents.map((agent) =>
+      agent.id === agentId
+        ? { ...agent, mcp: [...agent.mcp, { serverId: server.id, tools: '*' as const }] }
+        : agent,
+    ),
+  };
+}
+
 export const detach = (project: Project, agentId: string, itemId: string): Project => ({
   ...project,
   agents: project.agents.map((agent) =>
@@ -268,6 +310,7 @@ export const detach = (project: Project, agentId: string, itemId: string): Proje
           ...agent,
           instructionIds: agent.instructionIds.filter((id) => id !== itemId),
           skillIds: agent.skillIds.filter((id) => id !== itemId),
+          mcp: agent.mcp.filter((entry) => entry.serverId !== itemId),
         }
       : agent,
   ),
@@ -325,27 +368,21 @@ export function remove(project: Project, canvasIds: string[], edgeIds: string[] 
 
 /** Deletes an item from the project, with every use of it. */
 export function deleteItem(project: Project, id: string): Project {
-  const uses = mainFlow(project).nodes.filter(
-    (node) =>
-      (node.type === 'agent' && node.agentId === id) ||
-      (node.type === 'skill' && node.skillId === id),
-  );
+  const usesIt = (node: FlowNode) =>
+    (node.type === 'agent' && node.agentId === id) ||
+    (node.type === 'skill' && node.skillId === id) ||
+    (node.type === 'mcp' && node.serverId === id);
+  const uses = mainFlow(project).nodes.filter(usesIt);
   let draft = remove(project, [...uses.map((node) => node.id), cardId(id)]);
   for (const agent of draft.agents) draft = detach(draft, agent.id, id);
   // Sub-flows cannot be edited yet, so an item they use has to stay.
-  const kept = draft.flows.some((flow) =>
-    flow.nodes.some(
-      (node) =>
-        (node.type === 'agent' && node.agentId === id) ||
-        (node.type === 'skill' && node.skillId === id),
-    ),
-  );
-  if (kept) return project;
+  if (draft.flows.some((flow) => flow.nodes.some(usesIt))) return project;
   return {
     ...draft,
     agents: draft.agents.filter((item) => item.id !== id),
     instructions: draft.instructions.filter((item) => item.id !== id),
     skills: draft.skills.filter((item) => item.id !== id),
+    mcpServers: draft.mcpServers.filter((item) => item.id !== id),
   };
 }
 
@@ -364,17 +401,22 @@ function renamed(
   return unique(slugify(name) || fallback, others, '-');
 }
 
-/** Renames an agent, instruction, skill or prompt step. An empty name is ignored. */
+/** Renames an agent, instruction, skill, workflow or prompt step. An empty name is ignored. */
 export function rename(project: Project, id: string, text: string): Project {
   const name = text.replace(/[\r\n]+/g, ' ');
   if (!name.trim()) return project;
-  const flow = mainFlow(project);
   return {
-    ...withFlow(project, {
+    ...project,
+    flows: project.flows.map((flow) => ({
+      ...flow,
+      ...(flow.id === id && {
+        name,
+        slug: renamed(project, 'skills', flow, flow.name, name, 'workflow'),
+      }),
       nodes: flow.nodes.map((node) =>
         node.id === id && node.type === 'prompt' ? { ...node, title: name } : node,
       ),
-    }),
+    })),
     agents: project.agents.map((item) =>
       item.id === id
         ? { ...item, name, slug: renamed(project, 'agents', item, item.name, name, 'agent') }

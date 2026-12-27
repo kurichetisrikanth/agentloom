@@ -1,3 +1,4 @@
+import { placeholders } from '@/core/compile/markdown';
 import { instructionIdOf, mainFlow } from '@/core/edit/flow';
 import type { Project } from '@/core/model/project';
 import { type ItemKind, items } from '../items';
@@ -72,7 +73,9 @@ export function describeItem(project: Project, canvasId: string): Described | nu
     }
     case 'mcp': {
       const server = project.mcpServers.find((item) => item.id === node.serverId);
-      return about('mcp', server?.name ?? '', node.tool);
+      const named = (text = '') => (placeholders(text).length > 0 ? '' : text);
+      const preview = named(node.tool) || 'Name the tool in the inspector';
+      return about('mcp', named(server?.name) || 'MCP tool', preview);
     }
     case 'gate':
       return about('gate', node.title);

@@ -68,6 +68,8 @@ export function AgentNode(
               key={`${item.kind}-${item.id ?? item.label}`}
               className={cn(p.onDragItem && 'nodrag nopan', item.id === p.landed && 'al-landed')}
               style={{ '--hue': hueOf(item.kind) } as CSSProperties}
+              data-item={item.id}
+              data-kind={item.kind}
               draggable={!!p.onDragItem}
               onDragStart={(event) => p.onDragItem?.(event, item)}
             >

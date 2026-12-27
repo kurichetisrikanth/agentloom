@@ -12,7 +12,7 @@ VS Code runs agents through a "harness". The older **Local** harness is deprecat
 | Instruction, attached | Inside the agent's file | Markdown |
 | Instruction, repository-wide | `MERGE-copilot-instructions.md` at the ZIP root: a block to merge into `.github/copilot-instructions.md` | Markdown |
 | Instruction, file pattern | `.github/instructions/<slug>.instructions.md` | Markdown |
-| Skill | `.github/skills/<slug>/SKILL.md` | Markdown |
+| Skill | `.github/skills/<slug>/SKILL.md`. Nothing for a skill that already exists at work: agents and steps refer to it by name | Markdown |
 | Prompt | `.github/skills/<slug>/SKILL.md`, manual only. If attached to an agent, its text is also written into that agent's file | Markdown |
 | Tools | `tools` in the agent | - |
 | MCP server (opt-in) | `.mcp.json` at the project root | JSON |
@@ -170,7 +170,7 @@ Repository-wide text goes in `.github/copilot-instructions.md`, which needs no f
 | V01 | Error | Agent has no description or role |
 | V02 | Error | Two items would create the same path (compare ignoring case) |
 | V03 | Error | Skill name is not lowercase letters, numbers and hyphens, or is over 64 characters |
-| V04 | Error | Skill description is missing, or over 1024 characters |
+| V04 | Error | Skill description is missing, or over 1024 characters. Does not apply to a skill that already exists at work |
 | V05 | Error | Text looks like a secret |
 | V06 | Error | Step cannot be reached, or a loop has no limit |
 | V07 | Error | Agent used on both sides of a strict gate |
@@ -188,6 +188,7 @@ Repository-wide text goes in `.github/copilot-instructions.md`, which needs no f
 | V19 | Error | Agent used in more than one step of a Guided workflow. If V07 also applies, show only V07 |
 | V20 | Error | Agent text over 30,000 characters, the maximum in GitHub's custom agent reference |
 | V21 | Warning | Agent text uses a variable name that Copilot fills in itself, such as `{{cwd}}` |
+| V22 | Warning | Instruction, prompt or skill has no text. Proposed in Phase 4 |
 
 ## Sources
 

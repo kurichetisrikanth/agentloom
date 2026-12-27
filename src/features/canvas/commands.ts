@@ -1,6 +1,7 @@
 import type { ReactFlowInstance } from '@xyflow/react';
 import { toast } from 'sonner';
 import { clipFromText, clipToText, extract } from '@/core/edit/clip';
+import type { At } from '@/core/edit/fields';
 import {
   cardId,
   connectProblem,
@@ -19,6 +20,7 @@ import {
   useCanvas,
 } from '@/state/canvas';
 import * as store from '@/state/project';
+import { useUi } from '@/state/ui';
 import { items } from '../items';
 import { describeItem } from './describe';
 import { checkDrop, isSource } from './drop';
@@ -113,6 +115,7 @@ export function attachWithNotice(agentId: string, source: Source) {
 
 /** Adds an item from the dock, library or command menu, at the place that fits the selection. */
 export function addItem(dragged: Dragged) {
+  if (dragged.kind === 'tool') return;
   if (!isSource(dragged)) return notify(`${items[dragged.kind].label} cannot be added yet.`);
   const project = store.currentProject();
   const { kind, id } = dragged;
@@ -148,8 +151,10 @@ export function addItem(dragged: Dragged) {
 function attachAndLand(agentId: string, source: Source) {
   store.attach(agentId, source);
   const agent = store.currentProject().agents.find((item) => item.id === agentId);
-  const list = source.kind === 'instruction' ? agent?.instructionIds : agent?.skillIds;
-  const itemId = list?.at(-1);
+  const itemId =
+    source.kind === 'mcp'
+      ? agent?.mcp.at(-1)?.serverId
+      : (source.kind === 'instruction' ? agent?.instructionIds : agent?.skillIds)?.at(-1);
   if (itemId) useCanvas.setState({ landed: { agentId, itemId } });
 }
 
@@ -165,11 +170,39 @@ export function drop(point: XY) {
   if (result.action === 'attach') {
     attachAndLand(result.agentId, result.source);
     if (over.type === 'node') select([over.id]);
+  } else if (result.action === 'tool') {
+    store.setTool(result.agentId, result.tool, true);
+    if (over.type === 'node') select([over.id]);
+    const agent = store.currentProject().agents.find((item) => item.id === result.agentId);
+    undoable(`${agent?.name} can use ${result.tool}`);
   } else if (result.action === 'place') {
     selectAndFocus(store.placeInstruction(result.id, at));
   } else {
     const place = result.edgeId ? { at, edgeId: result.edgeId } : { at };
     selectAndFocus(store.addStep(result.source, place));
+  }
+}
+
+/** Shows a library item in the inspector. The selection on the canvas stays. */
+export function openItem(at: At) {
+  useCanvas.setState({ item: at });
+  useUi.getState().setPanel('inspector', { open: true });
+}
+
+/** Shows the item a problem is about: on the canvas if it is there, or else in the inspector. */
+export function goTo(itemId: string) {
+  const project = store.currentProject();
+  useUi.getState().setView('design');
+  useUi.getState().setPanel('inspector', { open: true });
+  const { nodes, id: flowId } = mainFlow(project);
+  const node = nodes.find(
+    (item) => item.id === itemId || (item.type === 'agent' && item.agentId === itemId),
+  );
+  if (node) return selectAndFocus(node.id);
+  if (itemId === flowId) return selectAndFocus('start');
+  if (canvasIds(project).includes(cardId(itemId))) return selectAndFocus(cardId(itemId));
+  for (const list of ['agents', 'instructions', 'skills', 'mcpServers'] as const) {
+    if (project[list].some((item) => item.id === itemId)) return openItem({ list, id: itemId });
   }
 }
 

@@ -35,7 +35,7 @@ Use **Node 24, version 24.15 or newer**, on the laptop and in CI. Vitest 5, jsdo
 | Animation | Motion | 15.0 | Node, panel and drop feedback. Not installed yet: CSS is enough up to Phase 3 |
 | Icons | lucide-react | 1.96 | One consistent set |
 | Command menu | cmdk | 1.1 | Ctrl/Cmd+K |
-| Text editor | CodeMirror 6 through `@uiw/react-codemirror`, with `@codemirror/lang-markdown` | 4.25 / 6.5 | Lighter than Monaco |
+| Text editor | CodeMirror 6 through `@uiw/react-codemirror`, with `@codemirror/lang-markdown` | 4.25 / 6.5 | Lighter than Monaco. Loaded when first opened |
 | Panels | react-resizable-panels | 4.28 | Resizable palette, inspector and preview |
 | Notifications | sonner | 2.0 | Toasts |
 

@@ -36,7 +36,7 @@ export function Shell() {
   const isEmpty = useProject((s) => mainFlow(s.project).nodes.length <= 2);
   const ready = useSave((s) => s.ready);
   // Appears with a selection. When docked it stays, so the canvas does not jump.
-  const hasSelection = useCanvas((s) => s.nodes.length > 0);
+  const hasSelection = useCanvas((s) => s.nodes.length > 0 || s.item !== null);
   if (!ready) return null;
   return (
     <ReactFlowProvider>

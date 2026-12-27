@@ -27,7 +27,10 @@ function act(pick: (max: number) => number) {
   const agent = one(project.agents)?.id ?? '';
   const skill = one(project.skills);
   const instruction = one(project.instructions)?.id;
-  const kind = one(['agent', 'prompt', 'skill'] as const) ?? 'agent';
+  const kind = one(['agent', 'prompt', 'skill', 'mcp'] as const) ?? 'agent';
+  const server = one(project.mcpServers)?.id;
+  const step = one(flow.nodes.filter((item) => item.type === 'prompt'))?.id ?? '';
+  const text = one(['', 'Some text', '# Heading\n- item']) ?? '';
   const actions = [
     () => store.addStep({ kind }, { after: node }),
     () => store.addStep({ kind }, { edgeId: one(flow.edges)?.id ?? '' }),
@@ -44,6 +47,17 @@ function act(pick: (max: number) => number) {
     () => store.remove([], [one(flow.edges)?.id ?? '']),
     () => store.deleteItem(skill?.id ?? ''),
     () => store.renameProject(`Project ${pick(99)}`),
+    () => store.setField({ list: 'agents', id: agent }, one(['role', 'model']) ?? '', text),
+    () => store.setField({ list: 'steps', id: node }, 'expect', pick(2) ? 'A plan' : ''),
+    () => store.setTool(agent, one(['read', 'edit', 'web'] as const) ?? 'read', pick(2) === 1),
+    () => store.attach(agent, { kind: 'mcp', ...(server && { id: server }) }),
+    () => store.setServerTools(agent, server ?? '', pick(2) ? '*' : ['find']),
+    () => store.deleteItem(server ?? ''),
+    () => store.changeScope(instruction ?? '', { type: 'files', applyTo: '**/*.ts' }),
+    () => store.changeScope(instruction ?? '', { type: 'repository' }),
+    () => store.moveUp(agent, skill?.id ?? ''),
+    () => step && store.savePrompt(step),
+    () => store.setMode(pick(2) ? 'guided' : 'command'),
   ];
   one(actions)?.();
 }

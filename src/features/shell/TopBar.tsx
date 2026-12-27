@@ -42,6 +42,9 @@ function ProjectMenu() {
           <DropdownMenu.Item className={entry} onSelect={() => setDialog('rename')}>
             Rename
           </DropdownMenu.Item>
+          <DropdownMenu.Item className={entry} onSelect={() => setDialog('settings')}>
+            Project settings
+          </DropdownMenu.Item>
           <DropdownMenu.Separator className="mx-3 my-1.5 h-px bg-line" />
           <DropdownMenu.Item className={entry} onSelect={openFile}>
             Open a project file
@@ -152,9 +155,8 @@ export function TopBar() {
         </button>
         <button
           type="button"
-          disabled
-          title="There is nothing to export yet"
-          className="h-9 rounded-full bg-accent px-4.5 font-semibold text-on-accent disabled:opacity-45"
+          className="h-9 rounded-full bg-accent px-4.5 font-semibold text-on-accent"
+          onClick={() => setDialog('export')}
         >
           Export
         </button>

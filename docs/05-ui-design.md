@@ -24,7 +24,7 @@
 - The canvas runs edge to edge. Panels float above it and can be docked or hidden.
 - **Dock** at the bottom centre: every item type, by drag or click. Keys `1` to `9`, in order: Agent, Instruction, Prompt, Skill, MCP tool, Decision, Ask user, Gate, Sub-flow. **Tools** opens a small tray of built-in tools to drag onto an agent. **Group** wraps the current selection.
 - **Library** opens from the left: everything already created, searchable, ready to drag.
-- **Inspector** appears on the right only when something is selected.
+- **Inspector** appears on the right only when something is selected. An agent has three tabs: Agent, This step and Tools. Start holds the fields of the workflow. Clicking an attached item opens it there.
 - **Three views of one project:** Design (canvas), Files (canvas and generated files side by side), Overview (read-only).
 
 ## Key interactions
@@ -119,7 +119,7 @@ Outlines that identify each compact node without colour: Instruction has a folde
 | Add from the dock | `1` to `9` |
 | Move between connected nodes | Arrow keys |
 | Move the selection | `Shift` + arrow keys |
-| Edit text (the name, until Phase 4) | `Enter` |
+| Edit in the inspector | `Enter` |
 | Attach to the selected agent | `A` |
 | Connect to another node | `C` |
 | Insert a gate on the selected line | `G` |

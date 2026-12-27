@@ -30,7 +30,7 @@ src/
   state/                Zustand store, history, autosave
   storage/              Dexie, project file import and export
   features/
-    canvas/  dock/  library/  inspector/  files/  export/
+    canvas/  dock/  library/  inspector/  editor/  files/  export/
     import/  templates/  ai-edit/  walkthrough/  overview/  projects/
   components/ui/        shadcn components
 fixtures/<name>/        project.json + expected/ files
@@ -53,7 +53,7 @@ type Project = {
   };
   agents: Agent[];
   instructions: Instruction[];
-  skills: Skill[];                  // slug, title, kind 'skill' | 'prompt', description, body, argumentHint?, expect?
+  skills: Skill[];                  // slug, title, kind 'skill' | 'prompt', existing?, description, body, argumentHint?, expect?
   mcpServers: McpServer[];          // name, and connection 'existing' | 'command' | 'http'
   flows: Flow[];                    // the first is the main workflow, the rest are sub-flows
   view: { positions: Record<string, { x: number; y: number }> };
@@ -166,6 +166,10 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 - Removing a step joins the steps around it. An agent is removed with its last step.
 - An instruction card means "whole project" or "matching files". Attaching a whole-project instruction to an agent takes it off the canvas, so the agent does not get the text twice.
 - Copying a step copies its agent but shares its instructions and skills.
+- A field never puts anything into the project that could not be opened again. A file name that is taken, or a value for an MCP server that looks like a secret, stays in the field with a reason until it is corrected.
+- A new MCP step or server starts with placeholder names such as `{{MCP_SERVER}}`, which the run guide lists. An agent gets every tool of a server it is given, and can be narrowed to some.
+- An instruction that starts to apply to the whole project is detached from its agents.
+- Saving a prompt step as a command puts the text in the library as a Prompt, and the step uses it.
 
 ## Compiler
 

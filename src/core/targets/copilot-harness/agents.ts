@@ -52,7 +52,10 @@ export function inlineWork(step: InlineStep) {
   }
 }
 
-export const messageFor = (step: AgentStep) => oneLine(step.node.sendMessage || step.node.task);
+/** What the user sends to start a step. The first step starts with the user's own request. */
+export const messageFor = (step: AgentStep, first = false) =>
+  oneLine(step.node.sendMessage || step.node.task) ||
+  (first ? 'Your request' : 'Continue with the Handover above.');
 
 type Place = { step: AgentStep; follow: InlineStep[]; next?: AgentStep };
 
@@ -113,7 +116,11 @@ export function agentBody(project: Project, agent: Agent, plan: Plan) {
         '# Skills',
         blocks(
           'Use these skills when they apply:',
-          bullets(skills.map((skill) => `${code(skill.slug)}: ${oneLine(skill.description)}`)),
+          bullets(
+            skills.map(({ slug, description }) =>
+              description.trim() ? `${code(slug)}: ${oneLine(description)}` : code(slug),
+            ),
+          ),
         ),
       ),
     place &&

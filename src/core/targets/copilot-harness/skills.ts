@@ -25,13 +25,15 @@ function stepText(step: Step, index: number, last: boolean) {
     return /\n/.test(work) ? blocks(work, then) : `${work} ${then}`;
   }
   const task = clean(step.node.task);
-  const start = `Start the **${step.agent.name}** agent as a subagent with this task:`;
+  const start = `Start the **${step.agent.name}** agent as a subagent${task ? ' with this task:' : '.'}`;
   const context =
     index === 0
       ? "Include the user's full description. Show its result."
       : "Include the user's request and the results of earlier steps. Show its result.";
   return blocks(
-    /["\n]/.test(task) ? blocks(start, quote(task), context) : `${start} "${task}" ${context}`,
+    /["\n]/.test(task)
+      ? blocks(start, quote(task), context)
+      : `${start} ${task ? `"${task}" ` : ''}${context}`,
     'If you cannot start it, say so and stop.',
     then,
   );

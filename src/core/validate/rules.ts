@@ -44,6 +44,23 @@ export function projectRules(project: Project): Problem[] {
   }
 
   const flow = project.flows[0];
+  const empty = [
+    ...project.instructions.map(({ id, title, body }) => ({ id, title, text: body })),
+    ...project.skills
+      .filter((skill) => !skill.existing)
+      .map(({ id, title, body }) => ({ id, title, text: body })),
+    ...(flow?.nodes ?? []).flatMap((node) =>
+      node.type === 'prompt' ? [{ id: node.id, title: node.title, text: node.text }] : [],
+    ),
+  ].filter(({ text }) => !text.trim());
+  for (const { id, title } of empty) {
+    problems.push({
+      id: 'V22',
+      level: 'warning',
+      message: `"${title}" has no text yet.`,
+      itemId: id,
+    });
+  }
   if (flow?.mode === 'guided') {
     for (const agent of project.agents) {
       const uses = flow.nodes.filter((node) => node.type === 'agent' && node.agentId === agent.id);

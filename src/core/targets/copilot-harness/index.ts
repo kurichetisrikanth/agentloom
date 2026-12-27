@@ -15,10 +15,9 @@ function render(project: Project, plan: Plan): OutputFile[] {
       path: paths.agent(agent.slug),
       content: renderAgent(project, agent, plan),
     })),
-    ...project.skills.map((skill) => ({
-      path: paths.skill(skill.slug),
-      content: renderSkill(skill),
-    })),
+    ...project.skills
+      .filter((skill) => !skill.existing)
+      .map((skill) => ({ path: paths.skill(skill.slug), content: renderSkill(skill) })),
   ];
   if (plan.type === 'line' && plan.flow.mode === 'command') {
     files.push({ path: paths.skill(plan.flow.slug), content: renderWorkflowSkill(plan) });

@@ -1,9 +1,10 @@
 import { Command } from 'cmdk';
 import { X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
-import type { ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
+import { cn } from '@/lib/utils';
 import { canvasIds, selectAndFocus, useCanvas } from '@/state/canvas';
-import { redo, undo, useProject } from '@/state/project';
+import { endTyping, redo, undo, useProject } from '@/state/project';
 import { useUi, type View } from '@/state/ui';
 import {
   addItem,
@@ -16,6 +17,9 @@ import {
   tidyLayout,
 } from '../canvas/commands';
 import { describeItem } from '../canvas/describe';
+import { TextEditor } from '../editor/TextEditor';
+import { ExportProject } from '../export/ExportProject';
+import { editWorkflow } from '../inspector/focus';
 import { canAdd, hueOf, itemKinds, items } from '../items';
 import {
   createProject,
@@ -25,6 +29,7 @@ import {
   useIncoming,
 } from '../projects/commands';
 import { ProjectList, primary, RenameProject, secondary } from '../projects/ProjectDialogs';
+import { ProjectSettings } from '../projects/ProjectSettings';
 import { IconButton } from './IconButton';
 import { shortcuts } from './shortcuts';
 
@@ -112,6 +117,9 @@ function CommandMenu() {
           {command('All projects', () => ui.setDialog('projects'))}
           {command('New project', run(createProject))}
           {command('Rename project', () => ui.setDialog('rename'))}
+          {command('Project settings', () => ui.setDialog('settings'))}
+          {command('Export', () => ui.setDialog('export'))}
+          {command('Edit the workflow name and description', onCanvas(editWorkflow))}
           {command('Open a project file', run(openFile))}
           {command('Download project file', run(download))}
         </Command.Group>
@@ -205,9 +213,13 @@ function IncomingFile({ name }: { name: string }) {
 export function Dialogs() {
   const dialog = useUi((s) => s.dialog);
   const setDialog = useUi((s) => s.setDialog);
+  const text = useUi((s) => s.text);
   const incoming = useIncoming((s) => s.project);
+  /** What had the focus before, to go back there. */
+  const opener = useRef<Element | null>(null);
   const close = () => {
     setDialog(null);
+    endTyping();
     resolveIncoming(null);
   };
   return (
@@ -219,7 +231,20 @@ export function Dialogs() {
         <Dialog.Overlay className={overlay} />
         <Dialog.Content
           aria-describedby={undefined}
-          className="floating panel-in fixed inset-x-0 top-[14vh] z-30 mx-auto w-[min(560px,92vw)] overflow-hidden outline-none"
+          className={cn(
+            'floating panel-in fixed inset-x-0 z-30 mx-auto overflow-hidden outline-none',
+            dialog === 'text' ? 'top-[6vh] w-[min(920px,94vw)]' : 'top-[14vh] w-[min(560px,92vw)]',
+          )}
+          onOpenAutoFocus={(event) => {
+            opener.current = document.activeElement;
+            // The editor takes the focus itself once it has loaded.
+            if (dialog === 'text') event.preventDefault();
+          }}
+          onCloseAutoFocus={(event) => {
+            if (!(opener.current instanceof HTMLElement) || !opener.current.isConnected) return;
+            event.preventDefault();
+            if (document.activeElement === document.body) opener.current.focus();
+          }}
         >
           {incoming ? (
             <IncomingFile name={incoming.name} />
@@ -230,6 +255,18 @@ export function Dialogs() {
           ) : dialog === 'projects' ? (
             <Titled title="Projects">
               <ProjectList />
+            </Titled>
+          ) : dialog === 'settings' ? (
+            <Titled title="Project settings">
+              <ProjectSettings />
+            </Titled>
+          ) : dialog === 'export' ? (
+            <Titled title="Export">
+              <ExportProject />
+            </Titled>
+          ) : dialog === 'text' && text ? (
+            <Titled title={text.label}>
+              <TextEditor {...text} />
             </Titled>
           ) : dialog === 'rename' ? (
             <Titled title="Rename project">

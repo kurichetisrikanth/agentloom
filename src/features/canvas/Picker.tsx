@@ -2,7 +2,7 @@ import { Command } from 'cmdk';
 import { Popover } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { connectProblem, mainFlow, type XY } from '@/core/edit/flow';
-import { attachProblem, type Source, type StepKind } from '@/core/edit/items';
+import { attachProblem, nounOf, type Source, type StepKind } from '@/core/edit/items';
 import type { Project } from '@/core/model/project';
 import { openPicker, type Picker as PickerState, selectAndFocus, useCanvas } from '@/state/canvas';
 import { addStep, connect, currentProject, useProject } from '@/state/project';
@@ -17,6 +17,7 @@ const libraryOf = (project: Project): (Source & { title: string })[] => [
   ...project.agents.map(({ id, name }) => ({ kind: 'agent' as const, id, title: name })),
   ...project.instructions.map(({ id, title }) => ({ kind: 'instruction' as const, id, title })),
   ...project.skills.map(({ id, title, kind }) => ({ kind, id, title })),
+  ...project.mcpServers.map(({ id, name }) => ({ kind: 'mcp' as const, id, title: name })),
 ];
 
 function sectionsFor(picker: PickerState, project: Project): Section[] {
@@ -34,7 +35,7 @@ function sectionsFor(picker: PickerState, project: Project): Section[] {
       return [
         {
           heading: 'New step',
-          choices: (['agent', 'prompt', 'skill'] as const).map((kind) => ({
+          choices: (['agent', 'prompt', 'skill', 'mcp'] as const).map((kind) => ({
             key: `new-${kind}`,
             kind,
             text: items[kind].label,
@@ -56,10 +57,10 @@ function sectionsFor(picker: PickerState, project: Project): Section[] {
       return [
         {
           heading: 'New',
-          choices: (['instruction', 'prompt', 'skill'] as const).map((kind) => ({
+          choices: (['instruction', 'prompt', 'skill', 'mcp'] as const).map((kind) => ({
             key: `new-${kind}`,
             kind,
-            text: `New ${items[kind].label.toLowerCase()}`,
+            text: `New ${nounOf(kind)}`,
             run: () => attachWithNotice(agentId, { kind }),
           })),
         },
