@@ -226,7 +226,7 @@ The importer reads these places. It ignores everything else.
 | V22 | Warning | Instruction, prompt or skill has no text |
 | V23 | Error | Decision without 2 to 10 branches, or question without 2 to 4 choices. A branch has no name, two have the same name, or two are "otherwise" |
 | V24 | Warning | A step asks its agent to use an MCP tool that is not enabled for it |
-| V25 | Warning | A step starts an agent as a subagent, but its imported file says other agents cannot start it. Proposed in Phase 7 |
+| V25 | Warning | A step starts an agent as a subagent, but its imported file says other agents cannot start it |
 
 ## Sources
 
