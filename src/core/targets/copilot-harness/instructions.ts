@@ -4,20 +4,20 @@ import type { Project } from '../../model/project.ts';
 import { frontmatter } from './frontmatter.ts';
 import { paths } from './paths.ts';
 
-const markerName = (name: string) =>
+export const markerName = (name: string) =>
   name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') || 'project';
 
-const startMarker = (name: string) => `<!-- agentloom:start ${name} -->`;
-const endMarker = (name: string) => `<!-- agentloom:end ${name} -->`;
+export const startMarker = (name: string) => `<!-- agentloom:start ${name} -->`;
+export const endMarker = (name: string) => `<!-- agentloom:end ${name} -->`;
 
 export function renderInstructions(project: Project): LinkedFile[] {
   const files: LinkedFile[] = [];
-  for (const { id, slug, body, scope } of project.instructions) {
+  for (const { id, slug, body, scope, extra } of project.instructions) {
     if (scope.type !== 'files') continue;
-    const before = frontmatter({ applyTo: scope.applyTo });
+    const before = frontmatter({ applyTo: scope.applyTo }, extra);
     files.push(
       fileOf(paths.instruction(slug), before, linked(body), '\n', { list: 'instructions', id }),
     );

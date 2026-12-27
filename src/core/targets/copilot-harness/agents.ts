@@ -1,6 +1,6 @@
 import { protectedAgents } from '../../compile/gates.ts';
 import { fileOf, join, type Linked, linked, linkedLines, under } from '../../compile/linked.ts';
-import { blocks, code, numbered, oneLine, section } from '../../compile/markdown.ts';
+import { blocks, clean, code, numbered, oneLine, section } from '../../compile/markdown.ts';
 import {
   type AgentStep,
   byId,
@@ -40,7 +40,7 @@ function toolNames(project: Project, agent: Agent) {
     const { name } = byId(project.mcpServers, serverId);
     return tools === '*' ? [`${name}/*`] : tools.map((tool) => inlineTool(name, tool));
   });
-  return [...builtIn, ...new Set(mcp)];
+  return [...builtIn, ...new Set(mcp), ...(agent.otherTools ?? [])];
 }
 
 /** What the user sends to start a step. The first step starts with the user's own request. */
@@ -180,7 +180,11 @@ function handsOver({ after }: Place) {
   );
 }
 
-const placeOf = (plan: Plan, agent: Agent) =>
+/** A text with its own top-level heading keeps it, so an imported file stays as it was. */
+const own = (heading: string, text: string | undefined) =>
+  /^# \S/.test(clean(text ?? '')) ? clean(text ?? '') : section(heading, text);
+
+export const placeOf = (plan: Plan, agent: Agent) =>
   guidedPlaces(plan).find(({ step }) => step.agent.id === agent.id);
 
 export function agentBody(project: Project, agent: Agent, plan: Plan): Linked {
@@ -189,8 +193,8 @@ export function agentBody(project: Project, agent: Agent, plan: Plan): Linked {
   const skills = attached.filter((skill) => skill.kind === 'skill');
   const place = placeOf(plan, agent);
   return join(
-    section('# Role', agent.role),
-    section('# Boundaries', agent.boundaries),
+    own('# Role', agent.role),
+    own('# Boundaries', agent.boundaries),
     under(
       '# Instructions',
       ...agent.instructionIds.map((id) => {
@@ -229,7 +233,7 @@ export function agentBody(project: Project, agent: Agent, plan: Plan): Linked {
           );
         }),
       ),
-    section('# Output format', agent.outputFormat),
+    own('# Output format', agent.outputFormat),
     place && under('# When you finish', ending(place, project.target.handoff === 'tool')),
   );
 }
@@ -245,15 +249,18 @@ export function renderAgent(project: Project, agent: Agent, plan: Plan) {
     plan.type === 'steps' && plan.flow.mode === 'guided' && protectedAgents(plan).has(agent.id);
   return fileOf(
     paths.agent(agent.slug),
-    frontmatter({
-      name: agent.name,
-      description: agent.description.trim(),
-      tools: [...toolNames(project, agent), ...(buttons ? [HANDOFF_TOOL] : [])],
-      model: agent.model || undefined,
-      skills: skills.length > 0 ? skills : undefined,
-      // After a Strict gate only the user can start an agent.
-      'disable-model-invocation': isProtected || undefined,
-    }),
+    frontmatter(
+      {
+        name: agent.name,
+        description: agent.description.trim(),
+        tools: [...new Set([...toolNames(project, agent), ...(buttons ? [HANDOFF_TOOL] : [])])],
+        model: agent.model || undefined,
+        skills: skills.length > 0 ? skills : undefined,
+        // After a Strict gate only the user can start an agent.
+        'disable-model-invocation': isProtected || undefined,
+      },
+      agent.extra,
+    ),
     agentBody(project, agent, plan),
     '\n',
     { list: 'agents', id: agent.id },

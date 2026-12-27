@@ -3,7 +3,7 @@ import { endlessLines, exitsOf, hasOneNext, runningOrder } from '../model/graph.
 import type { Flow, FlowNode, Project } from '../model/project.ts';
 import type { FixName } from '../problems.ts';
 import { missingTools } from '../targets/copilot-harness/agents.ts';
-import { setMode, setStrength, setTarget, setTool, update } from './fields.ts';
+import { dropExtra, setMode, setStrength, setTarget, setTool, update } from './fields.ts';
 import { inFlow, mainFlow, type NewId, withFlow } from './flow.ts';
 import { deleteItem, detach, freeSlug, remove } from './items.ts';
 import { unique } from './names.ts';
@@ -126,7 +126,11 @@ function safeTools(project: Project, id: string): Project {
   for (const tool of ['edit', 'execute', 'agent'] as const) draft = setTool(draft, id, tool, false);
   const servers = draft.agents.find((agent) => agent.id === id)?.mcp ?? [];
   for (const { serverId } of servers) draft = detach(draft, id, serverId);
-  return draft;
+  return dropExtra(
+    update(draft, { list: 'agents', id }, { otherTools: undefined }),
+    { list: 'agents', id },
+    'mcp-servers',
+  );
 }
 
 function enableTools(project: Project, id: string): Project {

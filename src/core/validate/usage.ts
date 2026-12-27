@@ -9,8 +9,9 @@ export function usageRules(project: Project, plan: Plan): Problem[] {
   const problems: Problem[] = [];
   const { allowedModels } = project.target;
 
-  for (const { id, name, tools, model } of project.agents) {
-    if (builtInToolSchema.options.every((tool) => tools.includes(tool))) {
+  for (const { id, name, tools, model, otherTools } of project.agents) {
+    const hasAll = builtInToolSchema.options.every((tool) => tools.includes(tool));
+    if (hasAll || otherTools?.includes('*')) {
       problems.push({
         id: 'V10',
         level: 'warning',

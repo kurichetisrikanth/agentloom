@@ -17,17 +17,24 @@ import {
   type Way,
 } from './steps.ts';
 
+const NEEDED = '## Information needed';
+/** An imported workflow already asks for its variables. */
+const ASKS = new RegExp(`^${NEEDED}$`, 'm');
+
 export function renderSkill(skill: Skill) {
   const manual = skill.kind === 'prompt';
   return fileOf(
     paths.skill(skill.slug),
-    frontmatter({
-      name: skill.slug,
-      description: skill.description.trim(),
-      'argument-hint': skill.argumentHint || undefined,
-      'disable-model-invocation': manual || undefined,
-    }),
-    join(manual && askForVariables(skill.body), skill.body),
+    frontmatter(
+      {
+        name: skill.slug,
+        description: skill.description.trim(),
+        'argument-hint': skill.argumentHint || undefined,
+        'disable-model-invocation': manual || undefined,
+      },
+      skill.extra,
+    ),
+    join(manual && !ASKS.test(skill.body) && askForVariables(skill.body), skill.body),
     '\n',
     { list: 'skills', id: skill.id },
   );
@@ -80,7 +87,7 @@ export function workflowText({ steps }: StepsPlan) {
   return join(
     needed.length > 0 &&
       blocks(
-        '## Information needed',
+        NEEDED,
         bullets(needed.map(code)),
         "Take these from the user's message. Before step 1, ask for any that are missing.",
       ),

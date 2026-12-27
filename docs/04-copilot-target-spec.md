@@ -1,6 +1,6 @@
 # Copilot target specification
 
-**Profile:** `copilot-harness`. **Checked against the live official docs:** 27 December 2026, at the start of Phase 2. The agent, subagent and migration pages were read again for Phase 5. The MCP and migration pages were read for Phase 6. The hook and policy pages were not needed yet, so read them before the phase that uses them.
+**Profile:** `copilot-harness`. **Checked against the live official docs:** 27 December 2026, at the start of Phase 2. The agent, subagent and migration pages were read again for Phase 5. The MCP and migration pages were read for Phase 6. The prompt file, instruction, migration, agent, MCP and tool alias pages were read for Phase 7. The hook and policy pages were not needed yet, so read them before the phase that uses them.
 
 VS Code runs agents through a "harness". The older **Local** harness is deprecated and due for removal in February 2027. This profile targets the **Copilot** harness only. If the compatibility test shows your work version offers only Local, stop and add a `local-legacy` profile to the plan.
 
@@ -178,6 +178,26 @@ The tool works only in the chat the user started, not in a subagent. The agent t
 8. How to go back when you reject
 9. Troubleshooting: not listed, wrong tool names, blocked by policy (**Developer: Policy Diagnostics**)
 
+## Reading files
+
+The importer reads these places. It ignores everything else.
+
+| Path | Becomes |
+|---|---|
+| `.github/agents/*.md`, and older `.github/chatmodes/*.chatmode.md` | Agent |
+| `.github/skills/<slug>/SKILL.md` | Skill, or Prompt when `disable-model-invocation` is `true` |
+| `.github/prompts/*.prompt.md` | Prompt |
+| `.github/instructions/**/*.instructions.md` | Instruction for matching files |
+| `.github/copilot-instructions.md`, `MERGE-copilot-instructions.md` | Instructions for the whole project |
+| `.mcp.json` | MCP servers |
+| `agentloom.project.json` | The whole project, with its workflow |
+
+- **Unknown fields are kept** and written back after the fields we know. "Do not emit" above is about what we generate. Only `agents`, `handoffs`, `argument-hint` and `model-policy` are dropped from agent files, and the report names them. `infer: false` becomes `disable-model-invocation: true`.
+- **Tools:** documented aliases (`shell`, `Grep`, `Task` and so on, ignoring case) become the main name. `server/tool` becomes an MCP tool. Any other name, such as `search/codebase` or `*`, is kept as it is. An agent without `tools` can use everything, which is the same as `*`.
+- **Prompt files** have `name`, `description`, `argument-hint`, `agent`, `model` and `tools`. A skill cannot hold the last three. `${input:name}` becomes `{{name}}`.
+- **MCP entries** can also have `headers`, `cwd`, `tools` and `oauthClientId`, and the type `sse`. All are kept. A value that looks like a secret is replaced by `${NAME}` and never stored.
+- A text that starts with its own top-level heading is written without ours. This keeps an imported file as it was.
+
 ## Validation rules
 
 | ID | Level | Rule |
@@ -190,7 +210,7 @@ The tool works only in the chat the user started, not in a subagent. The agent t
 | V06 | Error | Step cannot be reached, a step or branch leads nowhere, or a loop has no limit |
 | V07 | Error | Agent used on both sides of a strict gate |
 | V08 | Error | File-pattern instruction has an empty pattern |
-| V09 | Error | Agent before a strict gate has `edit`, `execute`, `agent` or an MCP tool |
+| V09 | Error | Agent before a strict gate has `edit`, `execute`, `agent`, an MCP tool, or an imported tool this app does not know |
 | V10 | Warning | Agent has every tool enabled |
 | V11 | Warning | Model is not in the project's allowed list |
 | V12 | Warning | Generated agent file is over the size limit in settings (start at 10,000 characters; our guideline. V20 is the documented limit) |
@@ -206,6 +226,7 @@ The tool works only in the chat the user started, not in a subagent. The agent t
 | V22 | Warning | Instruction, prompt or skill has no text |
 | V23 | Error | Decision without 2 to 10 branches, or question without 2 to 4 choices. A branch has no name, two have the same name, or two are "otherwise" |
 | V24 | Warning | A step asks its agent to use an MCP tool that is not enabled for it |
+| V25 | Warning | A step starts an agent as a subagent, but its imported file says other agents cannot start it. Proposed in Phase 7 |
 
 ## Sources
 

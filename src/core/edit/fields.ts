@@ -53,6 +53,16 @@ export function update<L extends keyof Lists>(
   return { ...project, [list]: items };
 }
 
+type WithExtra = At<'agents' | 'instructions' | 'skills' | 'mcpServers'>;
+
+/** Removes one field that was kept from an imported file. */
+export function dropExtra(project: Project, at: WithExtra, name: string): Project {
+  const extra = find(project, at)?.extra;
+  if (!extra || !(name in extra)) return project;
+  const { [name]: _, ...rest } = extra;
+  return update(project, at, { extra: Object.keys(rest).length > 0 ? rest : undefined });
+}
+
 const optional = new Set([
   'model',
   'outputFormat',
