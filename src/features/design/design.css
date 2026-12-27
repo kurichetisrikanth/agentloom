@@ -1,0 +1,579 @@
+/* Comparison page. Neutral on purpose, so it does not compete with the designs. */
+.compare {
+  --page: #ffffff;
+  --ink: #1a1a1a;
+  --rule: #d5d5d5;
+  min-height: 100vh;
+  background: var(--page);
+  color: var(--ink);
+  font-family: Geist, sans-serif;
+}
+.compare[data-theme="dark"] {
+  --page: #0c0c0c;
+  --ink: #ededed;
+  --rule: #383838;
+}
+.compare-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 10px 24px;
+  background: var(--page);
+  border-bottom: 1px solid var(--rule);
+  font-size: 14px;
+}
+.compare-bar h1 {
+  font-weight: 600;
+}
+.compare-bar nav {
+  display: flex;
+  gap: 20px;
+  margin-right: auto;
+}
+.compare-bar a {
+  padding: 4px 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.compare-bar button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.compare :is(a, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.compare section {
+  scroll-margin-top: 56px;
+}
+.compare-intro {
+  max-width: 76ch;
+  padding: 40px 24px 20px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.compare-intro h2 {
+  margin-bottom: 4px;
+  font-size: 24px;
+  font-weight: 600;
+}
+.scene-box {
+  overflow: auto hidden;
+  background: var(--canvas);
+}
+
+/* Shared scene structure */
+.scene {
+  position: relative;
+  transform-origin: 0 0;
+  overflow: hidden;
+  background-color: var(--canvas);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.scene :is(.node, .panel, .wires, .wire-label) {
+  position: absolute;
+}
+.scene .wires {
+  inset: 0;
+}
+.scene .wire {
+  fill: none;
+  stroke: var(--wire);
+  stroke-width: 1.5;
+}
+.scene .strand {
+  display: none;
+  fill: none;
+}
+.scene .wire-label {
+  transform: translate(-50%, -50%);
+  padding: 3px 9px;
+  background: var(--canvas);
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.scene .node {
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.scene .node h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.scene .agent {
+  width: 220px;
+}
+.scene .decision {
+  width: 200px;
+}
+.scene .node-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.scene .mark {
+  display: grid;
+  place-items: center;
+  color: var(--hue);
+}
+.scene li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.scene li svg {
+  flex: none;
+  color: var(--hue);
+}
+.scene .item-kind {
+  color: var(--muted);
+}
+.scene .pill {
+  padding: 0 14px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+}
+.scene .gate {
+  width: 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  background: var(--gate);
+  border-color: var(--gate);
+  color: var(--onGate);
+}
+.scene .strength {
+  padding: 1px 8px;
+  border: 1.5px solid currentColor;
+  font-size: 12px;
+  font-weight: 700;
+}
+.scene .panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.scene .top {
+  position: absolute;
+  inset: 16px 16px auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.scene .top .panel {
+  position: static;
+}
+.scene :is(.project, .library, .problems, .context, .export) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  font-weight: 500;
+}
+.scene .views {
+  display: flex;
+  height: 36px;
+  padding: 3px;
+}
+.scene .views span {
+  display: grid;
+  place-items: center;
+  padding: 0 14px;
+  color: var(--muted);
+}
+.scene .views .on {
+  background: var(--raised);
+  color: var(--text);
+  font-weight: 600;
+}
+.scene .export {
+  background: var(--accent);
+  color: var(--onAccent);
+  font-weight: 600;
+  padding: 0 18px;
+}
+.scene .library {
+  left: 16px;
+  top: 72px;
+}
+.scene .problems {
+  left: 16px;
+  bottom: 16px;
+}
+.scene .context {
+  height: 32px;
+  gap: 10px;
+  font-size: 12px;
+}
+.scene .inspector {
+  right: 16px;
+  top: 72px;
+  width: 276px;
+  padding: 16px;
+}
+.scene .inspector h3 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.scene .field-name {
+  display: block;
+  margin: 14px 0 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.scene .field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 10px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+}
+.scene .field.tall {
+  min-height: 92px;
+  align-items: start;
+}
+.scene .inspector li {
+  padding: 5px 0;
+}
+.scene .dock {
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  padding: 6px;
+  gap: 2px;
+}
+.scene .dock-item {
+  position: relative;
+  width: 74px;
+  padding: 9px 0 6px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+}
+.scene .dock-item svg {
+  color: var(--hue);
+}
+.scene .dock-item kbd {
+  position: absolute;
+  top: 3px;
+  right: 7px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* A. Schematic: ruled tables, square corners, right-angle wires */
+.scene-schematic {
+  font-family: Geist, sans-serif;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.scene-schematic :is(.item-label, kbd, .strength, .wire-label, .decision li, .pill) {
+  font-family: "Geist Mono", monospace;
+  font-size: 12px;
+}
+.scene-schematic .dock-item kbd {
+  font-size: 10px;
+}
+.scene-schematic .node {
+  border-color: var(--wire);
+}
+.scene-schematic .node-head {
+  height: 40px;
+  gap: 0;
+  border-bottom: 1px solid var(--wire);
+}
+.scene-schematic .mark {
+  width: 40px;
+  height: 100%;
+  margin-right: 11px;
+  border-right: 1px solid var(--wire);
+}
+.scene-schematic .agent p {
+  padding: 9px 11px;
+  height: 52px;
+  color: var(--muted);
+}
+.scene-schematic .agent li {
+  height: 30px;
+  padding: 0 11px;
+  border-top: 1px solid var(--line);
+}
+.scene-schematic .agent .item-kind {
+  width: 70px;
+}
+.scene-schematic .agent.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.scene-schematic .decision li {
+  height: 36px;
+  padding: 0 11px;
+  justify-content: flex-end;
+}
+.scene-schematic .decision li + li {
+  border-top: 1px solid var(--line);
+}
+.scene-schematic .gate {
+  height: 220px;
+  border-width: 0 6px;
+  border-color: var(--gate);
+  background: var(--surface);
+  color: var(--gateInk);
+}
+.scene-schematic .inspector .item-kind {
+  width: 76px;
+}
+
+/* B. Thread: two-strand wires, attached items hang as sewn labels */
+.scene-thread {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 13.5px;
+  background-image: repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 12px);
+}
+.scene-thread :is(kbd, .strength) {
+  font-family: "Martian Mono", monospace;
+  font-size: 10px;
+}
+.scene-thread .dock-item kbd {
+  font-size: 9px;
+}
+.scene-thread .wire {
+  stroke-width: 6;
+  marker-end: none;
+}
+.scene-thread .strand {
+  display: block;
+  stroke: var(--canvas);
+  stroke-width: 2;
+  stroke-dasharray: 9 4;
+}
+.scene-thread .node {
+  border-radius: 14px;
+}
+.scene-thread .node h3 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.scene-thread .agent {
+  height: 118px;
+  padding: 13px 14px;
+  background: var(--agent);
+  border-color: var(--agent);
+  color: var(--surface);
+}
+.scene-thread .agent .mark {
+  color: inherit;
+}
+.scene-thread .agent p {
+  margin-top: 6px;
+}
+.scene-thread .agent ul {
+  position: absolute;
+  top: 104px;
+  left: 14px;
+  right: 14px;
+}
+.scene-thread .agent li {
+  height: 44px;
+  margin-bottom: 5px;
+  padding: 0 11px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--hue);
+  border-radius: 4px;
+}
+.scene-thread .agent .item-kind {
+  display: none;
+}
+.scene-thread .agent .item-label {
+  font-weight: 600;
+}
+.scene-thread .agent.selected {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.scene-thread .decision {
+  height: 150px;
+  padding: 13px 0 0;
+  border: 2px solid var(--decision);
+}
+.scene-thread .decision .node-head {
+  padding: 0 14px 12px;
+}
+.scene-thread .decision li {
+  height: 42px;
+  padding: 0 14px;
+  justify-content: flex-end;
+  font-weight: 600;
+  border-top: 1px dashed var(--line);
+}
+.scene-thread .pill {
+  height: 36px;
+  border-radius: 18px;
+}
+.scene-thread .gate {
+  height: 200px;
+  border-radius: 6px;
+  outline: 2px dashed var(--onGate);
+  outline-offset: -8px;
+  padding: 0 12px;
+}
+.scene-thread .gate h3 {
+  font-size: 16px;
+  line-height: 1.15;
+}
+.scene-thread .strength {
+  border-radius: 3px;
+}
+.scene-thread .panel {
+  border-radius: 12px;
+}
+.scene-thread :is(.export, .views .on, .field) {
+  border-radius: 9px;
+}
+.scene-thread .wire-label {
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* C. Signal line: a thick track with stations, details below */
+.scene-signal {
+  font-family: Figtree, sans-serif;
+  font-size: 13.5px;
+  background-image: radial-gradient(var(--grid) 1.5px, transparent 1.5px);
+  background-size: 28px 28px;
+}
+.scene-signal :is(kbd, .strength) {
+  font-family: "JetBrains Mono", monospace;
+}
+.scene-signal .wire {
+  stroke-width: 10;
+  marker-end: none;
+}
+.scene-signal .retry .wire {
+  stroke-width: 5;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+}
+.scene-signal :is(.agent, .decision) {
+  background: none;
+  border: 0;
+  text-align: center;
+}
+.scene-signal .node-head {
+  flex-direction: column;
+  gap: 10px;
+}
+.scene-signal .mark {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 5px solid var(--hue);
+}
+.scene-signal .decision .mark {
+  border-radius: 8px;
+  transform: rotate(45deg) scale(0.86);
+}
+.scene-signal .decision .mark svg {
+  transform: rotate(-45deg);
+}
+.scene-signal .node h3 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.scene-signal .agent p {
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.scene-signal :is(.agent, .decision) ul {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 6px 12px;
+  text-align: left;
+}
+.scene-signal .agent li {
+  height: 30px;
+}
+.scene-signal .item-kind {
+  display: none;
+}
+.scene-signal .item-label {
+  font-weight: 500;
+}
+.scene-signal .decision ul {
+  margin-top: 10px;
+}
+.scene-signal .decision li {
+  height: 34px;
+  font-weight: 600;
+}
+.scene-signal .decision li::before {
+  content: "";
+  width: 18px;
+  height: 6px;
+  background: var(--wire);
+}
+.scene-signal .decision li:last-child::before {
+  background: radial-gradient(circle, var(--wire) 2px, transparent 2.5px) 0 0 / 6px 6px;
+}
+.scene-signal .agent.selected .mark {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+.scene-signal .agent.selected ul {
+  outline: 2px solid var(--accent);
+}
+.scene-signal .pill {
+  height: 36px;
+  border: 4px solid var(--wire);
+  border-radius: 18px;
+}
+.scene-signal .gate {
+  height: 180px;
+  width: 92px;
+  border-radius: 8px;
+  padding: 0 8px;
+}
+.scene-signal .gate h3 {
+  font-size: 16px;
+  line-height: 1.2;
+}
+.scene-signal .strength {
+  border-radius: 10px;
+}
+.scene-signal .panel {
+  border-radius: 18px;
+  border-color: transparent;
+}
+.scene-signal :is(.export, .views .on) {
+  border-radius: 18px;
+}
+.scene-signal .field {
+  border-radius: 10px;
+  border-color: transparent;
+}
