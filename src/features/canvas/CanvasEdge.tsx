@@ -1,7 +1,9 @@
 import { type Edge, EdgeLabelRenderer, type EdgeProps, getBezierPath } from '@xyflow/react';
 import { Plus } from 'lucide-react';
 import { memo } from 'react';
+import { wayBack } from '@/core/overview/diagram';
 import { openPicker, useCanvas } from '@/state/canvas';
+import { useWalkView } from '@/state/walk';
 import type { ItemKind } from '../items';
 import { LineBar } from './ContextBar';
 import { Wire } from './Wire';
@@ -18,28 +20,20 @@ export type LineData = {
   between: string;
 };
 
-/** Goes around the steps in between, so a line that leads back is never hidden behind them. */
-function pathBack(
-  { sourceX: x1, sourceY: y1, targetX: x2, targetY: y2 }: EdgeProps,
-  below: boolean,
-) {
-  const top = below ? Math.max(y1, y2) + 170 : Math.min(y1, y2) - 170;
-  const r = 60;
-  const path = [
-    `M${x1} ${y1}`,
-    `C${x1 + r} ${y1} ${x1 + r} ${top} ${x1 - 20} ${top}`,
-    `L${x2 + 20} ${top}`,
-    `C${x2 - r} ${top} ${x2 - r} ${y2} ${x2} ${y2}`,
-  ].join('');
-  return [path, (x1 + x2) / 2, top] as const;
-}
-
 export const CanvasEdge = memo(function CanvasEdge(p: EdgeProps<Edge<LineData>>) {
   const over = useCanvas((s) => s.over?.type === 'edge' && s.over.id === p.id);
   const [path, x, y] =
     p.targetX < p.sourceX
-      ? pathBack(p, p.data?.below || p.sourceY > p.targetY + 60)
+      ? wayBack(
+          p.sourceX,
+          p.sourceY,
+          p.targetX,
+          p.targetY,
+          p.data?.below || p.sourceY > p.targetY + 60,
+        )
       : getBezierPath(p);
+  const view = useWalkView();
+  const walk = view && (view.line === p.id ? 'last' : view.trace.lines.has(p.id) ? 'seen' : 'new');
   if (!p.data) return null;
   const { from, to, retry, text, between } = p.data;
   const active = over || !!p.selected;
@@ -51,6 +45,7 @@ export const CanvasEdge = memo(function CanvasEdge(p: EdgeProps<Edge<LineData>>)
         x2={p.targetX}
         from={from}
         to={to}
+        walk={walk}
         look={active ? 'selected' : retry ? 'retry' : 'normal'}
       />
       <path

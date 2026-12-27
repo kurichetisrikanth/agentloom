@@ -12,10 +12,12 @@ export function Wire(p: {
   from: End;
   to: End;
   look?: 'normal' | 'selected' | 'retry';
+  /** Its place in the walkthrough. */
+  walk?: 'last' | 'seen' | 'new' | null;
 }) {
   const id = useId();
   return (
-    <g>
+    <g opacity={p.walk === 'new' ? 0.3 : undefined}>
       <defs>
         {/* Page coordinates, because a level line has no height to scale a gradient against. */}
         <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={p.x1} x2={p.x2} y1="0" y2="0">
@@ -43,6 +45,7 @@ export function Wire(p: {
         strokeDasharray={p.look === 'retry' ? '7 6' : undefined}
         markerEnd={`url(#${id}-arrow)`}
       />
+      {p.walk === 'last' && <path d={p.d} className="al-moving" />}
     </g>
   );
 }

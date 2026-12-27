@@ -36,7 +36,7 @@ Import a real `.github` folder, change one agent on the canvas, export, and comp
 
 No expected file in `fixtures/` was changed.
 
-### For the owner to accept
+### Accepted by the owner on 27 December 2026
 
 1. **Import into the open project.** This was not in the plan. A normal export has no project file, so without this an edit made at work would come back without its workflow.
 2. **V25, warning.** A One command or Coordinated workflow starts an agent whose imported file says that only the user can start it.

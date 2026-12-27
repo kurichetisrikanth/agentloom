@@ -18,7 +18,7 @@ export function projectFromText(text: string): ParseResult {
   }
 }
 
-function download(name: string, content: BlobPart, type: string) {
+export function downloadBlob(name: string, content: BlobPart, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement('a');
   link.href = url;
@@ -27,13 +27,13 @@ function download(name: string, content: BlobPart, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const nameOf = (project: Project) => slugify(project.name) || 'project';
+export const nameOf = (project: Project) => slugify(project.name) || 'project';
 
 export const downloadProject = (project: Project) =>
-  download(`${nameOf(project)}.agentloom.json`, projectToText(project), 'application/json');
+  downloadBlob(`${nameOf(project)}.agentloom.json`, projectToText(project), 'application/json');
 
 export const downloadText = (name: string, text: string) =>
-  download(name, text, 'text/plain;charset=utf-8');
+  downloadBlob(name, text, 'text/plain;charset=utf-8');
 
 /** The project itself, as an extra file next to the exported ones. */
 export const projectFile = (project: Project): OutputFile => ({
@@ -48,7 +48,7 @@ export const zipFiles = (files: OutputFile[]) =>
   });
 
 export const downloadZip = (project: Project, files: OutputFile[]) =>
-  download(`${nameOf(project)}-copilot.zip`, zipFiles(files), 'application/zip');
+  downloadBlob(`${nameOf(project)}-copilot.zip`, zipFiles(files), 'application/zip');
 
 /** Lets the user choose files, or a whole folder. Resolves with an empty list if they cancel. */
 export function chooseFiles(options: {

@@ -13,9 +13,9 @@ Statuses: Draft, Approved, In progress, In review, Done
 | 4 | [Nodes and editing](phase-4-nodes-editing.md) | 3 | Done |
 | 5 | [Workflow logic](phase-5-workflow-logic.md) | 4 | Done |
 | 6 | [Check, preview and export](phase-6-check-export.md) | 5 | Done |
-| 7 | [Import, templates and library](phase-7-import-library.md) | 6 | In review |
+| 7 | [Import, templates and library](phase-7-import-library.md) | 6 | Done |
 | 8 | [Edit with AI](phase-8-edit-with-ai.md) | 6 | Draft |
-| 9 | [Walkthrough and overview](phase-9-walkthrough-overview.md) | 6 | Draft |
+| 9 | [Walkthrough and overview](phase-9-walkthrough-overview.md) | 6 | In review |
 | 10 | [Polish and release](phase-10-release.md) | 0, 7, 8, 9 | Draft |
 | 11 | [Extensions](phase-11-extensions.md) (optional) | 10 | Draft |
 
@@ -37,3 +37,5 @@ Statuses: Draft, Approved, In progress, In review, Done
 | 2026-12-27 | 6 | Approved | |
 | 2026-12-27 | 6 | Accepted | Merged in pull request 10. V24, the wider V02 and the project file in the export accepted. The work test is still open |
 | 2026-12-27 | 7 | Approved | |
+| 2026-12-27 | 7 | Accepted | Merged in pull request 11. Import into the open project, V25, the wider V09 and the four dropped fields accepted. The work test is still open |
+| 2026-12-27 | 9 | Approved | Built before Phase 8 |

@@ -1,9 +1,10 @@
 import { Handle, type NodeProps, Position } from '@xyflow/react';
 import { memo } from 'react';
 import { mainFlow } from '@/core/edit/flow';
-import { groupIdOf } from '@/core/edit/groups';
+import { groupIdOf, membersOf } from '@/core/edit/groups';
 import { useShown } from '@/state/project';
-import { useNodeProblems } from './CanvasNode';
+import { useWalkView, walkLook } from '@/state/walk';
+import { useNodeProblems, walkLooks } from './CanvasNode';
 import { describeItem } from './describe';
 import { FoldedGroupNode, GroupNode, NodeProblems } from './nodes/Nodes';
 
@@ -13,8 +14,11 @@ export const GroupCanvasNode = memo(function GroupCanvasNode({ id, selected }: N
   const group = mainFlow(project).groups.find((item) => item.id === groupIdOf(id));
   const item = describeItem(project, id);
   const problems = useNodeProblems(id);
+  const isWalk = useWalkView() !== null;
   if (!group || !item) return null;
-  const look = selected ? 'selected' : 'normal';
+  const steps = membersOf(mainFlow(project), group.id).map((step) => step.id);
+  const walk = isWalk && group.collapsed && walkLook(project, steps);
+  const look = walk ? walkLooks[walk] : selected ? 'selected' : 'normal';
   if (!group.collapsed) return <GroupNode title={group.title} look={look} />;
   return (
     <>

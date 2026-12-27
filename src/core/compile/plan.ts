@@ -18,6 +18,8 @@ type Base = {
   exits: Exit[];
   /** The sub-flow that the step belongs to. */
   part?: Flow | undefined;
+  /** The step that uses that sub-flow. The same sub-flow can be used more than once. */
+  use?: string | undefined;
 };
 export type AgentStep = Base & { type: 'agent'; node: NodeOf<'agent'>; agent: Agent };
 export type InlineStep =
@@ -41,6 +43,8 @@ export type Exit = {
   to: Step | 'end' | null;
   /** How often this way may be taken. Set only when it is part of a loop. */
   limit?: number | undefined;
+  /** The line on the canvas. */
+  line?: string | undefined;
 };
 
 /**
@@ -72,7 +76,7 @@ export function planWorkflow(project: Project): Plan {
 
 type Target = Exit['to'];
 /** A sub-flow at the place where it is used: `number` is the number of that step. */
-type Part = { flow: Flow; number: string };
+type Part = { flow: Flow; number: string; use: string };
 
 /**
  * Every step that can be reached, each one before the steps it leads to, apart from loops. The steps
@@ -102,7 +106,7 @@ function expand(
     if (step.type === 'subflow') {
       // One level deep. Validation reports a sub-flow inside a sub-flow.
       if (part) continue;
-      const inside = { flow: step.flow, number };
+      const inside = { flow: step.flow, number, use: node.id };
       const onward = () => target(exitsFrom(node)[0]?.to);
       const inner = expand(project, step.flow, inside, onward, links);
       const enter = inner[0] ?? null;
@@ -118,6 +122,7 @@ function expand(
     count++;
     step.number = number;
     step.part = part?.flow;
+    step.use = part?.use;
   }
 
   links.push(() => {
@@ -129,6 +134,7 @@ function expand(
         otherwise: !!edge.otherwise,
         to: target(edge.to),
         limit: isInLoop(flow.edges, edge) ? edge.maxAttempts : undefined,
+        line: edge.id,
       }));
     }
   });

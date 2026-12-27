@@ -32,6 +32,7 @@ import {
 } from '@/state/canvas';
 import * as store from '@/state/project';
 import { useUi } from '@/state/ui';
+import { isWalking } from '@/state/walk';
 import { isStepKind, items } from '../items';
 import { describeItem } from './describe';
 import { checkDrop, placeProblem } from './drop';
@@ -50,7 +51,13 @@ export const fitOptions = {
   maxZoom: 1,
   minZoom: 0.2,
 };
-export const fit = () => view?.fitView({ ...fitOptions, duration: duration() });
+/** The walkthrough has its panel on the right, and no dock below. */
+export const walkFit = {
+  ...fitOptions,
+  padding: { top: 100, bottom: 70, left: 50, right: 430 },
+};
+export const fit = () =>
+  view?.fitView({ ...(isWalking() ? walkFit : fitOptions), duration: duration() });
 
 export const zoomBy = (direction: 1 | -1) =>
   direction > 0 ? view?.zoomIn({ duration: duration() }) : view?.zoomOut({ duration: duration() });
@@ -75,6 +82,27 @@ export function reveal(id: string) {
     y: rect.top + rect.height / 2,
   });
   view.setCenter(middle.x, middle.y, { zoom: view.getZoom(), duration: duration() });
+}
+
+/** Keeps the step of the walkthrough beside the panel, and large enough to read. */
+export function showInWalk(id: string) {
+  const rect = elementOf(id)?.getBoundingClientRect();
+  const pane = document.querySelector('.react-flow')?.getBoundingClientRect();
+  if (!view || !rect || !pane) return;
+  const { top, bottom, left, right } = walkFit.padding;
+  const zoom = Math.max(view.getZoom(), 0.7);
+  const visible =
+    rect.left >= pane.left + left &&
+    rect.right <= pane.right - right &&
+    rect.top >= pane.top + top &&
+    rect.bottom <= pane.bottom - bottom;
+  if (visible && zoom === view.getZoom()) return;
+  const middle = view.screenToFlowPosition({
+    x: rect.left + rect.width / 2,
+    y: rect.top + rect.height / 2,
+  });
+  const aside = (right - left) / 2 / zoom;
+  view.setCenter(middle.x + aside, middle.y, { zoom, duration: duration() });
 }
 
 export const notify = (text: string) => toast(text);
