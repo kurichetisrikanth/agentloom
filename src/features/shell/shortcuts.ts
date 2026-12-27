@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { select, useCanvas } from '@/state/canvas';
 import { isInSubflow, redo, undo } from '@/state/project';
 import { useUi } from '@/state/ui';
+import { isWalking, leaveWalk } from '@/state/walk';
 import {
   addItem,
   copySelection,
@@ -23,6 +24,7 @@ import {
 } from '../canvas/commands';
 import { focusInspector } from '../inspector/focus';
 import { itemKinds } from '../items';
+import { openWalk, walkKey } from '../walkthrough/Walkthrough';
 
 export const mod = /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘' : 'Ctrl';
 
@@ -73,6 +75,7 @@ function plain(event: KeyboardEvent): (() => void) | undefined {
   if (key === 'g') return () => addItem({ kind: 'gate' });
   if (key === 'f') return fit;
   if (key === 'o') return openSelected;
+  if (key === 'w') return openWalk;
   const kind = itemKinds[Number(key) - 1];
   if (kind) return () => addItem({ kind });
 }
@@ -92,6 +95,10 @@ function onKey(event: KeyboardEvent) {
   if (mainKey && event.key === '\\') return run(() => ui.setFocusMode(!ui.focusMode));
   if (event.altKey || event.defaultPrevented || isTyping(event.target)) return;
   if (!mainKey && event.key === '?') return run(() => ui.setDialog('shortcuts'));
+  if (isWalking()) {
+    if (event.key === 'Escape') return leaveWalk();
+    return mainKey || event.shiftKey ? undefined : run(walkKey(event));
+  }
   if (event.key === 'Escape') {
     const { nodes, edges } = useCanvas.getState();
     if (nodes.length + edges.length > 0) return select([]);
@@ -128,6 +135,7 @@ function onEnter(event: KeyboardEvent) {
 }
 
 const isCanvasTarget = (event: ClipboardEvent) =>
+  !isWalking() &&
   !isTyping(event.target) &&
   !isElsewhere(event.target) &&
   isCanvasKey(event.target) &&
@@ -183,6 +191,9 @@ export const shortcuts = [
   ['Select an area', 'Shift + drag'],
   ['Tidy layout', 'Shift L'],
   ['Fit to view', 'F'],
+  ['Walk through the workflow', 'W'],
+  ['Next step, or back, in a walkthrough', '→, ←'],
+  ['Choose a branch in a walkthrough', '1 to 9'],
   ['Command menu', `${mod} K`],
   ['Focus mode', `${mod} \\`],
   ['This list', '?'],

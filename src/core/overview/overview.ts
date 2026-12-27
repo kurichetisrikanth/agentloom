@@ -57,22 +57,36 @@ const counted = (steps: Step[], type: Step['type'], one: string) => {
   return n > 0 ? [count(n, one)] : [];
 };
 
-/** "Only Implementer can change files." */
-export function abilityText(
-  workers: Pick<Worker, 'name' | 'read' | 'change' | 'run' | 'outside'>[],
-  ability: 'change' | 'run' | 'outside',
-  words: string,
-) {
-  const having = (...levels: Access[]) =>
-    workers.filter((worker) => levels.includes(worker[ability])).map(({ name }) => name);
-  const can = having('yes', 'commands');
-  const maybe = having('unknown');
-  if (can.length + maybe.length === 0) return `No agent can ${words}.`;
-  const only = maybe.length === 0 && can.length < workers.length ? 'Only ' : '';
-  const sure = can.length > 0 ? `${only}${list(can)} can ${words}.` : '';
-  const unsure =
-    maybe.length > 0 ? `${list(maybe)} may be able to ${words}, depending on the tools.` : '';
-  return `${sure} ${unsure}`.trim();
+const abilities = {
+  change: 'change files',
+  run: 'run commands',
+  outside: 'reach outside the project',
+} as const;
+type Ability = keyof typeof abilities;
+
+/** "Only Implementer can change files and run commands." The same answer is given only once. */
+export function abilityTexts(workers: Pick<Worker, 'name' | Ability>[]): string[] {
+  const groups = new Map<string, { can: string[]; maybe: string[]; words: string[] }>();
+  for (const ability of ['change', 'run', 'outside'] as const) {
+    const having = (...levels: Access[]) =>
+      workers.filter((worker) => levels.includes(worker[ability])).map(({ name }) => name);
+    const can = having('yes', 'commands');
+    const maybe = having('unknown');
+    const key = JSON.stringify([can, maybe]);
+    const group = groups.get(key) ?? { can, maybe, words: [] };
+    group.words.push(abilities[ability]);
+    groups.set(key, group);
+  }
+  return [...groups.values()].map(({ can, maybe, words }) => {
+    if (can.length + maybe.length === 0) return `No agent can ${list(words, 'or')}.`;
+    const only = maybe.length === 0 && can.length < workers.length ? 'Only ' : '';
+    const sure = can.length > 0 ? `${only}${list(can)} can ${list(words)}.` : '';
+    const unsure =
+      maybe.length > 0
+        ? `${list(maybe)} may be able to ${list(words)}, depending on the tools.`
+        : '';
+    return `${sure} ${unsure}`.trim();
+  });
 }
 
 /** The workflow in a few plain sentences. */
@@ -92,9 +106,7 @@ export function summaryOf(plan: StepsPlan, workers: Worker[], explain: Explain):
     gates.length > 0
       ? `It asks for approval ${gates.length === 1 ? 'once' : count(gates.length, 'time')}: ${list(gates.map(({ title }) => oneLine(title)))}.`
       : 'It never waits for approval.',
-    abilityText(workers, 'change', 'change files'),
-    abilityText(workers, 'run', 'run commands'),
-    abilityText(workers, 'outside', 'reach outside the project'),
+    ...abilityTexts(workers),
   ];
 }
 
@@ -112,6 +124,10 @@ const kinds: Record<Step['type'], string> = {
 /** Where a way leads, such as "3. Implementer". */
 export const targetName = (to: Exit['to']) =>
   to === 'end' ? 'End' : to ? `${to.number}. ${oneLine(to.title)}` : 'Not connected yet';
+
+/** The same, in a sentence. */
+const goes = (to: Exit['to']) =>
+  to === 'end' ? 'the workflow ends' : to ? `go to ${targetName(to)}` : 'not connected yet';
 
 const long = (title: string, text: string | undefined, { unfolded }: OverviewOptions) =>
   !!text?.trim() &&
@@ -136,11 +152,11 @@ function stepItem(step: Step, next: Step | undefined, options: OverviewOptions) 
           : '';
   const ways = step.exits.map(
     (exit) =>
-      html`<li><strong>${exit.name || 'No name'}</strong>${exit.condition && `, ${oneLine(exit.condition)}`}: <span>${targetName(exit.to)}</span>${exit.limit && html` <small>at most ${count(exit.limit, 'time')}</small>`}</li>`,
+      html`<li><strong>${exit.name || 'No name'}</strong>${exit.condition && `, ${oneLine(exit.condition)}`}: <span>${goes(exit.to)}</span>${exit.limit && html` <small>at most ${count(exit.limit, 'time')}</small>`}</li>`,
   );
   // The next step is the next one in the list, so only jumps are worth saying.
   const jump = !isChoice && only && step.type !== 'subflow' && only.to !== next;
-  return html`<li class="step ${step.type}${step.part && ' inside'}"><span class="number">${step.number}</span><div><p class="kind">${kinds[step.type]}</p><h3>${oneLine(step.title)}</h3>${step.type === 'agent' && oneLine(step.title) !== oneLine(step.agent.name) && html`<p>Done by ${step.agent.name}</p>`}${about.trim() && html`<p class="muted">${about.trim()}</p>`}${options.texts && long('What it is told', taskOf(step), options)}${isChoice && html`<ul class="ways">${ways}</ul>`}${jump && html`<p>Then ${targetName(only.to)}</p>`}</div></li>`;
+  return html`<li class="step ${step.type}${step.part && ' inside'}"><span class="number">${step.number}</span><div><p class="kind">${kinds[step.type]}</p><h3>${oneLine(step.title)}</h3>${step.type === 'agent' && oneLine(step.title) !== oneLine(step.agent.name) && html`<p>Done by ${step.agent.name}</p>`}${about.trim() && html`<p class="muted">${about.trim()}</p>`}${options.texts && long('What it is told', taskOf(step), options)}${isChoice && html`<ul class="ways">${ways}</ul>`}${jump && html`<p>Then ${goes(only.to)}</p>`}</div></li>`;
 }
 
 const answers: Record<Access, string> = {

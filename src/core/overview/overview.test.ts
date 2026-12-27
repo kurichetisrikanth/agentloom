@@ -5,7 +5,7 @@ import { templates } from '../templates/templates.ts';
 import { changed, first, intoSubflow, loadFixture } from '../testing/fixtures.ts';
 import { hideSecrets } from '../validate/secrets.ts';
 import { wrap } from './diagram.ts';
-import { abilityText, renderOverview } from './overview.ts';
+import { abilityTexts, renderOverview } from './overview.ts';
 
 const feature = loadFixture('feature-delivery');
 const triage = loadFixture('triage-bug');
@@ -106,11 +106,15 @@ describe('the page', () => {
 
   it('says in words what agents can do', () => {
     const { text } = read(feature);
-    expect(text).toContain('Only Implementer can change files.');
+    expect(text).toContain(
+      'Only Implementer can change files, run commands and reach outside the project.',
+    );
     expect(text).toContain('It asks for approval once: Approve plan.');
     const base = { name: 'A', read: 'yes', change: 'no', run: 'no', outside: 'no' } as const;
-    expect(abilityText([base], 'change', 'change files')).toBe('No agent can change files.');
-    expect(abilityText([{ ...base, change: 'unknown' }], 'change', 'change files')).toBe(
+    expect(abilityTexts([base])).toEqual([
+      'No agent can change files, run commands or reach outside the project.',
+    ]);
+    expect(abilityTexts([{ ...base, change: 'unknown' }])[0]).toBe(
       'A may be able to change files, depending on the tools.',
     );
   });

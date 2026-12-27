@@ -12,6 +12,7 @@ import { exitName, exitsOf, isBranching } from '@/core/model/graph';
 import { type Dragged, select, useCanvas } from '@/state/canvas';
 import { useCompiled } from '@/state/compiled';
 import { shownProject, useShown } from '@/state/project';
+import { isWalking, useWalkView, walkLook } from '@/state/walk';
 import { problemsAt, summaryOf } from '../problems/where';
 import { openAttach } from './commands';
 import { countOf, type Described, describeItem } from './describe';
@@ -30,6 +31,7 @@ import {
 
 export function startDrag(event: DragEvent, item: Dragged, name: string) {
   event.stopPropagation();
+  if (isWalking()) return event.preventDefault();
   event.dataTransfer.effectAllowed = 'copy';
   // Firefox starts a drag only when there is some data.
   event.dataTransfer.setData('text/plain', name);
@@ -37,8 +39,11 @@ export function startDrag(event: DragEvent, item: Dragged, name: string) {
   setTimeout(() => useCanvas.setState({ dragged: item, landed: null }));
 }
 
+export const walkLooks = { here: 'selected', seen: 'normal', new: 'dimmed' } as const;
+
 /** How the node reacts to what is being dragged over the canvas. */
 function useLook(id: string, selected: boolean): NodeLook {
+  const walk = useWalkView() && walkLook(shownProject(), [id]);
   const from = useConnection((connection) => connection.fromNode?.id ?? null);
   const exit = useConnection((connection) => connection.fromHandle?.id ?? undefined);
   const drag = useCanvas(({ dragged, over }): NodeLook | null => {
@@ -49,6 +54,7 @@ function useLook(id: string, selected: boolean): NodeLook {
     if (!checkDrop(shownProject(), dragged, { type: 'node', id }).ok) return 'dimmed';
     return over?.type === 'node' && over.id === id ? 'over' : 'drop';
   });
+  if (walk) return walkLooks[walk];
   if (drag) return drag;
   if (from && from !== id)
     return connectProblem(shownProject(), from, id, exit) ? 'dimmed' : 'drop';

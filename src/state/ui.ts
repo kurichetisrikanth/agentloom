@@ -31,6 +31,9 @@ type UiState = Saved & {
     | 'templates'
     | 'text'
     | null;
+  /** Whether the overview shows long texts, such as the role of an agent. */
+  overviewTexts: boolean;
+  setOverviewTexts: (on: boolean) => void;
   /** Whether the list of problems is open. */
   problems: boolean;
   /** The field that is open in the large text editor. */
@@ -54,6 +57,8 @@ export const useUi = create<UiState>()(
       view: 'design',
       focusMode: false,
       dialog: null,
+      overviewTexts: true,
+      setOverviewTexts: (overviewTexts) => set({ overviewTexts }),
       problems: false,
       text: null,
       setTheme: (theme) => set({ theme }),

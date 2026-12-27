@@ -37,6 +37,7 @@ import {
 import { ProjectList, primary, RenameProject, secondary } from '../projects/ProjectDialogs';
 import { ProjectSettings } from '../projects/ProjectSettings';
 import { Templates } from '../templates/Templates';
+import { openWalk } from '../walkthrough/Walkthrough';
 import { IconButton } from './IconButton';
 import { shortcuts } from './shortcuts';
 
@@ -142,6 +143,7 @@ function CommandMenu() {
           {command('Rename project', () => ui.setDialog('rename'))}
           {command('Project settings', () => ui.setDialog('settings'))}
           {command('Export', () => ui.setDialog('export'))}
+          {command('Walk through the workflow', run(openWalk))}
           {command('Edit the workflow name and description', onCanvas(editWorkflow))}
           {command('Start from a template', () => ui.setDialog('templates'))}
           {command('Import Copilot files', () => ui.setDialog('import'))}
