@@ -48,7 +48,7 @@ No expected file in `fixtures/` was changed.
 - **Size limit:** the 10,000 character guideline can be changed in the project settings, up to 30,000.
 - **`.mcp.json`:** holds the servers described in the app, with `${NAME}` for secrets. Servers marked as already set up at work are left out.
 
-### For the owner to accept
+### Accepted by the owner on 27 December 2026
 
 1. **V24, warning.** A step asks its agent to use an MCP tool that is not enabled for it. The app already warned about this, but without a rule number.
 2. **V02 covers more than planned.** It also reports two MCP servers with the same name.

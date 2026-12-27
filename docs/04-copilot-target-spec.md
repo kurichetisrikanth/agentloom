@@ -205,7 +205,7 @@ The tool works only in the chat the user started, not in a subagent. The agent t
 | V21 | Warning | Agent text uses a variable name that Copilot fills in itself, such as `{{cwd}}` |
 | V22 | Warning | Instruction, prompt or skill has no text |
 | V23 | Error | Decision without 2 to 10 branches, or question without 2 to 4 choices. A branch has no name, two have the same name, or two are "otherwise" |
-| V24 | Warning | A step asks its agent to use an MCP tool that is not enabled for it. Proposed in Phase 6 |
+| V24 | Warning | A step asks its agent to use an MCP tool that is not enabled for it |
 
 ## Sources
 
