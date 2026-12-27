@@ -1,6 +1,6 @@
 # AgentLoom: instructions for Claude Code
 
-AgentLoom (working title) is a browser app for designing GitHub Copilot agents and workflows on a drag-and-drop canvas. It is similar to CC Workflow Studio but written from scratch. It exports files the user copies into a project at work and runs in VS Code Copilot. The user can install nothing at work.
+AgentLoom (working title) is a browser app for designing GitHub Copilot agents and workflows on a drag-and-drop canvas. It exports files the user copies into a project at work and runs in VS Code Copilot. The user can install nothing at work.
 
 ## Read first
 
@@ -11,8 +11,8 @@ AgentLoom (working title) is a browser app for designing GitHub Copilot agents a
 
 ## Written from scratch
 
-- Do not open, copy or translate CC Workflow Studio source code, text, icons or templates. Its extension is AGPL-licensed. Use `docs/06-reference-studio.md` as the feature reference.
-- Never use its name or branding in the app.
+- Do not open, copy or translate source code, text, icons or templates from other workflow tools. Use `docs/06-features.md` as the feature reference.
+- Never mention other workflow tools by name in the app, code, docs, commits or pull requests.
 
 ## Approval gate
 
