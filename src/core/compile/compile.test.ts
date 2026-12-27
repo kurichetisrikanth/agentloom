@@ -31,6 +31,11 @@ describe('expected files', () => {
     );
   });
 
+  it('matches triage-bug completely', () => {
+    expect(compile(triage).problems).toEqual([]);
+    expect(output(triage)).toEqual(expectedTriage);
+  });
+
   it('creates the same set of files as expected', () => {
     expect(Object.keys(output(feature)).sort()).toEqual(Object.keys(expectedFeature).sort());
     expect(Object.keys(output(triageLine)).sort()).toEqual(Object.keys(expectedTriage).sort());
@@ -261,20 +266,12 @@ describe('steps without an agent', () => {
   });
 });
 
-describe('workflows that cannot be exported yet', () => {
-  const flowChange = (change: (flow: Project['flows'][number]) => void) =>
-    changed(featureLine, (p) => change(first(p.flows)));
-  it.each<[string, Project]>([
-    ['Coordinated mode', flowChange((flow) => (flow.mode = 'coordinated'))],
-    ['a loop', flowChange((flow) => Object.assign(flow.edges.at(-1) ?? {}, { to: 'plan' }))],
-    ['does not reach End', flowChange((flow) => flow.edges.pop())],
-    [
-      'not connected',
-      flowChange((flow) => flow.nodes.push({ id: 'x', type: 'prompt', title: 'X', text: 'x' })),
-    ],
-  ])('%s', (reason, project) => {
-    const { problems, files } = compile(project);
-    expect(problems[0]?.message).toContain(reason);
+describe('workflows', () => {
+  it('Coordinated mode is left out, and says so', () => {
+    const { problems, files } = compile(
+      changed(featureLine, (p) => (first(p.flows).mode = 'coordinated')),
+    );
+    expect(problems[0]?.message).toContain('Coordinated mode');
     expect(files.length).toBeGreaterThan(0);
   });
 
@@ -282,5 +279,86 @@ describe('workflows that cannot be exported yet', () => {
     const { problems, files } = compile(straighten(feature, []));
     expect(problems).toEqual([]);
     expect(files.at(-1)?.content).toContain('## 3. Use the agents and skills');
+  });
+});
+
+describe('branches', () => {
+  /** Build > Tests pass? > (yes) Review > End, (no) Fix > Build, at most 2 times. */
+  const loop = (mode: 'command' | 'guided') =>
+    changed(featureLine, (p) => {
+      const flow = first(p.flows);
+      flow.mode = mode;
+      flow.description = 'Builds.';
+      flow.nodes = flow.nodes.filter((node) => node.id !== 'plan');
+      flow.nodes.push(
+        { id: 'check', type: 'decision', question: 'Do the tests pass?' },
+        { id: 'fix', type: 'prompt', title: 'Causes', text: 'List the causes for {{suite}}.' },
+      );
+      flow.edges = [
+        { id: '1', from: 'start', to: 'implement', kind: 'next' },
+        { id: '2', from: 'implement', to: 'check', kind: 'next' },
+        { id: '3', from: 'check', to: 'review', kind: 'branch', label: 'Yes' },
+        {
+          id: '4',
+          from: 'check',
+          to: 'fix',
+          kind: 'branch',
+          label: 'No',
+          condition: 'a test fails.',
+          maxAttempts: 2,
+        },
+        { id: '5', from: 'fix', to: 'implement', kind: 'next' },
+        { id: '6', from: 'review', to: 'end', kind: 'next' },
+      ];
+    });
+
+  it('states the limit of a loop in One command mode', () => {
+    expect(compile(loop('command')).problems).toEqual([]);
+    const text = output(loop('command'))['.github/skills/feature-delivery/SKILL.md'];
+    expect(text).toContain(`### 2. Decision: Do the tests pass?
+
+- **Yes**: go to step 3.
+- **No**, a test fails: go to step 4. Do this at most 2 times. After that, stop and ask the user how to continue.
+
+If no branch fits, stop and ask the user.
+
+Say which branch you chose, and why, in one sentence.`);
+    expect(text).toContain('Then go to step 1.');
+  });
+
+  it('gives an agent every possible next step in Guided mode', () => {
+    expect(compile(loop('guided')).problems).toEqual([]);
+    const files = output(loop('guided'));
+    expect(files[agentPath('implementer')]?.split('# When you finish')[1]).toBe(`
+
+Give the result under the heading "Handover". Then start at step 1 below and go only where a step sends you. Never start the next agent yourself.
+
+## 1. Decision: Do the tests pass?
+
+- **Yes**: stop. Tell the user: "Next: select the **Reviewer** agent and send: \`Review the changes above against the plan.\`".
+- **No**, a test fails: go to step 2. Do this at most 2 times. After that, stop and ask the user how to continue.
+
+If no branch fits, stop and ask the user.
+
+Say which branch you chose, and why, in one sentence.
+
+## 2. Causes
+
+Fill in these values from the conversation, and ask for any that are missing: \`suite\`.
+
+List the causes for {{suite}}.
+
+Then do your task again, using what you found.
+`);
+    expect(files['AGENT-RUN-GUIDE.md']).toContain('| **Decision** | - | - |');
+    expect(files['AGENT-RUN-GUIDE.md']).toContain('only the steps on the chosen path');
+  });
+
+  it('ignores a limit on a line that is not part of a loop', () => {
+    const project = changed(triage, (p) => {
+      const edge = first(p.flows).edges.find(({ id }) => id === 'e3');
+      if (edge) edge.maxAttempts = 3;
+    });
+    expect(output(project)).toEqual(expectedTriage);
   });
 });

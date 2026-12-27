@@ -1,10 +1,20 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { exitName, exitsOf } from '../model/graph.ts';
 import { parseProject } from '../model/parse.ts';
 import type { Project } from '../model/project.ts';
 import { changed, first, loadFixture } from '../testing/fixtures.ts';
 import { clipFromText, clipToText, extract, paste } from './clip.ts';
-import { cardId, connect, connectProblem, mainFlow, positionsOf } from './flow.ts';
+import {
+  addBranch,
+  cardId,
+  changeExit,
+  connect,
+  connectProblem,
+  mainFlow,
+  positionsOf,
+  removeBranch,
+} from './flow.ts';
 import {
   addStep,
   attach,
@@ -120,10 +130,6 @@ describe('connecting', () => {
     expect(connectProblem(project, from, to)).toContain(reason);
     expect(connect(project, from, to, newId)).toBe(project);
   });
-  it('refuses to change branches', () => {
-    const triage = loadFixture('triage-bug');
-    expect(connectProblem(triage, 'cause', 'end')).toContain('Branches');
-  });
   it('replaces the old next step', () => {
     const next = connect(project, a, c, newId);
     expect(chain(next)).toEqual(['start', 'Agent', 'Agent 3', 'end']);
@@ -132,6 +138,114 @@ describe('connecting', () => {
   it('does not count a limited retry as a loop', () => {
     const feature = loadFixture('feature-delivery');
     expect(connectProblem(feature, 'plan', 'implement')).toBeNull();
+  });
+});
+
+describe('branches', () => {
+  /** Where every way out of a step leads. */
+  const ways = (project: Project, id: string) =>
+    exitsOf(mainFlow(project), id).map(
+      (edge) =>
+        `${exitName(edge)}>${edge.to ?? '?'}${edge.maxAttempts ? ` x${edge.maxAttempts}` : ''}`,
+    );
+  const place = (kind: 'decision' | 'ask' | 'gate') => {
+    const { project, steps } = three();
+    const added = addStep(project, { kind }, { after: steps[1] }, newId);
+    valid(added.project);
+    return { ...added, steps };
+  };
+
+  it('puts a decision on a line, with one branch still to connect', () => {
+    const { project, id, steps } = place('decision');
+    expect(ways(project, steps[1])).toEqual([`>${id}`]);
+    expect(ways(project, id)).toEqual([`Yes>${steps[2]}`, 'Otherwise>?']);
+    // The next step added after it takes the free branch.
+    const more = addStep(project, { kind: 'prompt' }, { after: id }, newId);
+    valid(more.project);
+    expect(ways(more.project, id)).toEqual([`Yes>${steps[2]}`, `Otherwise>${more.id}`]);
+  });
+  it('a question can stop, and a gate sends work back', () => {
+    const ask = place('ask');
+    expect(ways(ask.project, ask.id)).toEqual([`Continue>${ask.steps[2]}`, 'Stop>end']);
+    const gate = place('gate');
+    expect(ways(gate.project, gate.id)).toEqual([
+      `Approved>${gate.steps[2]}`,
+      `Rejected>${gate.steps[1]} x3`,
+    ]);
+  });
+  it('limits a branch that goes back, and keeps a limit that was chosen', () => {
+    const { project, id, steps } = place('decision');
+    const [, otherwise] = exitsOf(mainFlow(project), id);
+    const exit = otherwise?.id ?? '';
+    let draft = connect(project, id, steps[0], newId, exit);
+    expect(ways(draft, id)[1]).toBe(`Otherwise>${steps[0]} x3`);
+    draft = connect(changeExit(draft, exit, { maxAttempts: 5 }), id, steps[1], newId, exit);
+    expect(ways(draft, id)[1]).toBe(`Otherwise>${steps[1]} x5`);
+    draft = connect(draft, id, 'end', newId, exit);
+    expect(ways(draft, id)[1]).toBe('Otherwise>end');
+    valid(draft);
+  });
+  it('limits the branch when a later step closes the loop', () => {
+    const { project, id, steps } = place('decision');
+    const fix = addStep(project, { kind: 'prompt' }, { after: id }, newId);
+    const draft = connect(fix.project, fix.id, steps[1], newId);
+    expect(ways(draft, id)).toEqual([`Yes>${steps[2]}`, `Otherwise>${fix.id} x3`]);
+    expect(ways(draft, fix.id)).toEqual([`>${steps[1]}`]);
+  });
+  it('asks which branch to change when all of them are used', () => {
+    const triage = loadFixture('triage-bug');
+    expect(connectProblem(triage, 'cause', 'end')).toContain('which branch');
+    expect(connectProblem(triage, 'cause', 'end', 'e4')).toBeNull();
+    expect(connectProblem(triage, 'cause', 'questions', 'e4')).toContain('already');
+  });
+  it('adds and removes branches within the limits', () => {
+    const { project, id } = place('decision');
+    let draft = project;
+    for (let i = 0; i < 12; i++) draft = addBranch(draft, id, newId);
+    const names = ways(draft, id).map((way) => way.split('>')[0]);
+    expect(names).toHaveLength(10);
+    expect(names.at(-1)).toBe('Otherwise');
+    expect(new Set(names).size).toBe(10);
+    for (const edge of exitsOf(mainFlow(draft), id)) draft = removeBranch(draft, edge.id);
+    expect(ways(draft, id)).toHaveLength(2);
+    valid(draft);
+  });
+  it('has one "otherwise" at most, and reads it last', () => {
+    const { project, id } = place('decision');
+    const [yes] = exitsOf(mainFlow(project), id);
+    const draft = changeExit(project, yes?.id ?? '', { otherwise: true, label: 'Else\nwise' });
+    const exits = exitsOf(mainFlow(draft), id);
+    expect(exits.map((edge) => [edge.label, !!edge.otherwise])).toEqual([
+      ['Otherwise', false],
+      ['Else wise', true],
+    ]);
+    valid(draft);
+  });
+  it('keeps a branch and its text when the step behind it is removed', () => {
+    const triage = remove(loadFixture('triage-bug'), [], ['e4']);
+    expect(ways(triage, 'cause')).toEqual(['Yes>next', 'Otherwise>?']);
+    const { project, id } = place('decision');
+    const fix = addStep(project, { kind: 'prompt' }, { after: id }, newId);
+    const open = remove(fix.project, [fix.id]);
+    expect(ways(open, id)[1]).toBe('Otherwise>?');
+    valid(open);
+  });
+  it('restores the line when a decision, question or gate is removed', () => {
+    for (const kind of ['decision', 'ask', 'gate'] as const) {
+      const { project, id, steps } = place(kind);
+      const draft = remove(project, [id]);
+      valid(draft);
+      expect(ways(draft, steps[1])).toEqual([`>${steps[2]}`]);
+    }
+  });
+  it('copies branches with their text', () => {
+    const triage = loadFixture('triage-bug');
+    const clip = extract(triage, ['cause', 'questions']);
+    if (!clip) throw new Error('Nothing copied');
+    valid(clip);
+    const { project, ids } = paste(triage, clip, { x: 0, y: 500 }, newId);
+    valid(project);
+    expect(ways(project, ids[0] ?? '')).toEqual(['Yes>?', `Otherwise>${ids[1]}`]);
   });
 });
 

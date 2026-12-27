@@ -2,8 +2,9 @@ import { list, variables } from '../../compile/markdown.ts';
 import type { Plan } from '../../compile/plan.ts';
 import type { Project } from '../../model/project.ts';
 import type { OutputFile, Problem } from '../../problems.ts';
-import { agentBody, guidedPlaces, inlineTool } from './agents.ts';
+import { agentBody, guidedPlaces } from './agents.ts';
 import { commandNameProblem } from './names.ts';
+import { inlineTool } from './steps.ts';
 
 const MAX_DESCRIPTION = 1024;
 const MAX_AGENT_TEXT = 30_000;
@@ -82,8 +83,8 @@ export function targetRules(project: Project, plan: Plan, files: OutputFile[]): 
   }
   if (project.target.includeMcpJson) later('MCP server settings cannot be exported yet.');
 
-  for (const { step, follow } of guidedPlaces(plan)) {
-    for (const inline of follow) {
+  for (const { step, follow, after } of guidedPlaces(plan)) {
+    for (const inline of [...follow, ...(Array.isArray(after) ? after : [])]) {
       if (inline.type !== 'mcp') continue;
       const { server, node } = inline;
       const enabled = step.agent.mcp.some(

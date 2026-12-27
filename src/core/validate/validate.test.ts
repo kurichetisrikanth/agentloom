@@ -8,6 +8,13 @@ import { looksLikeSecret } from './secrets.ts';
 const guided = straighten(loadFixture('feature-delivery'), ['plan', 'implement', 'review']);
 const command = straighten(loadFixture('triage-bug'), ['investigate', 'fix-plan']);
 
+const triage = loadFixture('triage-bug');
+const edge = (project: Project, id: string) => {
+  const found = first(project.flows).edges.find((item) => item.id === id);
+  if (!found) throw new Error(`No line ${id}`);
+  return found;
+};
+
 type Case = [name: string, base: Project, change: (draft: Project) => void];
 const ids = ([, base, change]: Case) =>
   compile(changed(base, change)).problems.map((problem) => problem.id);
@@ -66,12 +73,48 @@ const failing: Record<string, Case[]> = {
         }),
     ],
   ],
+  V06: [
+    ['a step nothing leads to', command, (p) => (edge(p, 's0').to = 'end')],
+    ['a step that leads nowhere', command, (p) => first(p.flows).edges.pop()],
+    ['a branch that leads nowhere', triage, (p) => delete edge(p, 'e4').to],
+    ['a loop without a limit', triage, (p) => (edge(p, 'e4').to = 'investigate')],
+    [
+      'a loop without a limit through a later step',
+      triage,
+      (p) => (edge(p, 'e9').to = 'investigate'),
+    ],
+    [
+      'no way to End',
+      command,
+      (p) => {
+        const flow = first(p.flows);
+        flow.nodes = flow.nodes.filter((node) => node.id !== 'end');
+        flow.edges.pop();
+      },
+    ],
+  ],
   V08: [
     [
       'empty pattern',
       guided,
       (p) => (first(p.instructions).scope = { type: 'files', applyTo: ' ' }),
     ],
+  ],
+  V18: [['starts with a prompt', guided, (p) => startWithPrompt(p)]],
+  V23: [
+    ['one branch', triage, (p) => dropEdge(p, 'e4')],
+    [
+      'five choices',
+      triage,
+      (p) => {
+        for (const label of ['A', 'B', 'C']) {
+          first(p.flows).edges.push({ id: label, from: 'next', to: 'end', kind: 'branch', label });
+        }
+      },
+    ],
+    ['a branch without a name', triage, (p) => delete edge(p, 'e3').label],
+    ['two branches with one name', triage, (p) => (edge(p, 'e6').label = 'fix plan')],
+    ['two times otherwise', triage, (p) => (edge(p, 'e3').otherwise = true)],
   ],
   V19: [
     [
@@ -86,6 +129,20 @@ const failing: Record<string, Case[]> = {
   V20: [['30,001 characters', guided, (p) => (first(p.agents).role = 'a'.repeat(30_001))]],
 };
 
+function startWithPrompt(p: Project) {
+  const flow = first(p.flows);
+  flow.nodes.push({ id: 'x', type: 'prompt', title: 'X', text: 'x' });
+  const start = flow.edges.find((item) => item.from === 'start');
+  if (start) start.to = 'x';
+  flow.edges.push({ id: 'x', from: 'x', to: 'plan', kind: 'next' });
+}
+function dropEdge(p: Project, id: string) {
+  const flow = first(p.flows);
+  flow.edges = flow.edges.filter((item) => item.id !== id);
+  flow.nodes = flow.nodes.filter((node) => node.id !== 'questions');
+  flow.edges = flow.edges.filter((item) => item.from !== 'questions');
+}
+
 const passing: Record<string, Case[]> = {
   V01: [['both present', guided, () => {}]],
   V02: [['different names', guided, (p) => (first(p.agents).slug = 'planner-2')]],
@@ -93,6 +150,40 @@ const passing: Record<string, Case[]> = {
   V04: [['1024 characters', guided, (p) => (first(p.skills).description = 'a'.repeat(1024))]],
   V05: [
     ['a reference', guided, (p) => (first(p.instructions).body = 'Set API_TOKEN=${API_TOKEN}')],
+  ],
+  V06: [
+    ['every step connected', triage, () => {}],
+    [
+      'a loop with a limit',
+      triage,
+      (p) => {
+        Object.assign(edge(p, 'e4'), { to: 'investigate', maxAttempts: 2 });
+        const flow = first(p.flows);
+        flow.nodes = flow.nodes.filter((node) => node.id !== 'questions');
+        flow.edges = flow.edges.filter((item) => item.from !== 'questions');
+      },
+    ],
+    [
+      'a loop limited on an earlier branch',
+      triage,
+      (p) => {
+        edge(p, 'e4').maxAttempts = 2;
+        edge(p, 'e9').to = 'investigate';
+      },
+    ],
+  ],
+  V18: [['starts with a prompt in One command mode', command, () => {}]],
+  V23: [
+    ['otherwise without a name', triage, (p) => delete edge(p, 'e4').label],
+    [
+      'four choices',
+      triage,
+      (p) => {
+        for (const label of ['A', 'B']) {
+          first(p.flows).edges.push({ id: label, from: 'next', to: 'end', kind: 'branch', label });
+        }
+      },
+    ],
   ],
   V08: [
     [

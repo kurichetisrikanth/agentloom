@@ -88,6 +88,8 @@ export function setField(project: Project, at: At, field: string, input: string)
       ? field === 'title' && type === 'prompt'
       : at.list !== 'mcpServers' && (field === 'name' || field === 'title');
   if (isName) return rename(project, at.id, text);
+  const needsText = field === 'question' || (type === 'gate' && field === 'title');
+  if (needsText && !text.trim()) return project;
   const canBeEmpty =
     optional.has(field) ||
     (type === 'agent' && field === 'title') ||

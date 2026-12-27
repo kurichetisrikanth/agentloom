@@ -8,11 +8,12 @@ import {
   placeholders,
   table,
 } from '../../compile/markdown.ts';
-import type { Plan, Step } from '../../compile/plan.ts';
+import type { Plan, Step, StepsPlan } from '../../compile/plan.ts';
 import type { Project, Skill } from '../../model/project.ts';
 import type { OutputFile } from '../../problems.ts';
-import { guidedPlaces, messageFor } from './agents.ts';
+import { messageFor } from './agents.ts';
 import { paths } from './paths.ts';
+import { isChoice } from './steps.ts';
 
 /** `[bug description]` becomes "the bug description". */
 const followedBy = (hint: string | undefined) => {
@@ -46,7 +47,7 @@ function checkSection(project: Project, plan: Plan) {
   const names = [
     ...project.agents.map((agent) => `**${agent.name}**`),
     ...project.skills.map((skill) => code(skill.slug)),
-    ...(plan.type === 'line' && plan.flow.mode === 'command' ? [code(plan.flow.slug)] : []),
+    ...(plan.type === 'steps' && plan.flow.mode === 'command' ? [code(plan.flow.slug)] : []),
     ...project.instructions
       .filter((instruction) => instruction.scope.type === 'files')
       .map((instruction) => code(instruction.slug)),
@@ -64,7 +65,7 @@ function checkSection(project: Project, plan: Plan) {
 /** Prompts the workflow does not use. The user can run them before it starts. */
 function optionalPrompts(project: Project, plan: Plan): Skill[] {
   const used = new Set(
-    plan.type === 'line'
+    plan.type === 'steps'
       ? plan.steps.flatMap((step) => (step.type === 'skill' ? [step.skill.id] : []))
       : [],
   );
@@ -73,8 +74,34 @@ function optionalPrompts(project: Project, plan: Plan): Skill[] {
 
 const guidance = 'Copilot follows these steps as guidance; nothing enforces the order.';
 
-function guidedSection(plan: Plan, prompts: Skill[]) {
-  const places = guidedPlaces(plan);
+const isDone = (step: Step) => step.exits.every(({ to }) => !to || to === 'end');
+const answers = (step: Step) =>
+  list(
+    step.exits.map((exit) => `**${oneLine(exit.name)}**`),
+    'or',
+  );
+
+function guidedSection(plan: StepsPlan, prompts: Skill[]) {
+  let number = 0;
+  const row = (step: Step) => {
+    if (step.type === 'agent') {
+      number++;
+      return [
+        String(number),
+        `**${step.agent.name}**`,
+        // The first message is the user's own request, so it is described rather than quoted.
+        number === 1 ? messageFor(step, true) : code(messageFor(step)),
+        step.node.expect || 'Its result, under the heading "Handover"',
+      ];
+    }
+    if (step.type === 'decision') {
+      return ['**Decision**', '-', '-', `The agent answers "${step.title}" and says why`];
+    }
+    if (step.type === 'ask') {
+      return ['**Question**', '-', `Answer ${answers(step)}`, `It asks "${step.title}"`];
+    }
+    return null;
+  };
   return blocks(
     'Start a new chat with **Copilot** as the session target. Use the same chat for every step.',
     table(
@@ -86,41 +113,42 @@ function guidedSection(plan: Plan, prompts: Skill[]) {
           command(prompt),
           prompt.expect || 'Its result',
         ]),
-        ...places.map(({ step }, i) => [
-          String(i + 1),
-          `**${step.agent.name}**`,
-          // The first message is the user's own request, so it is described rather than quoted.
-          i === 0 ? messageFor(step, true) : code(messageFor(step)),
-          step.node.expect || 'Its result, under the heading "Handover"',
-        ]),
+        ...plan.steps.flatMap((step) => {
+          const cells = row(step);
+          return cells ? [cells] : [];
+        }),
       ],
     ),
+    plan.steps.some(isChoice) &&
+      'You will need only the steps on the chosen path. Each agent says which one is next.',
   );
 }
 
-function commandRow(step: Step, i: number, last: boolean) {
+function commandRow(step: Step) {
+  const name = `${step.number}. ${step.title}`;
+  if (step.type === 'decision') {
+    return [name, 'Copilot chooses a branch and says why', 'Check the reason'];
+  }
+  if (step.type === 'ask') return [name, 'Copilot asks and waits', `Answer ${answers(step)}`];
   const happens =
     step.type === 'agent'
       ? step.node.expect || `**${step.agent.name}** runs as a subagent and its result is shown`
       : step.node.expect || 'The result is shown';
-  return [`${i + 1}. ${step.title}`, happens, last ? 'Finished' : 'Wait'];
+  return [name, happens, isDone(step) ? 'Finished' : 'Wait'];
 }
 
-function commandSection(plan: Extract<Plan, { type: 'line' }>, prompts: Skill[]) {
+function commandSection(plan: StepsPlan, prompts: Skill[]) {
   return blocks(
     `Start a new chat with **Copilot** as the session target and the default agent selected. Type ${command(plan.flow)}.`,
     prompts.length > 0 && `Optional, before you start: type ${list(prompts.map(command), 'or')}.`,
-    table(
-      ['Step', 'What happens', 'What you do'],
-      plan.steps.map((step, i) => commandRow(step, i, i === plan.steps.length - 1)),
-    ),
-    guidance,
+    table(['Step', 'What happens', 'What you do'], plan.steps.map(commandRow)),
+    `${plan.steps.some(isChoice) ? 'You will see only the steps on the chosen path. ' : ''}${guidance}`,
   );
 }
 
 function runSection(project: Project, plan: Plan) {
   const prompts = optionalPrompts(project, plan);
-  if (plan.type === 'line') {
+  if (plan.type === 'steps') {
     return blocks(
       '## 3. Run the workflow',
       plan.flow.mode === 'command' ? commandSection(plan, prompts) : guidedSection(plan, prompts),
@@ -142,13 +170,13 @@ function runSection(project: Project, plan: Plan) {
 }
 
 export function renderRunGuide(project: Project, plan: Plan, files: OutputFile[]) {
-  const guided = plan.type === 'line' && plan.flow.mode === 'guided';
+  const guided = plan.type === 'steps' && plan.flow.mode === 'guided';
   const text = blocks(
     `# Run guide: ${plan.type === 'none' ? project.name : plan.flow.name}`,
     filesSection(project, files),
     checkSection(project, plan),
     runSection(project, plan),
-    `## ${plan.type === 'line' ? 5 : 4}. If something goes wrong`,
+    `## ${plan.type === 'steps' ? 5 : 4}. If something goes wrong`,
     table(
       ['Problem', 'Try'],
       [
