@@ -244,6 +244,7 @@ test('every template opens as its own project, ready to export', async ({ page }
     'Code review',
     'Test writer',
     'Documentation writer',
+    'AI software development life cycle',
   ];
   for (const [i, name] of names.entries()) {
     await command(page, 'Start from a template');

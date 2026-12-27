@@ -1,3 +1,4 @@
+import { aiSdlc } from './ai-sdlc.ts';
 import { decide, next, type Template, template } from './build.ts';
 
 const planImplementReview = template(
@@ -438,4 +439,5 @@ export const templates: Template[] = [
   codeReview,
   testWriter,
   docsWriter,
+  aiSdlc,
 ];
