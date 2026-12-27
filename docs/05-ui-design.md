@@ -40,6 +40,14 @@
 | Focus mode | `Ctrl/Cmd+\` hides everything except the canvas |
 | Walkthrough | Plays the path step by step and pauses at decisions and gates. Always labelled as a preview |
 | Fix in place | A problem badge explains the issue on the node and offers a fix |
+| Problems list | Opens from the count at the bottom left. Errors first, then warnings. **Show** goes to the item, also inside a sub-flow |
+
+## Files and export
+
+- **Files view:** canvas on the left, files on the right. The lines that belong to the selection are marked. An agent file shows its size and which parts take the most space.
+- With errors, files are shown as a draft and cannot be copied or exported.
+- **Export dialog:** what to fix, placeholders, files with a copy button each, options, then ZIP, folder or script. **How to run it** lists each step with the message to copy.
+- Writing into a folder needs Chrome or Edge. Elsewhere the dialog offers the other ways.
 
 ## Nodes
 
@@ -119,7 +127,7 @@ Outlines that identify each compact node without colour: Instruction has a folde
 | Add from the dock | `1` to `9` |
 | Move between connected nodes | Arrow keys |
 | Move the selection | `Shift` + arrow keys |
-| Edit in the inspector | `Enter` |
+| Select the focused node, or edit the selected one in the inspector | `Enter` |
 | Attach to the selected agent | `A` |
 | Connect to another node | `C` |
 | Insert a gate on the selected line | `G` |

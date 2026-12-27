@@ -183,7 +183,7 @@ The tool works only in the chat the user started, not in a subagent. The agent t
 | ID | Level | Rule |
 |---|---|---|
 | V01 | Error | Agent has no description or role |
-| V02 | Error | Two items would create the same path (compare ignoring case) |
+| V02 | Error | Two items would create the same path, or two MCP servers have the same name (compare ignoring case) |
 | V03 | Error | Skill name is not lowercase letters, numbers and hyphens, or is over 64 characters |
 | V04 | Error | Skill description is missing, or over 1024 characters. Does not apply to a skill that already exists at work |
 | V05 | Error | Text looks like a secret |
@@ -205,6 +205,7 @@ The tool works only in the chat the user started, not in a subagent. The agent t
 | V21 | Warning | Agent text uses a variable name that Copilot fills in itself, such as `{{cwd}}` |
 | V22 | Warning | Instruction, prompt or skill has no text |
 | V23 | Error | Decision without 2 to 10 branches, or question without 2 to 4 choices. A branch has no name, two have the same name, or two are "otherwise" |
+| V24 | Warning | A step asks its agent to use an MCP tool that is not enabled for it. Proposed in Phase 6 |
 
 ## Sources
 
