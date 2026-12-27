@@ -115,6 +115,8 @@ export const moveUp = edit(fields.moveUp);
 export const changeScope = edit(fields.changeScope);
 export const setTarget = edit(fields.setTarget);
 export const setMode = edit(fields.setMode);
+export const setStrength = edit(fields.setStrength);
+export const askAtEveryGate = edit(fields.askAtEveryGate);
 /** Returns the ID of the new command. */
 export const savePrompt = (stepId: string) =>
   editAndGet(fields.savePrompt(currentProject(), stepId, newId));

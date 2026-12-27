@@ -213,7 +213,6 @@ export type Choice<T extends string> = {
   value: T;
   label: string;
   about: string;
-  disabled?: boolean;
 };
 
 /** One of a few options, each with its explanation. */
@@ -228,17 +227,16 @@ export function Choices<T extends string>(p: {
     <fieldset>
       <legend className={cn(labelText, 'pb-1')}>{p.label}</legend>
       <div className="grid gap-1">
-        {p.options.map(({ value, label, about, disabled }) => (
+        {p.options.map(({ value, label, about }) => (
           <label
             key={value}
-            className="flex gap-2.5 rounded-xl px-3 py-2 has-checked:bg-raised has-disabled:opacity-55 has-focus-visible:outline-2 has-focus-visible:outline-accent"
+            className="flex gap-2.5 rounded-xl px-3 py-2 has-checked:bg-raised has-focus-visible:outline-2 has-focus-visible:outline-accent"
           >
             <input
               type="radio"
               name={name}
               value={value}
               checked={value === p.value}
-              disabled={disabled}
               onChange={() => p.onChange(value)}
               className="mt-0.5 size-4 shrink-0 accent-[var(--accent)] outline-none"
             />

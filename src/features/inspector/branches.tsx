@@ -1,13 +1,22 @@
 import { Plus, X } from 'lucide-react';
+import { useState } from 'react';
 import { connectProblem, mainFlow } from '@/core/edit/flow';
 import { branchLimits, exitName, exitsOf, isInLoop } from '@/core/model/graph';
 import type { FlowEdge, FlowNode } from '@/core/model/project';
-import { addBranch, changeExit, disconnect, removeBranch, useProject } from '@/state/project';
+import {
+  addBranch,
+  changeExit,
+  disconnect,
+  removeBranch,
+  setStrength,
+  update,
+  useProject,
+} from '@/state/project';
 import { connect } from '../canvas/commands';
 import { describeItem, spokenName } from '../canvas/describe';
-import { secondary } from '../projects/ProjectDialogs';
+import { primary, secondary } from '../projects/ProjectDialogs';
 import { IconButton } from '../shell/IconButton';
-import { Field, Input, labelText, Select, Stack, Switch } from './fields';
+import { Choices, Field, Input, Lines, labelText, Select, Stack, Switch } from './fields';
 
 type StepOf<T extends FlowNode['type']> = Extract<FlowNode, { type: T }>;
 
@@ -126,6 +135,90 @@ export function ChoiceForm({ step }: { step: StepOf<'decision' | 'ask'> }) {
           </button>
         )}
       </section>
+    </Stack>
+  );
+}
+
+type Strength = StepOf<'gate'>['strength'];
+
+/** An approval. Says honestly how strong it is, and offers what a Strict gate needs. */
+export function GateForm({ step }: { step: StepOf<'gate'> }) {
+  const flow = useProject((s) => mainFlow(s.project));
+  const [offer, setOffer] = useState(false);
+  const at = { list: 'steps' as const, id: step.id };
+  const isGuided = flow.mode === 'guided';
+  const choose = (strength: Strength) => {
+    if (strength === 'strict' && !isGuided) return setOffer(true);
+    setOffer(false);
+    setStrength(step.id, strength);
+  };
+  return (
+    <Stack>
+      <Field
+        at={at}
+        field="title"
+        label="Title"
+        required
+        help="Say what is approved, such as Approve plan."
+      />
+      <Lines
+        label="Checklist, one item per line"
+        items={step.checklist}
+        onSave={(checklist) => update(at, { checklist } as Partial<FlowNode>)}
+        placeholder="The list of files looks right"
+        help="What you check before you approve."
+      />
+      <Choices
+        label="Strength"
+        value={step.strength}
+        onChange={choose}
+        options={[
+          {
+            value: 'ask',
+            label: 'Ask',
+            about: 'Copilot is told to stop and wait for you. Nothing enforces it.',
+          },
+          {
+            value: 'strict',
+            label: 'Strict',
+            about:
+              'Agents before the gate cannot change anything, and only you can start the agents after it. Guided workflows only.',
+          },
+        ]}
+      />
+      {offer && !isGuided && (
+        <section role="alert" className="grid gap-2 rounded-xl bg-raised p-3">
+          <p>
+            A Strict gate works only in a <strong>Guided</strong> workflow, where you start each
+            agent yourself. Switch this workflow to Guided?
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className={primary}
+              onClick={() => setStrength(step.id, 'strict', true)}
+            >
+              Switch to Guided
+            </button>
+            <button type="button" className={secondary} onClick={() => setOffer(false)}>
+              Keep Ask
+            </button>
+          </div>
+        </section>
+      )}
+      {step.strength === 'strict' && isGuided && (
+        <p className="text-[12.5px] text-muted">
+          Agents before this gate cannot have <code>edit</code>, <code>execute</code>,{' '}
+          <code>agent</code> or MCP tools. Export checks this.
+        </p>
+      )}
+      {exitsOf(flow, step.id).map((edge) => (
+        <LeadsTo
+          key={edge.id}
+          edge={edge}
+          label={edge.kind === 'approved' ? 'When approved, go to' : 'When rejected, go to'}
+        />
+      ))}
     </Stack>
   );
 }

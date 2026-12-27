@@ -8,7 +8,7 @@ import { useProject } from '@/state/project';
 import { describeItem, labelOf } from '../canvas/describe';
 import { items } from '../items';
 import { Panel } from '../shell/Panel';
-import { ChoiceForm } from './branches';
+import { ChoiceForm, GateForm } from './branches';
 import {
   AgentForm,
   InstructionForm,
@@ -89,6 +89,8 @@ function showSelected(project: Project, canvasId: string): Shown | null {
     case 'decision':
     case 'ask':
       return { title: labelOf(node.type), form: <ChoiceForm key={node.id} step={node} /> };
+    case 'gate':
+      return { title: 'Approval gate', form: <GateForm key={node.id} step={node} /> };
     case 'mcp':
       return { title: 'MCP tool', form: <McpStepForm key={node.id} step={node} /> };
     default:

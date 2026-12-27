@@ -103,3 +103,91 @@ for (const theme of ['light', 'dark'] as const) {
     await shot('tidy');
   });
 }
+
+test('G puts a gate on a line, and Strict offers to switch to Guided', async ({ page }) => {
+  await threeAgents(page);
+  await line(page, 'Agent 2', 'Agent 3').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('g');
+  const gate = node(page, 'Gate Approve result');
+  await expect(gate).toBeFocused();
+  await expect(gate).toContainText('Ask');
+  await expect(line(page, 'Approve result', 'Agent 3, Approved')).toHaveCount(1);
+  await expect(line(page, 'Approve result', 'Agent 2, Rejected')).toHaveCount(1);
+  await field(page, 'Checklist, one item per line').fill('It works\nIt is small');
+  await inspector(page)
+    .getByRole('radio', { name: /Strict/ })
+    .click();
+  await expect(gate).toContainText('Ask');
+  await inspector(page).getByRole('button', { name: 'Switch to Guided' }).click();
+  await expect(gate).toContainText('Strict');
+  const { mode, nodes } = await flow(page);
+  expect(mode).toBe('guided');
+  expect(nodes.at(-1)).toMatchObject({ checklist: ['It works', 'It is small'] });
+  // Both changes are one undo step.
+  await page.getByRole('button', { name: 'Undo', exact: true }).first().click();
+  expect((await flow(page)).mode).toBe('command');
+  await expect(gate).toContainText('Ask');
+});
+
+test('settings explain a Strict gate that does not fit the run mode', async ({ page }) => {
+  await page.goto('/');
+  await openFile(page, fixture('feature-delivery'));
+  await expect(node(page, 'Gate')).toHaveCount(1);
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.getByPlaceholder('Find an item or a command').fill('Project settings');
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('radio', { name: /Coordinated/ }).check();
+  await expect(dialog.getByRole('alert')).toContainText('works only in Guided');
+  await dialog.getByRole('button', { name: 'Use Ask gates' }).click();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(node(page, 'Gate')).toContainText('Ask');
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('feature-delivery-coordinator.agent.md');
+});
+
+test('an unsafe agent before a Strict gate blocks export', async ({ page }) => {
+  await page.goto('/');
+  await openFile(page, fixture('feature-delivery'));
+  await node(page, 'Agent Planner').click();
+  await inspector(page).getByRole('tab', { name: 'Tools' }).click();
+  await inspector(page)
+    .getByRole('switch', { name: /Create and change/ })
+    .click();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText(
+    'Agent "Planner" comes before the Strict gate "Approve plan" but has edit.',
+  );
+  await expect(page.getByRole('button', { name: 'Download ZIP' })).toBeDisabled();
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`gate screenshots in the ${theme} theme`, async ({ page }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    const shot = async (name: string) => {
+      await page.waitForTimeout(350);
+      await page.screenshot({ path: info.outputPath(`${name}-${theme}.png`) });
+    };
+    await page.goto('/');
+    await openFile(page, fixture('feature-delivery'));
+    await node(page, 'Gate').click();
+    await page.keyboard.press('f');
+    await shot('strict');
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.getByPlaceholder('Find an item or a command').fill('Project settings');
+    await page.keyboard.press('Enter');
+    await page
+      .getByRole('dialog')
+      .getByRole('radio', { name: /One command/ })
+      .check();
+    await shot('settings');
+    await page.getByRole('dialog').getByRole('button', { name: 'Use Ask gates' }).click();
+    await page.keyboard.press('Escape');
+    await inspector(page)
+      .getByRole('radio', { name: /Strict/ })
+      .click();
+    await shot('offer');
+  });
+}

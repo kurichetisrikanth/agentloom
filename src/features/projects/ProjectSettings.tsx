@@ -1,11 +1,14 @@
+import { hasStrictGate } from '@/core/edit/fields';
 import { mainFlow } from '@/core/edit/flow';
-import { setMode, setTarget, useProject } from '@/state/project';
+import { askAtEveryGate, setMode, setTarget, useProject } from '@/state/project';
 import { Choices, Lines, Switch } from '../inspector/fields';
+import { primary, secondary } from './ProjectDialogs';
 
 /** Settings that change the exported files of the whole project. */
 export function ProjectSettings() {
   const { handoff, allowedModels, includeMcpJson } = useProject((s) => s.project.target);
   const mode = useProject((s) => mainFlow(s.project).mode);
+  const strict = useProject((s) => hasStrictGate(s.project));
   return (
     <div className="-mr-3 grid max-h-[62vh] gap-5 overflow-y-auto p-0.5 pr-3">
       <Choices
@@ -17,22 +20,38 @@ export function ProjectSettings() {
             value: 'command',
             label: 'One command',
             about:
-              'You type /workflow-name. One chat follows the steps and starts the agents. Best for everyday work.',
+              'You type /workflow-name. One chat follows the steps and starts the agents. Best for everyday work. Gates can only ask.',
           },
           {
             value: 'guided',
             label: 'Guided',
             about:
-              'You start each agent yourself, and each one tells you which is next. Best when you want to check every result. An agent can have only one step.',
+              'You start each agent yourself, and each one tells you which is next. Best for work that needs real approval: gates can be Strict. An agent can have only one step.',
           },
           {
             value: 'coordinated',
             label: 'Coordinated',
-            about: 'An extra agent hands out the steps. This cannot be exported yet.',
-            disabled: mode !== 'coordinated',
+            about:
+              'You start one extra agent, which hands out the steps and cannot change files itself. Best for long workflows. Gates can only ask.',
           },
         ]}
       />
+      {strict && mode !== 'guided' && (
+        <section role="alert" className="grid gap-2 rounded-xl bg-raised p-3">
+          <p>
+            This workflow has a <strong>Strict</strong> gate, which works only in Guided. Export is
+            blocked until you change one of them.
+          </p>
+          <div className="flex gap-2">
+            <button type="button" className={primary} onClick={() => setMode('guided')}>
+              Switch to Guided
+            </button>
+            <button type="button" className={secondary} onClick={askAtEveryGate}>
+              Use Ask gates
+            </button>
+          </div>
+        </section>
+      )}
       <Lines
         label="Models you can use at work, one per line"
         items={allowedModels}
@@ -53,7 +72,7 @@ export function ProjectSettings() {
             value: 'tool',
             label: 'With buttons (experimental)',
             about:
-              'Needs a setting in VS Code that is off by default. Buttons are not exported yet, so agents use text until then.',
+              'Needs a setting in VS Code that is off by default. The agent also says it in text.',
           },
         ]}
       />
