@@ -21,7 +21,11 @@
 | Skills fail, agents work | Continue, but write prompt text into agents instead |
 | Test 9 fails | Make Guided the default run mode instead of One command |
 | Subagents fail | Continue in Guided mode only. Drop One command and Coordinated |
-| Planner can edit files | Strict gates cannot be trusted. Revisit the design before Phase 5 |
+| Test 3 fails: Compat Reader creates a file | Tool limits are not enforced, so Strict gates cannot be trusted. Revisit the design before Phase 5 |
+| Test 8 fails: Compat Builder is started | An agent after a gate can be started without you. Revisit Strict gates before Phase 5 |
+| Test 10: a file is created | Expected risk. Strict stays Guided only, as planned |
+| Test 10: blocked every time | Strict could be allowed in Coordinated mode. Propose a plan change first |
+| Test 11 fails | Write skill text into the agent instead of using the `skills` field |
 
 ## Acceptance
 

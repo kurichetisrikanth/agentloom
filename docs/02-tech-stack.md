@@ -6,13 +6,17 @@ Versions are the latest on npm on 27 December 2026. All of them resolved togethe
 
 A **static single-page web app**. No server, database or login. It runs locally with `npm run dev` or from any static host.
 
+## Node
+
+Use **Node 24, version 24.15 or newer**, on the laptop and in CI. Vitest 5, jsdom 31 and nanoid 6 do not support Node 25. Phase 1 pins it in `.nvmrc` and `engines`.
+
 ## Core
 
 | Need | Choice | Version | Why |
 |---|---|---|---|
 | Language | TypeScript, strict | 7.1 | Types keep the model and compiler correct |
 | UI | React | 19.3 | Required by the canvas library |
-| Build | Vite | 8.4 | Fast, static output. Needs Node 20.19+ or 22.12+ |
+| Build | Vite | 8.4 | Fast, static output |
 | Canvas | React Flow (`@xyflow/react`) | 13.1 | Nodes are React components, so the look is fully custom. MIT licence |
 | Auto-layout | elkjs | 0.12 | Layered layout for workflows |
 | State | Zustand | 5.1 | Small, works well alongside React Flow |

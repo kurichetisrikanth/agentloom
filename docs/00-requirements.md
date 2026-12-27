@@ -33,7 +33,7 @@ See [the feature comparison](06-reference-studio.md) for what is matched, change
 | R15 | Reuse one instruction or skill in several agents |
 | R16 | Keep Copilot formats in a replaceable module |
 | R17 | Never store or export secrets |
-| R18 | Never overwrite a file that may already exist at work |
+| R18 | Never replace an existing file without asking. The app cannot control unzipping, so a ZIP never contains `copilot-instructions.md`, and the run guide says to extract to an empty folder and compare first |
 
 ## Version 1.0 (Phases 7 to 10)
 

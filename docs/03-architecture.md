@@ -50,7 +50,7 @@ type Project = {
   };
   agents: Agent[];
   instructions: Instruction[];
-  skills: Skill[];                  // Prompt = skill with kind 'prompt'
+  skills: Skill[];                  // Prompt = skill with kind 'prompt'; has argumentHint? and expect?
   mcpServers: McpServer[];
   flows: Flow[];                    // the first is the main workflow, the rest are sub-flows
   view: { positions: Record<string, { x: number; y: number }> };
@@ -58,6 +58,9 @@ type Project = {
 
 type Flow = {
   id: string; slug: string; name: string;
+  description: string;              // the workflow skill's or coordinator's description
+  argumentHint?: string;            // One command skill only
+  intro?: string;                   // opening text, e.g. "Do not change any files."
   mode: 'command' | 'guided' | 'coordinated';
   nodes: FlowNode[]; edges: FlowEdge[]; groups: Group[];
 };
@@ -88,8 +91,11 @@ type Instruction = {
 type FlowNode = { id: string; groupId?: string } & (
   | { type: 'start' }
   | { type: 'end' }
-  | { type: 'agent'; agentId: string; task: string }
-  | { type: 'prompt'; text: string }                       // may contain {{variables}}
+  | { type: 'agent'; agentId: string; title?: string; task: string;
+      sendMessage?: string;         // what the user sends to start this step; defaults to the task
+      expect?: string;              // "You should get" in the run guide
+      closing?: string }            // extra text for the user when the workflow ends here
+  | { type: 'prompt'; title: string; text: string }        // may contain {{variables}}
   | { type: 'skill'; skillId: string; task?: string }
   | { type: 'mcp'; serverId: string; tool: string; task: string }
   | { type: 'decision'; question: string }                 // 2-10 outgoing branches
@@ -117,8 +123,8 @@ An agent is a definition. A step uses an agent, so one agent can appear in sever
 | Item | On an agent | On empty canvas | On a flow edge |
 |---|---|---|---|
 | Agent | - | Creates agent and step | Inserts a step |
-| Instruction | Attaches | Creates a repository or file-pattern instruction | - |
-| Prompt | Attaches as a skill | Creates a prompt step | Inserts a step |
+| Instruction | Attaches | Creates a repository or file-pattern instruction, shown as a card outside the flow | - |
+| Prompt | Attaches; its text is written into the agent | Creates a prompt step | Inserts a step |
 | Skill | Attaches as knowledge | Creates a skill step | Inserts a step |
 | Tool | Enables | - | - |
 | MCP tool | Enables | Creates an MCP step | Inserts a step |
@@ -132,7 +138,7 @@ Invalid targets are dimmed during the drag and give a one-line reason.
 |---|---|---|---|
 | **One command** (default) | Exports a `/workflow-name` skill. One chat follows the steps and starts agents as subagents | Everyday workflows. Closest to CC Workflow Studio | Ask only |
 | **Guided** | You start each agent. Each one ends by naming the next agent and the message to send | Work that needs real approval | Ask or Strict |
-| **Coordinated** | A generated coordinator agent delegates the steps. It stops at the first Strict gate, and the rest continues as Guided | Longer workflows with limited tools per agent | Ask or Strict |
+| **Coordinated** | A generated coordinator agent delegates the steps and stops at each gate to ask | Longer workflows with limited tools per agent | Ask only |
 
 In every mode the model reads the steps and follows them. No engine guarantees the path.
 
@@ -140,10 +146,14 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 
 **Strict gate rules**
 
-1. Not available in One command mode, because the chat running the workflow keeps its own tools. Offer to switch to Guided.
-2. Agents before the gate that are not meant to change files must not have `edit` or `execute`. The validator warns if they do.
+1. Guided mode only. In One command mode the running chat keeps its own tools. In Coordinated mode the coordinator has the `agent` tool, and Copilot has no field that limits which subagents it starts, so it could start a general-purpose agent that edits. Offer to switch to Guided. Compatibility test 10 checks this; if the coordinator is blocked every time, propose a plan change before allowing Strict there.
+2. Agents before the gate must not have `edit`, `execute`, `agent` or any MCP tool. This is an error (V09), because the app cannot tell whether an MCP tool changes something. If such an agent is needed, use an Ask gate.
 3. Every agent reachable only after a Strict gate gets `disable-model-invocation: true`, so another agent cannot start it.
 4. An agent used both before and after a Strict gate is an error. Suggest duplicating it.
+
+**One agent, several steps.** In Guided mode the task and the "next agent" text live in the agent's file, so an agent used in two steps would have two conflicting endings. That is an error (V19) with a one-click fix: duplicate the agent. Going back to the same step after a rejection is not a second use. In the other modes the task lives in the workflow skill or the coordinator, so reuse is fine.
+
+**Prompts not used in the flow** are listed in the run guide as optional commands before step 1.
 
 **Sub-flows** are one level deep. In One command and Coordinated modes, a sub-flow is written as a nested list of steps where it is used. In Guided mode its steps are joined into the main flow. Sub-flows cannot contain Strict gates.
 
@@ -153,7 +163,7 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 
 1. Validate. Errors block export; warnings do not.
 2. Order steps from Start. Loops are allowed only on `rejected` or `branch` edges with `maxAttempts`. Join sub-flows here, so later stages see one flow.
-3. Build each agent body in this order: role, boundaries, attached instructions, skills to use, task per step, output format, next step.
+3. Build each agent body in this order: role, boundaries, attached instructions, attached prompts, skills to use, task per step, output format, next step.
 4. Render frontmatter with the `yaml` library, never by joining strings.
 5. In One command mode, write the workflow skill with numbered steps. Every step says where to go next.
 6. Build the run guide and the walkthrough from the same workflow plan, so they cannot disagree with the agents.

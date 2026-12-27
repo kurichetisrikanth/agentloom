@@ -13,8 +13,8 @@
 
 5. **Approval gate** with title, checklist and strength. Drop it on a line to insert it.
 6. Compile gates following the rules in [architecture](../03-architecture.md).
-7. **Coordinated** mode with a generated coordinator agent.
-8. A run mode chooser explaining the trade-off. Adding a Strict gate to a One command workflow offers to switch to Guided.
+7. **Coordinated** mode with a generated coordinator agent. Ask gates only.
+8. A run mode chooser explaining the trade-off. Adding a Strict gate to a One command or Coordinated workflow offers to switch to Guided.
 9. Optional experimental handoff buttons.
 10. Complete run guide, built from the same workflow plan.
 11. Validation rules V07, V09, V14, V16 and V18.
@@ -32,13 +32,14 @@ Parallel branches and hooks.
 ## Acceptance
 
 - [ ] Every agent after a Strict gate has `disable-model-invocation: true`
+- [ ] An agent before a Strict gate with `edit`, `execute`, `agent` or an MCP tool blocks export
 - [ ] A loop without a limit blocks export
 - [ ] Every branch leads somewhere, or export is blocked
 - [ ] The gate shows its strength on the canvas, and the run guide explains it
 - [ ] Both fixtures match completely
 - [ ] **Work test, One command:** `/triage-bug` takes the right branch in at least 4 of 5 runs. Record the result; it measures the model, not only our output
 - [ ] **Work test, Guided:** plan, Strict gate, implement, review runs end to end, with one rejection
-- [ ] **Work test, Coordinated:** the coordinator stops at the gate in 5 of 5 runs
+- [ ] **Work test, Coordinated:** the coordinator stops at an Ask gate in 5 of 5 runs
 
 ## Demo
 

@@ -2,9 +2,15 @@
 
 **Goal:** choose the visual style first, then build a running app shell in it.
 
+## Before starting
+
+- Phase 0 is Done
+- The repository has a private GitHub remote, and the plan is merged to `main`
+- Node 24.15 or newer (24.x) is installed
+
 ## Part A: Foundation
 
-1. Scaffold Vite, React and strict TypeScript with the versions in [tech stack](../02-tech-stack.md). Pin exact versions and commit the lockfile.
+1. Scaffold Vite, React and strict TypeScript with the versions in [tech stack](../02-tech-stack.md). Pin exact versions, including Node in `.nvmrc` and `engines`, and commit the lockfile.
 2. Set up Tailwind, shadcn/ui, Biome, Vitest, Playwright and the scripts named in `CLAUDE.md`.
 3. Add a GitHub Actions workflow: check, test and build on each pull request.
 4. Review the `npm audit` warnings and record what was decided.

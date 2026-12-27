@@ -5,7 +5,7 @@
 ## A. Could stop the project: check first
 
 ### A1. Your organization may block custom files
-An administrator can restrict Copilot customizations to approved plugins (`ChatStrictPluginOnlyCustomization`) or turn off agent mode (`ChatAgentMode`). Either one defeats the export.
+An administrator can restrict Copilot customizations to approved plugins (`ChatStrictPluginOnlyCustomization`). That blocks standalone agents, skills and instructions, and defeats the export. `ChatAgentMode` set to false hides the Agent option but, according to the VS Code docs, does not remove the Copilot harness, so it may not block you.
 **Action:** run `compat-test/` at work before building anything.
 
 ### A2. Moving files from a personal laptop to work
@@ -33,10 +33,10 @@ Text such as "stop and ask me" is a request the model can ignore. There are thre
 | Gate | How it works | Strength |
 |---|---|---|
 | Ask | The agent is told to stop and wait | Weak: depends on the model |
-| Strict | Work before the gate is done by agents without edit or terminal tools. Agents after the gate cannot be started by another agent; you start them yourself | Strong, Markdown only |
+| Strict | Work before the gate is done by agents without edit, terminal, subagent or MCP tools. Agents after the gate cannot be started by another agent; you start them yourself | Strong, Markdown only |
 | Hook | A script intercepts tool calls | Strongest, but needs JSON, a script and organization permission. Later |
 
-**Decision:** the canvas shows each gate's strength. Strict needs Guided or Coordinated mode, because in a One command workflow the running chat keeps its own tools.
+**Decision:** the canvas shows each gate's strength. Strict needs Guided mode. In a One command workflow the running chat keeps its own tools, and a coordinator could start a general-purpose agent that edits. Agents before a Strict gate may not have edit, terminal, subagent or MCP tools.
 
 ### B4. Handoff buttons are not dependable yet
 In the Copilot harness, handoffs are experimental and off by default (`chat.agentHost.handoffs.enabled`). The setting appeared in VS Code 1.151 in December 2026, so your work version may not have it.
@@ -54,8 +54,8 @@ Copilot has no engine that runs a graph. The model reads the steps and follows t
 
 | Gap | Why it matters | Where |
 |---|---|---|
-| Import existing files | You will edit files at work. Without import, the next export loses those edits | Phase 7 |
-| Overwrite protection | The project may already have `copilot-instructions.md` | Phase 6 |
+| Import existing files | You will edit files at work. Without import, the next export loses those edits. Until Phase 7, make changes in the app only | Phase 7 |
+| Overwrite protection | The project may already have `copilot-instructions.md`. The merge file has its own name from Phase 2; the rest comes in Phase 6 | Phases 2, 6 |
 | Validation | A wrong skill name makes the skill fail silently | Phase 6 |
 | Model list | Your models are limited, so a hard-coded model may not exist. Default is no model, meaning whatever is selected in chat | Phase 4 |
 | Tool names | The app cannot see your work tools, so MCP servers are entered by name | Phase 4 |

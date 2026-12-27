@@ -10,10 +10,10 @@ VS Code runs agents through a "harness". The older **Local** harness is deprecat
 |---|---|---|
 | Agent | `.github/agents/<slug>.agent.md` | Markdown |
 | Instruction, attached | Inside the agent's file | Markdown |
-| Instruction, repository-wide | Block for `.github/copilot-instructions.md` | Markdown |
+| Instruction, repository-wide | `MERGE-copilot-instructions.md` at the ZIP root: a block to merge into `.github/copilot-instructions.md` | Markdown |
 | Instruction, file pattern | `.github/instructions/<slug>.instructions.md` | Markdown |
 | Skill | `.github/skills/<slug>/SKILL.md` | Markdown |
-| Prompt | `.github/skills/<slug>/SKILL.md`, manual only | Markdown |
+| Prompt | `.github/skills/<slug>/SKILL.md`, manual only. If attached to an agent, its text is also written into that agent's file | Markdown |
 | Tools | `tools` in the agent | - |
 | MCP server (opt-in) | `.mcp.json` at the project root | JSON |
 | Workflow, One command | `.github/skills/<flow>/SKILL.md`, manual only | Markdown |
@@ -40,7 +40,7 @@ Instructions in Markdown.
 | `description` | **Required.** Also how other agents decide to use it |
 | `tools` | Always write it, so access is explicit |
 | `model` | Leave out unless the user picks one. Text or an ordered list |
-| `skills` | List of skill names |
+| `skills` | List of skill names to load into the agent's context. Never list a Prompt: it is manual only, and whether an agent can load it is undocumented |
 | `user-invocable` | `false` hides it from the picker |
 | `disable-model-invocation` | `true` stops other agents starting it |
 
@@ -60,6 +60,7 @@ Because `agents` is Local only, a coordinator cannot be limited to certain subag
 | `agent` | Start subagents |
 | `todo` | Keep a task list |
 | `<server>/*` | Every tool of an MCP server |
+| `<server>/<tool>` | One tool of an MCP server |
 
 Do not use `#file:` or `#tool:` in agent bodies; the Copilot harness does not support them. Use Markdown links and the `tools` field.
 
@@ -102,7 +103,7 @@ Rules in Markdown.
 
 `applyTo` is a pattern relative to the workspace root. It applies to every agent, not one.
 
-Repository-wide text goes in `.github/copilot-instructions.md`, which needs no frontmatter. Export it as a block the user merges:
+Repository-wide text goes in `.github/copilot-instructions.md`, which needs no frontmatter. Never export a file at that path, because unzipping could replace an existing one. Export `MERGE-copilot-instructions.md` at the ZIP root, holding a block the user merges:
 
 ```markdown
 <!-- agentloom:start project-name -->
@@ -127,7 +128,7 @@ Repository-wide text goes in `.github/copilot-instructions.md`, which needs no f
 
 - `.mcp.json` supports local commands and HTTP.
 - Use `${NAME}` for secrets. `$NAME` is treated as plain text, and `${input:...}` does not work in the Copilot harness.
-- Most users at work will reference a server that already exists. In that case write only `<server>/*` in `tools` and no JSON.
+- Most users at work will reference a server that already exists. In that case write only `<server>/*` or `<server>/<tool>` in `tools` and no JSON.
 
 ## Handoffs
 
@@ -144,7 +145,7 @@ Repository-wide text goes in `.github/copilot-instructions.md`, which needs no f
 
 ## Run guide contents
 
-1. Files to copy and where, and which ones may already exist
+1. Files to copy and where, and which ones may already exist. Say to extract the ZIP into an empty folder first, compare, then copy
 2. Placeholders still to fill in
 3. Settings needed, if any
 4. Check: run **Chat: Open Customizations**. Each agent and skill should be listed. This shows they were found, not that they work
@@ -166,20 +167,24 @@ Repository-wide text goes in `.github/copilot-instructions.md`, which needs no f
 | V06 | Error | Step cannot be reached, or a loop has no limit |
 | V07 | Error | Agent used on both sides of a strict gate |
 | V08 | Error | File-pattern instruction has an empty pattern |
-| V09 | Warning | Agent before a strict gate can edit or run commands |
+| V09 | Error | Agent before a strict gate has `edit`, `execute`, `agent` or an MCP tool |
 | V10 | Warning | Agent has every tool enabled |
 | V11 | Warning | Model is not in the project's allowed list |
-| V12 | Warning | Generated agent file is over the size limit in settings (start at 10,000 characters; our guideline, not a Copilot limit) |
+| V12 | Warning | Generated agent file is over the size limit in settings (start at 10,000 characters; our guideline. V20 is the documented limit) |
 | V13 | Warning | Placeholders remain |
 | V14 | Warning | Experimental handoffs are on |
 | V15 | Info | Item is not used anywhere |
-| V16 | Error | Strict gate in a One command workflow or a sub-flow |
+| V16 | Error | Strict gate anywhere except a Guided main workflow |
 | V17 | Error | Sub-flow inside a sub-flow, or a missing sub-flow |
 | V18 | Error | Guided workflow starts with a step that is not an agent |
+| V19 | Error | Agent used in more than one step of a Guided workflow. If V07 also applies, show only V07 |
+| V20 | Error | Agent text over 30,000 characters, the maximum in GitHub's custom agent reference |
 
 ## Sources
 
 - Agents: https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference
+- Agent limits and tool names: https://docs.github.com/en/copilot/reference/custom-agents-configuration
+- Subagents: https://code.visualstudio.com/docs/agents/run/subagents
 - Skills: https://code.visualstudio.com/docs/agents/reference/agent-skills-reference
 - Prompt files: https://code.visualstudio.com/docs/agent-customization/prompt-files
 - Instructions: https://code.visualstudio.com/docs/agent-customization/custom-instructions

@@ -4,7 +4,7 @@
 
 ## Tasks
 
-1. **Agent:** name, file name, description, role, boundaries, output format, model.
+1. **Agent:** name, file name, description, role, boundaries, output format, model. **Agent step:** title, task, message to send, expected result, closing text. **Workflow:** name, description, argument hint, opening text.
 2. **Tools:** switches with plain explanations. Mark `edit` and `execute` as higher risk. New agents start with `read` and `search`.
 3. **Instruction:** text and scope (these agents only, whole repository, or matching files), with an explanation of each.
 4. **Prompt:** text with `{{variables}}`, used as a workflow step or saved as a `/name` command.
@@ -14,6 +14,8 @@
 8. Name rules checked while typing.
 9. Project settings: allowed models, run mode, handoff style and JSON extras.
 10. Basic **Download ZIP**.
+
+**Until Phase 7 there is no import.** Make changes in the app and export again. Edits made directly at work are lost on the next export. The download screen says so.
 
 ## Not included
 

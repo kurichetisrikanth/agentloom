@@ -15,13 +15,14 @@
 |  (a)                                                 |selec- | |
 |  (ry)                                                |tion   | |
 |                                                      +-------+ |
-|         [ Agent  Prompt  Skill  MCP | Decision  Ask  Gate ]    |
+|  [ Agent Instruction Prompt Skill MCP | Tools Group            |
+|    Decision  Ask  Gate  Sub-flow ]                             |
 |  (problems 2)                              (zoom) (minimap)    |
 +----------------------------------------------------------------+
 ```
 
 - The canvas runs edge to edge. Panels float above it and can be docked or hidden.
-- **Dock** at the bottom centre: every node type, by drag, click or number key.
+- **Dock** at the bottom centre: every item type, by drag or click. Keys `1` to `9`, in order: Agent, Instruction, Prompt, Skill, MCP tool, Decision, Ask user, Gate, Sub-flow. **Tools** opens a small tray of built-in tools to drag onto an agent. **Group** wraps the current selection.
 - **Library** opens from the left: everything already created, searchable, ready to drag.
 - **Inspector** appears on the right only when something is selected.
 - **Three views of one project:** Design (canvas), Files (canvas and generated files side by side), Overview (read-only).
