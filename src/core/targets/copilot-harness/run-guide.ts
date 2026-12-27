@@ -23,7 +23,8 @@ const followedBy = (hint: string | undefined) => {
 const command = (skill: { slug: string; argumentHint?: string | undefined }) =>
   `${code(`/${skill.slug}`)} ${followedBy(skill.argumentHint)}`;
 
-function filesSection(files: OutputFile[]) {
+function filesSection(project: Project, files: OutputFile[]) {
+  const existing = project.skills.filter((skill) => skill.existing);
   const inFolder = files.filter((file) => file.path !== paths.merge);
   const found = [...new Set(files.flatMap((file) => placeholders(file.content)))];
   return blocks(
@@ -35,6 +36,8 @@ function filesSection(files: OutputFile[]) {
     ),
     files.length > inFolder.length &&
       `Copy everything in ${code(paths.merge)} into ${code(paths.repositoryInstructions)}. If that file already has a block between the same two \`agentloom\` markers, replace only that block. Keep the rest of the file.`,
+    existing.length > 0 &&
+      `Not in the ZIP, because you said they already exist at work: ${list(existing.map((skill) => code(skill.slug)))}.`,
     `Placeholders to fill in: ${found.length > 0 ? list(found.map((name) => code(`{{${name}}}`))) : 'none'}. Settings to change: none.`,
   );
 }
@@ -87,7 +90,7 @@ function guidedSection(plan: Plan, prompts: Skill[]) {
           String(i + 1),
           `**${step.agent.name}**`,
           // The first message is the user's own request, so it is described rather than quoted.
-          i === 0 ? messageFor(step) : code(messageFor(step)),
+          i === 0 ? messageFor(step, true) : code(messageFor(step)),
           step.node.expect || 'Its result, under the heading "Handover"',
         ]),
       ],
@@ -142,7 +145,7 @@ export function renderRunGuide(project: Project, plan: Plan, files: OutputFile[]
   const guided = plan.type === 'line' && plan.flow.mode === 'guided';
   const text = blocks(
     `# Run guide: ${plan.type === 'none' ? project.name : plan.flow.name}`,
-    filesSection(files),
+    filesSection(project, files),
     checkSection(project, plan),
     runSection(project, plan),
     `## ${plan.type === 'line' ? 5 : 4}. If something goes wrong`,

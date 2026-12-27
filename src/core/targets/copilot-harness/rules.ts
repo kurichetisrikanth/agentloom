@@ -3,8 +3,8 @@ import type { Plan } from '../../compile/plan.ts';
 import type { Project } from '../../model/project.ts';
 import type { OutputFile, Problem } from '../../problems.ts';
 import { agentBody, guidedPlaces, inlineTool } from './agents.ts';
+import { commandNameProblem } from './names.ts';
 
-const MAX_NAME = 64;
 const MAX_DESCRIPTION = 1024;
 const MAX_AGENT_TEXT = 30_000;
 /** Copilot replaces these in agent files. They are case-sensitive. */
@@ -39,14 +39,12 @@ export function targetRules(project: Project, plan: Plan, files: OutputFile[]): 
       ? [{ ...flow, label: `Workflow "${flow.name}"` }]
       : []),
   ];
-  for (const { id, slug, description, label } of skills) {
-    if (!/^[a-z0-9-]+$/.test(slug) || slug.length > MAX_NAME) {
-      error(
-        'V03',
-        `${label} has the command name "${slug}". Use only lowercase letters, numbers and hyphens, at most ${MAX_NAME}.`,
-        id,
-      );
-    }
+  for (const skill of skills) {
+    const { id, slug, description, label } = skill;
+    const nameProblem = commandNameProblem(slug);
+    if (nameProblem) error('V03', `${label} has the command name "${slug}". ${nameProblem}`, id);
+    // Nothing is written for a skill that exists at work, so only its name matters.
+    if ('existing' in skill && skill.existing) continue;
     if (!description.trim()) error('V04', `${label} needs a description.`, id);
     if (description.trim().length > MAX_DESCRIPTION) {
       error('V04', `${label} has a description over ${MAX_DESCRIPTION} characters.`, id);
