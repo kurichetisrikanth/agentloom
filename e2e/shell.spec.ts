@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { start } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
@@ -7,7 +8,7 @@ const library = (page: Page) => page.getByRole('complementary', { name: 'Library
 const openLibrary = (page: Page) => page.getByRole('button', { name: 'Library', exact: true });
 
 test('panels open, dock, close and remember their state', async ({ page }) => {
-  await page.goto('/');
+  await start(page);
   await openLibrary(page).click();
   await expect(library(page)).toHaveAttribute('data-docked', 'false');
   await page.getByRole('button', { name: 'Dock library' }).click();
@@ -23,7 +24,7 @@ test('panels open, dock, close and remember their state', async ({ page }) => {
 });
 
 test('typing in a field does not trigger shortcuts', async ({ page }) => {
-  await page.goto('/');
+  await start(page);
   await openLibrary(page).click();
   await page.getByRole('searchbox').press('1');
   await expect(page.getByRole('searchbox')).toHaveValue('1');
@@ -31,7 +32,7 @@ test('typing in a field does not trigger shortcuts', async ({ page }) => {
 });
 
 test('command menu switches theme, and the choice is remembered', async ({ page }) => {
-  await page.goto('/');
+  await start(page);
   await page.keyboard.press('ControlOrMeta+k');
   await page.getByPlaceholder('Find an item or a command').fill('dark');
   await page.keyboard.press('Enter');
@@ -41,7 +42,7 @@ test('command menu switches theme, and the choice is remembered', async ({ page 
 });
 
 test('focus mode hides everything but the canvas, and Escape leaves it', async ({ page }) => {
-  await page.goto('/');
+  await start(page);
   await page.keyboard.press('ControlOrMeta+\\');
   await expect(page.getByRole('toolbar', { name: 'Items' })).toHaveCount(0);
   await expect(page.getByRole('tablist')).toHaveCount(0);
@@ -50,7 +51,7 @@ test('focus mode hides everything but the canvas, and Escape leaves it', async (
 });
 
 test('views switch and zoom works', async ({ page }) => {
-  await page.goto('/');
+  await start(page);
   await page.getByRole('button', { name: 'Zoom in' }).click();
   await expect(page.getByRole('group', { name: 'Zoom' }).locator('output')).toHaveText('120%');
   await page.getByRole('tab', { name: 'files' }).click();
@@ -73,7 +74,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.waitForTimeout(250);
       await page.screenshot({ path: info.outputPath(`${name}-${theme}.png`) });
     };
-    await page.goto('/');
+    await start(page);
     await shot('empty');
     await openLibrary(page).click();
     await page.keyboard.press('1');
