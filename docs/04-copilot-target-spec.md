@@ -1,6 +1,6 @@
 # Copilot target specification
 
-**Profile:** `copilot-harness`. **Checked against the live official docs:** 27 December 2026, at the start of Phase 2. The agent, subagent and migration pages were read again for Phase 5. The agent, skill, instruction, prompt file and subagent pages were read; the MCP, hook and policy pages were not needed yet, so reread them before the phase that uses them.
+**Profile:** `copilot-harness`. **Checked against the live official docs:** 27 December 2026, at the start of Phase 2. The agent, subagent and migration pages were read again for Phase 5. The MCP and migration pages were read for Phase 6. The hook and policy pages were not needed yet, so read them before the phase that uses them.
 
 VS Code runs agents through a "harness". The older **Local** harness is deprecated and due for removal in February 2027. This profile targets the **Copilot** harness only. If the compatibility test shows your work version offers only Local, stop and add a `local-legacy` profile to the plan.
 
@@ -125,16 +125,23 @@ Repository-wide text goes in `.github/copilot-instructions.md`, which needs no f
 {
   "mcpServers": {
     "exampleServer": {
+      "type": "stdio",
       "command": "npx",
       "args": ["-y", "example-mcp-server"],
-      "env": { "API_TOKEN": "${API_TOKEN}" }
+      "env": { "API_TOKEN": "${API_TOKEN}" },
+      "tools": ["*"]
     },
-    "exampleRemote": { "type": "http", "url": "https://example.com/mcp" }
+    "exampleRemote": { "type": "http", "url": "https://example.com/mcp", "tools": ["*"] }
   }
 }
 ```
 
-- `.mcp.json` supports local commands and HTTP.
+- `.mcp.json` at the project root supports local commands (`stdio`) and HTTP. `sse` is deprecated.
+- The docs do not list which fields are required. We write every field their examples have. `tools` makes the server's tools available; it does not skip approvals.
+- `${NAME}` is documented for `command`, `args`, `env` and header values. Whether it works in `url` is not documented.
+- The docs advise server names without spaces or special characters, in camelCase.
+- Copilot reads `${NAME}` from the environment of the machine it runs on. The run guide lists the names to set.
+- An existing `.mcp.json` must be merged by hand, so the run guide says to add the entries under `mcpServers`.
 - Use `${NAME}` for secrets. `$NAME` is treated as plain text, and `${input:...}` does not work in the Copilot harness.
 - Most users at work will reference a server that already exists. In that case write only `<server>/*` or `<server>/<tool>` in `tools` and no JSON.
 
@@ -197,7 +204,7 @@ The tool works only in the chat the user started, not in a subagent. The agent t
 | V20 | Error | Agent text over 30,000 characters, the maximum in GitHub's custom agent reference |
 | V21 | Warning | Agent text uses a variable name that Copilot fills in itself, such as `{{cwd}}` |
 | V22 | Warning | Instruction, prompt or skill has no text |
-| V23 | Error | Decision without 2 to 10 branches, or question without 2 to 4 choices. A branch has no name, two have the same name, or two are "otherwise". Proposed in Phase 5 |
+| V23 | Error | Decision without 2 to 10 branches, or question without 2 to 4 choices. A branch has no name, two have the same name, or two are "otherwise" |
 
 ## Sources
 

@@ -11,8 +11,8 @@ Statuses: Draft, Approved, In progress, In review, Done
 | 2 | [Model and compiler](phase-2-model-compiler.md) | 1 | Done |
 | 3 | [Canvas](phase-3-canvas.md) | 2 | Done |
 | 4 | [Nodes and editing](phase-4-nodes-editing.md) | 3 | Done |
-| 5 | [Workflow logic](phase-5-workflow-logic.md) | 4 | In review |
-| 6 | [Check, preview and export](phase-6-check-export.md) | 5 | Draft |
+| 5 | [Workflow logic](phase-5-workflow-logic.md) | 4 | Done |
+| 6 | [Check, preview and export](phase-6-check-export.md) | 5 | In progress |
 | 7 | [Import, templates and library](phase-7-import-library.md) | 6 | Draft |
 | 8 | [Edit with AI](phase-8-edit-with-ai.md) | 6 | Draft |
 | 9 | [Walkthrough and overview](phase-9-walkthrough-overview.md) | 6 | Draft |
@@ -33,3 +33,5 @@ Statuses: Draft, Approved, In progress, In review, Done
 | 2026-12-27 | 4 | Approved | |
 | 2026-12-27 | 4 | Accepted | Merged in pull request 6. Rule V22 accepted. The work test is still open |
 | 2026-12-27 | 5 | Approved | Delivered as three pull requests |
+| 2026-12-27 | 5 | Accepted | Merged in pull requests 7, 8 and 9. V23 and the wider V06 and V17 accepted. The work tests are still open |
+| 2026-12-27 | 6 | Approved | |
