@@ -1,0 +1,417 @@
+import type { Agent, FlowNode, Instruction, Project, Skill } from '../model/project.ts';
+import {
+  cardId,
+  downstream,
+  GAP,
+  hasOneNext,
+  instructionIdOf,
+  mainFlow,
+  type NewId,
+  nextEdge,
+  positionsOf,
+  widthOf,
+  withFlow,
+  withPositions,
+  type XY,
+} from './flow.ts';
+import { slugify, unique } from './names.ts';
+
+export type StepKind = 'agent' | 'prompt' | 'skill';
+export type LibraryKind = StepKind | 'instruction';
+/** Something to place or attach. With an ID it is an item that already exists. */
+export type Source = { kind: LibraryKind; id?: string };
+/** A project after a change, and what to select on the canvas. */
+export type Edited = { project: Project; id: string };
+
+const labels: Record<LibraryKind, string> = {
+  agent: 'Agent',
+  instruction: 'Instruction',
+  prompt: 'Prompt',
+  skill: 'Skill',
+};
+
+const slugsOf = {
+  agents: (project: Project) => project.agents.map((item) => item.slug),
+  instructions: (project: Project) => project.instructions.map((item) => item.slug),
+  // A workflow becomes a skill too, so the two share their names.
+  skills: (project: Project) => [...project.skills, ...project.flows].map((item) => item.slug),
+};
+type ListName = keyof typeof slugsOf;
+
+export const freeSlug = (project: Project, list: ListName, name: string, fallback: string) =>
+  unique(slugify(name) || fallback, slugsOf[list](project), '-');
+
+export function newProject(id: string): Project {
+  const name = 'Untitled project';
+  return {
+    schemaVersion: 1,
+    id,
+    name,
+    target: {
+      profile: 'copilot-harness',
+      handoff: 'manual',
+      allowedModels: [],
+      includeMcpJson: false,
+    },
+    agents: [],
+    instructions: [],
+    skills: [],
+    mcpServers: [],
+    flows: [
+      {
+        id: 'main',
+        slug: slugify(name),
+        name,
+        description: '',
+        mode: 'command',
+        nodes: [
+          { id: 'start', type: 'start' },
+          { id: 'end', type: 'end' },
+        ],
+        edges: [{ id: 'first', from: 'start', to: 'end', kind: 'next' }],
+        groups: [],
+      },
+    ],
+    view: { positions: { start: { x: 0, y: 0 }, end: { x: 400, y: 0 } } },
+  };
+}
+
+function createAgent(project: Project, newId: NewId) {
+  const name = unique(
+    labels.agent,
+    project.agents.map((item) => item.name),
+    ' ',
+  );
+  const agent: Agent = {
+    id: newId(),
+    slug: freeSlug(project, 'agents', name, 'agent'),
+    name,
+    description: '',
+    role: '',
+    instructionIds: [],
+    skillIds: [],
+    tools: ['read', 'search'],
+    mcp: [],
+  };
+  return { project: { ...project, agents: [...project.agents, agent] }, id: agent.id };
+}
+
+function createInstruction(project: Project, scope: Instruction['scope'], newId: NewId) {
+  const title = unique(
+    labels.instruction,
+    project.instructions.map((item) => item.title),
+    ' ',
+  );
+  const instruction: Instruction = {
+    id: newId(),
+    slug: freeSlug(project, 'instructions', title, 'instruction'),
+    title,
+    body: '',
+    scope,
+  };
+  return {
+    project: { ...project, instructions: [...project.instructions, instruction] },
+    id: instruction.id,
+  };
+}
+
+function createSkill(project: Project, kind: Skill['kind'], newId: NewId) {
+  const title = unique(
+    labels[kind],
+    project.skills.map((item) => item.title),
+    ' ',
+  );
+  const skill: Skill = {
+    id: newId(),
+    slug: freeSlug(project, 'skills', title, kind),
+    title,
+    kind,
+    description: '',
+    body: '',
+  };
+  return { project: { ...project, skills: [...project.skills, skill] }, id: skill.id };
+}
+
+export const setScope = (project: Project, id: string, scope: Instruction['scope']): Project => ({
+  ...project,
+  instructions: project.instructions.map((item) => (item.id === id ? { ...item, scope } : item)),
+});
+
+/** Where a new step goes: at a point, on a line, or after a step. */
+export type Place = { at?: XY; edgeId?: string; after?: string };
+
+export function addStep(
+  project: Project,
+  source: Source & { kind: StepKind },
+  place: Place,
+  newId: NewId,
+): Edited {
+  let draft = project;
+  const id = newId();
+  let node: FlowNode;
+  if (source.kind === 'agent') {
+    const agent = source.id ? { project, id: source.id } : createAgent(project, newId);
+    draft = agent.project;
+    node = { id, type: 'agent', agentId: agent.id, task: '' };
+  } else if (source.id || source.kind === 'skill') {
+    const skill = source.id ? { project, id: source.id } : createSkill(project, 'skill', newId);
+    draft = skill.project;
+    node = { id, type: 'skill', skillId: skill.id };
+  } else {
+    const titles = mainFlow(project).nodes.flatMap((n) => (n.type === 'prompt' ? [n.title] : []));
+    node = { id, type: 'prompt', title: unique(labels.prompt, titles, ' '), text: '' };
+  }
+
+  const flow = mainFlow(draft);
+  const before = flow.nodes.find((n) => n.id === place.after);
+  const line =
+    flow.edges.find((edge) => edge.id === place.edgeId) ??
+    (before && hasOneNext(before) ? nextEdge(flow, before.id) : undefined);
+  const previous = line ? line.from : before && hasOneNext(before) ? before.id : undefined;
+  let edges = flow.edges;
+  if (line) {
+    edges = edges.map((edge) => (edge === line ? { ...line, to: id } : edge));
+    edges = [...edges, { id: newId(), from: id, to: line.to, kind: 'next' }];
+  } else if (previous) {
+    edges = [...edges, { id: newId(), from: previous, to: id, kind: 'next' }];
+  }
+  draft = withFlow(draft, { nodes: [...flow.nodes, node], edges });
+
+  const places = positionsOf(project);
+  const anchor = previous ?? before?.id;
+  const anchorNode = flow.nodes.find((n) => n.id === anchor);
+  const from = anchorNode && places[anchorNode.id];
+  const at =
+    place.at ??
+    (from && anchorNode
+      ? { x: from.x + widthOf(anchorNode.type) + GAP, y: from.y }
+      : { x: 0, y: 0 });
+  const moved: Record<string, XY> = { [id]: at };
+  if (line && line.to !== previous) {
+    // Make room: everything after the new step moves right by the same amount.
+    const shift = at.x + widthOf(node.type) + GAP - (places[line.to]?.x ?? 0);
+    for (const later of shift > 0 ? downstream(edges, id) : []) {
+      const position = places[later];
+      if (position) moved[later] = { x: position.x + shift, y: position.y };
+    }
+  }
+  return { project: withPositions(draft, moved), id };
+}
+
+/** Why an instruction cannot apply to the whole project, or null when it can. */
+export function placeInstructionProblem(project: Project, id: string | undefined): string | null {
+  const instruction = project.instructions.find((item) => item.id === id);
+  if (!instruction) return null;
+  if (instruction.scope.type !== 'attached')
+    return `${instruction.title} is already on the canvas.`;
+  const user = project.agents.find((agent) => agent.instructionIds.includes(instruction.id));
+  return user
+    ? `${instruction.title} is attached to ${user.name}. Drop it on another agent to share it.`
+    : null;
+}
+
+/** Puts an instruction on the canvas, where it applies to the whole project. */
+export function placeInstruction(
+  project: Project,
+  id: string | undefined,
+  at: XY,
+  newId: NewId,
+): Edited {
+  const placed = id
+    ? { project: setScope(project, id, { type: 'repository' }), id }
+    : createInstruction(project, { type: 'repository' }, newId);
+  const card = cardId(placed.id);
+  return { project: withPositions(placed.project, { [card]: at }), id: card };
+}
+
+/** Why an item cannot be attached to an agent, or null when it can. */
+export function attachProblem(project: Project, agentId: string, source: Source): string | null {
+  const agent = project.agents.find((item) => item.id === agentId);
+  if (!agent) return 'Only agents can carry other items.';
+  if (source.kind === 'agent') return 'An agent cannot carry another agent.';
+  if (source.id && [...agent.instructionIds, ...agent.skillIds].includes(source.id)) {
+    return `${agent.name} already has this ${labels[source.kind].toLowerCase()}.`;
+  }
+  return null;
+}
+
+/** Attaches an item to an agent. An existing item is shared, never copied. */
+export function attach(project: Project, agentId: string, source: Source, newId: NewId): Project {
+  if (attachProblem(project, agentId, source)) return project;
+  let draft = project;
+  let id = source.id;
+  const isInstruction = source.kind === 'instruction';
+  if (!id) {
+    const made = isInstruction
+      ? createInstruction(project, { type: 'attached' }, newId)
+      : createSkill(project, source.kind === 'prompt' ? 'prompt' : 'skill', newId);
+    draft = made.project;
+    id = made.id;
+  } else if (project.instructions.find((item) => item.id === id)?.scope.type === 'repository') {
+    // Otherwise the agent would get the same text twice.
+    draft = setScope(project, id, { type: 'attached' });
+  }
+  const list = isInstruction ? 'instructionIds' : 'skillIds';
+  return {
+    ...draft,
+    agents: draft.agents.map((agent) =>
+      agent.id === agentId ? { ...agent, [list]: [...agent[list], id] } : agent,
+    ),
+  };
+}
+
+export const detach = (project: Project, agentId: string, itemId: string): Project => ({
+  ...project,
+  agents: project.agents.map((agent) =>
+    agent.id === agentId
+      ? {
+          ...agent,
+          instructionIds: agent.instructionIds.filter((id) => id !== itemId),
+          skillIds: agent.skillIds.filter((id) => id !== itemId),
+        }
+      : agent,
+  ),
+});
+
+/** Start and End always stay, because every workflow needs both. */
+export const canRemove = (project: Project, canvasId: string) =>
+  !mainFlow(project).nodes.some(
+    (node) => node.id === canvasId && (node.type === 'start' || node.type === 'end'),
+  );
+
+/**
+ * Takes steps, instruction cards and lines off the canvas. The steps around a removed step are
+ * joined. An agent goes with its last step. Instructions and skills stay in the library.
+ */
+export function remove(project: Project, canvasIds: string[], edgeIds: string[] = []): Project {
+  const flow = mainFlow(project);
+  const ids = new Set(canvasIds.filter((id) => canRemove(project, id)));
+  let edges = flow.edges.filter((edge) => !edgeIds.includes(edge.id));
+  const gone = flow.nodes.filter((node) => ids.has(node.id));
+  for (const node of gone) {
+    const next = edges.filter((edge) => edge.from === node.id);
+    const target = next.length === 1 && next[0]?.kind === 'next' ? next[0].to : undefined;
+    edges = edges
+      .filter((edge) => edge.from !== node.id)
+      .flatMap((edge) => {
+        if (edge.to !== node.id) return [edge];
+        const joins =
+          target !== undefined &&
+          target !== edge.from &&
+          !edge.maxAttempts &&
+          !edges.some((other) => other.from === edge.from && other.to === target);
+        return joins ? [{ ...edge, to: target }] : [];
+      });
+  }
+  let draft = withFlow(project, { nodes: flow.nodes.filter((node) => !ids.has(node.id)), edges });
+
+  const inUse = new Set(
+    draft.flows.flatMap((f) => f.nodes.flatMap((n) => (n.type === 'agent' ? [n.agentId] : []))),
+  );
+  const lost = new Set(gone.flatMap((node) => (node.type === 'agent' ? [node.agentId] : [])));
+  draft = {
+    ...draft,
+    agents: draft.agents.filter((agent) => !lost.has(agent.id) || inUse.has(agent.id)),
+  };
+  for (const id of ids) {
+    const instructionId = instructionIdOf(id);
+    if (instructionId) draft = setScope(draft, instructionId, { type: 'attached' });
+  }
+  const positions = Object.fromEntries(
+    Object.entries(draft.view.positions).filter(([id]) => !ids.has(id)),
+  );
+  return { ...draft, view: { ...draft.view, positions } };
+}
+
+/** Deletes an item from the project, with every use of it. */
+export function deleteItem(project: Project, id: string): Project {
+  const uses = mainFlow(project).nodes.filter(
+    (node) =>
+      (node.type === 'agent' && node.agentId === id) ||
+      (node.type === 'skill' && node.skillId === id),
+  );
+  let draft = remove(project, [...uses.map((node) => node.id), cardId(id)]);
+  for (const agent of draft.agents) draft = detach(draft, agent.id, id);
+  // Sub-flows cannot be edited yet, so an item they use has to stay.
+  const kept = draft.flows.some((flow) =>
+    flow.nodes.some(
+      (node) =>
+        (node.type === 'agent' && node.agentId === id) ||
+        (node.type === 'skill' && node.skillId === id),
+    ),
+  );
+  if (kept) return project;
+  return {
+    ...draft,
+    agents: draft.agents.filter((item) => item.id !== id),
+    instructions: draft.instructions.filter((item) => item.id !== id),
+    skills: draft.skills.filter((item) => item.id !== id),
+  };
+}
+
+/** Follows the name only while the user has not chosen a file name of their own. */
+function renamed(
+  project: Project,
+  list: ListName,
+  item: { slug: string },
+  oldName: string,
+  name: string,
+  fallback: string,
+) {
+  const automatic = slugify(oldName) || fallback;
+  if (item.slug.replace(/-\d+$/, '') !== automatic.replace(/-\d+$/, '')) return item.slug;
+  const others = slugsOf[list](project).filter((slug) => slug !== item.slug);
+  return unique(slugify(name) || fallback, others, '-');
+}
+
+/** Renames an agent, instruction, skill or prompt step. An empty name is ignored. */
+export function rename(project: Project, id: string, text: string): Project {
+  const name = text.replace(/[\r\n]+/g, ' ');
+  if (!name.trim()) return project;
+  const flow = mainFlow(project);
+  return {
+    ...withFlow(project, {
+      nodes: flow.nodes.map((node) =>
+        node.id === id && node.type === 'prompt' ? { ...node, title: name } : node,
+      ),
+    }),
+    agents: project.agents.map((item) =>
+      item.id === id
+        ? { ...item, name, slug: renamed(project, 'agents', item, item.name, name, 'agent') }
+        : item,
+    ),
+    instructions: project.instructions.map((item) =>
+      item.id === id
+        ? {
+            ...item,
+            title: name,
+            slug: renamed(project, 'instructions', item, item.title, name, 'instruction'),
+          }
+        : item,
+    ),
+    skills: project.skills.map((item) =>
+      item.id === id
+        ? {
+            ...item,
+            title: name,
+            slug: renamed(project, 'skills', item, item.title, name, item.kind),
+          }
+        : item,
+    ),
+  };
+}
+
+/** The main workflow keeps the name of the project until it gets its own. */
+export function renameProject(project: Project, text: string): Project {
+  const name = text.replace(/[\r\n]+/g, ' ');
+  if (!name.trim()) return project;
+  return {
+    ...project,
+    name,
+    flows: project.flows.map((flow, i) =>
+      i === 0 && flow.name === project.name
+        ? { ...flow, name, slug: renamed(project, 'skills', flow, flow.name, name, 'workflow') }
+        : flow,
+    ),
+  };
+}
