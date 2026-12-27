@@ -5,9 +5,12 @@ import { instructionIdOf, mainFlow } from '@/core/edit/flow';
 import { groupIdOf } from '@/core/edit/groups';
 import type { Project } from '@/core/model/project';
 import { useCanvas } from '@/state/canvas';
+import { useCompiled } from '@/state/compiled';
 import { isInSubflow, useShown } from '@/state/project';
 import { describeItem, labelOf } from '../canvas/describe';
 import { items } from '../items';
+import { ProblemList } from '../problems/ProblemList';
+import { problemsAt } from '../problems/where';
 import { Panel } from '../shell/Panel';
 import { ChoiceForm, GateForm } from './branches';
 import {
@@ -118,12 +121,18 @@ export function Inspector() {
   const project = useShown((shown) => shown);
   const nodes = useCanvas((s) => s.nodes);
   const item = useCanvas((s) => s.item);
+  const { problems } = useCompiled();
   const [only] = nodes;
   const shown = item
     ? showItem(project, item)
     : nodes.length === 1 && only
       ? showSelected(project, only)
       : null;
+  const found = item
+    ? problems.filter(({ itemId, level }) => itemId === item.id && level !== 'info')
+    : only
+      ? problemsAt(project, only, problems)
+      : [];
   if (!shown) {
     return (
       <Panel name="inspector" title="Inspector">
@@ -145,6 +154,11 @@ export function Inspector() {
         >
           <ArrowLeft size={15} aria-hidden /> Back to {describeItem(project, only)?.title}
         </button>
+      )}
+      {found.length > 0 && (
+        <section aria-label="Problems here" className="mt-2 rounded-xl bg-raised p-3">
+          <ProblemList problems={found} here />
+        </section>
       )}
       {shown.about && <p className="text-muted">{shown.about}</p>}
       {shown.form}

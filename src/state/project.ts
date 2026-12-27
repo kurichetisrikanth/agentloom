@@ -3,10 +3,12 @@ import { temporal } from 'zundo';
 import { create } from 'zustand';
 import * as clips from '@/core/edit/clip';
 import * as fields from '@/core/edit/fields';
+import { applyFix } from '@/core/edit/fixes';
 import * as flows from '@/core/edit/flow';
 import * as groups from '@/core/edit/groups';
 import * as items from '@/core/edit/items';
 import type { Project } from '@/core/model/project';
+import type { FixName } from '@/core/problems';
 
 type Document = { project: Project };
 
@@ -177,6 +179,9 @@ export const setTarget = editMain(fields.setTarget);
 export const setMode = editMain(fields.setMode);
 export const setStrength = edit(fields.setStrength);
 export const askAtEveryGate = editMain(fields.askAtEveryGate);
+/** Solves a problem. A fix can change any workflow, so it starts from the whole project. */
+export const fix = (name: FixName, itemId: string) =>
+  commit(applyFix(currentProject(), name, itemId, newId));
 /** Returns the ID of the new command. */
 export const savePrompt = (stepId: string) =>
   editAndGet(fields.savePrompt(shownProject(), stepId, newId));

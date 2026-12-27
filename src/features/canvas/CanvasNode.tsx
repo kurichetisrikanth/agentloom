@@ -10,7 +10,9 @@ import { type DragEvent, memo, useEffect } from 'react';
 import { cardId, connectProblem, instructionIdOf, mainFlow } from '@/core/edit/flow';
 import { exitName, exitsOf, isBranching } from '@/core/model/graph';
 import { type Dragged, select, useCanvas } from '@/state/canvas';
+import { useCompiled } from '@/state/compiled';
 import { shownProject, useShown } from '@/state/project';
+import { problemsAt, summaryOf } from '../problems/where';
 import { openAttach } from './commands';
 import { countOf, type Described, describeItem } from './describe';
 import { checkDrop, isSource } from './drop';
@@ -22,6 +24,7 @@ import {
   EndpointNode,
   GateNode,
   type NodeLook,
+  NodeProblems,
   SubflowNode,
 } from './nodes/Nodes';
 
@@ -50,6 +53,18 @@ function useLook(id: string, selected: boolean): NodeLook {
   if (from && from !== id)
     return connectProblem(shownProject(), from, id, exit) ? 'dimmed' : 'drop';
   return selected ? 'selected' : 'normal';
+}
+
+/** The badge of a node, or null when nothing is wrong. */
+export function useNodeProblems(id: string) {
+  const project = useShown((shown) => shown);
+  const problems = problemsAt(project, id, useCompiled().problems);
+  if (problems.length === 0) return null;
+  return {
+    summary: summaryOf(problems),
+    isError: problems.some(({ level }) => level === 'error'),
+    title: problems.map(({ message }) => message).join('\n'),
+  };
 }
 
 function Body({ id, item, look }: { id: string; item: Described; look: NodeLook }) {
@@ -142,6 +157,7 @@ export const CanvasNode = memo(function CanvasNode({ id, selected }: NodeProps) 
   const project = useShown((shown) => shown);
   const look = useLook(id, selected);
   const item = describeItem(project, id);
+  const problems = useNodeProblems(id);
   const exits = exitsOf(mainFlow(project), id)
     .map((edge) => edge.id)
     .join();
@@ -158,7 +174,9 @@ export const CanvasNode = memo(function CanvasNode({ id, selected }: NodeProps) 
       {isStep && item.kind !== 'start' && (
         <Handle type="target" position={Position.Left} isConnectableStart={false} />
       )}
-      <Body id={id} item={item} look={look} />
+      <NodeProblems.Provider value={problems}>
+        <Body id={id} item={item} look={look} />
+      </NodeProblems.Provider>
       {isStep && item.kind !== 'end' && !hasExits && (
         <Handle type="source" position={Position.Right} />
       )}

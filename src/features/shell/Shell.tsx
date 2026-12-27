@@ -10,8 +10,10 @@ import { useUi, type View } from '@/state/ui';
 import { Canvas, MapAndZoom } from '../canvas/Canvas';
 import { Picker } from '../canvas/Picker';
 import { Dock } from '../dock/Dock';
+import { FilesView } from '../files/FilesView';
 import { Inspector } from '../inspector/Inspector';
 import { Library } from '../library/Library';
+import { ProblemsPanel } from '../problems/ProblemsPanel';
 import { SaveNotice } from '../projects/SaveNotice';
 import { Breadcrumb } from './Breadcrumb';
 import { Dialogs } from './Dialogs';
@@ -61,10 +63,17 @@ export function Shell() {
               </p>
             )}
           </Tabs.Content>
-          <Tabs.Content value="files" className="absolute inset-0">
-            <Empty title="No files yet">
-              The files for your project will appear here as you design.
-            </Empty>
+          <Tabs.Content value="files" className="absolute inset-0 flex" tabIndex={-1}>
+            <div className="relative min-w-0 flex-1">
+              <Canvas key={`${projectId} ${openFlow}`} />
+              <Breadcrumb />
+              <div className="absolute bottom-7 left-4 z-10">
+                <ProblemsPanel />
+              </div>
+            </div>
+            <div className="w-[56%] max-w-[920px] min-w-0">
+              <FilesView />
+            </div>
           </Tabs.Content>
           <Tabs.Content value="overview" className="absolute inset-0">
             <Empty title="Nothing to show yet">
@@ -83,6 +92,9 @@ export function Shell() {
               {hasSelection && inspector.open && !inspector.docked && <Inspector />}
               <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex justify-center *:pointer-events-auto">
                 <Dock />
+              </div>
+              <div className="absolute bottom-[100px] left-4 z-10 @min-[1400px]:bottom-7">
+                <ProblemsPanel />
               </div>
               <div className="absolute right-4 bottom-[100px] @min-[1260px]:bottom-4">
                 <MapAndZoom />

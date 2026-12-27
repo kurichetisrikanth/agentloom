@@ -2,6 +2,7 @@ import type { ReactFlowInstance } from '@xyflow/react';
 import { toast } from 'sonner';
 import { clipFromText, clipToText, extract } from '@/core/edit/clip';
 import type { At } from '@/core/edit/fields';
+import { fixLabels } from '@/core/edit/fixes';
 import {
   cardId,
   connectProblem,
@@ -11,8 +12,15 @@ import {
   type XY,
 } from '@/core/edit/flow';
 import { groupable, groupCardId, groupIdOf, shownAs } from '@/core/edit/groups';
-import { attachProblem, canRemove, placeInstructionProblem, type Source } from '@/core/edit/items';
+import {
+  attachProblem,
+  canRemove,
+  itemOf,
+  placeInstructionProblem,
+  type Source,
+} from '@/core/edit/items';
 import { DEFAULT_ATTEMPTS } from '@/core/model/graph';
+import type { FixName } from '@/core/problems';
 import {
   canvasIds,
   type Dragged,
@@ -257,10 +265,8 @@ export function ungroupSelection() {
   undoable('Ungrouped. The steps stay.');
 }
 
-/** Shows the item a problem is about: on the canvas if it is there, or else in the inspector. */
-export function goTo(itemId: string) {
-  useUi.getState().setView('design');
-  useUi.getState().setPanel('inspector', { open: true });
+/** Finds an item on the canvas, or else in the inspector, and gives its place to `pick`. */
+function find(itemId: string, pick: (canvasId: string) => void) {
   const { flows } = store.currentProject();
   const uses = (node: (typeof flows)[number]['nodes'][number]) =>
     node.id === itemId || (node.type === 'agent' && node.agentId === itemId);
@@ -270,17 +276,55 @@ export function goTo(itemId: string) {
     store.showFlow(flow === flows[0] ? null : flow.id);
     const node = flow.nodes.find(uses);
     // A step in a collapsed group has to be visible to be selected.
-    if (node?.groupId) store.changeGroup(node.groupId, { collapsed: false });
-    return selectAndFocus(node?.id ?? startOf(store.shownProject()));
+    if (mainFlow(store.shownProject()).groups.find((g) => g.id === node?.groupId)?.collapsed) {
+      store.changeGroup(node?.groupId ?? '', { collapsed: false });
+    }
+    return pick(node?.id ?? startOf(store.shownProject()));
   }
   const project = store.currentProject();
   if (project.instructions.some((item) => item.id === itemId && item.scope.type !== 'attached')) {
     store.showFlow(null);
-    return selectAndFocus(cardId(itemId));
+    return pick(cardId(itemId));
   }
   for (const list of ['agents', 'instructions', 'skills', 'mcpServers'] as const) {
     if (project[list].some((item) => item.id === itemId)) return openItem({ list, id: itemId });
   }
+}
+
+/** Shows the item a problem is about: on the canvas if it is there, or else in the inspector. */
+export function goTo(itemId: string) {
+  useUi.getState().setView('design');
+  useUi.getState().setPanel('inspector', { open: true });
+  find(itemId, selectAndFocus);
+}
+
+/** Selects what a line of a file comes from. The keyboard focus stays in the file. */
+export function showSource(at: At, owner?: At) {
+  const pick = (id: string) => {
+    select([id]);
+    // After the canvas has opened the right workflow.
+    setTimeout(() => reveal(id), 60);
+  };
+  const project = store.currentProject();
+  const isAttached =
+    owner?.list === 'agents' && at.list !== 'steps' && at.list !== 'agents' && at.list !== 'flows';
+  if (isAttached) {
+    find(owner.id, pick);
+    return openItem(at);
+  }
+  // A skill or tool that a step uses is selected through that step.
+  const step = project.flows
+    .flatMap((flow) => flow.nodes)
+    .find((node) => at.list !== 'steps' && itemOf(node) === at.id);
+  find(at.list === 'flows' ? at.id : (step?.id ?? at.id), pick);
+}
+
+/** Solves a problem in one step, which can be undone. */
+export function fixProblem(name: FixName, itemId: string) {
+  const before = store.currentProject();
+  store.fix(name, itemId);
+  if (store.currentProject() === before) return notify('This cannot be fixed automatically.');
+  undoable(`Done: ${fixLabels[name].toLowerCase()}`);
 }
 
 export function connect(from: string, to: string, exitId?: string) {

@@ -14,7 +14,7 @@ export const fixLabels: Record<FixName, string> = {
   'connect-end': 'Connect to End',
   'limit-loops': 'Limit to 3 attempts',
   'split-agent': 'Duplicate the agent',
-  'safe-tools': 'Turn them off',
+  'safe-tools': 'Turn off those tools',
   guided: 'Switch to Guided',
   'ask-gate': 'Make it an Ask gate',
   'delete-item': 'Delete it',

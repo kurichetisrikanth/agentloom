@@ -5,6 +5,8 @@ import { useUi } from '@/state/ui';
 
 /** Opens the inspector if needed and goes to its first field. */
 export function focusInspector() {
+  // The inspector belongs to Design.
+  useUi.getState().setView('design');
   useUi.getState().setPanel('inspector', { open: true });
   requestAnimationFrame(() =>
     document

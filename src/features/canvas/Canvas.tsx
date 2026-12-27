@@ -35,8 +35,10 @@ import {
   setOver,
   useCanvas,
 } from '@/state/canvas';
+import { compiled } from '@/state/compiled';
 import * as store from '@/state/project';
 import { hueOf, listFor } from '../items';
+import { problemsAt, summaryOf } from '../problems/where';
 import { IconButton } from '../shell/IconButton';
 import { CanvasEdge, type LineData } from './CanvasEdge';
 import { CanvasNode } from './CanvasNode';
@@ -76,6 +78,7 @@ const labels = {
 /** Canvas nodes for the document. Keeps the old objects where nothing changed, so little redraws. */
 function toNodes(project: Project, selected: string[], old: Node[]): Node[] {
   const places = placesOf(project);
+  const { problems } = compiled();
   const { groups } = mainFlow(project);
   const before = new Map(old.map((node) => [node.id, node]));
   const nodes = canvasIds(project).flatMap((id): Node[] => {
@@ -86,11 +89,12 @@ function toNodes(project: Project, selected: string[], old: Node[]): Node[] {
     const group = groups.find((entry) => entry.id === groupIdOf(id));
     const isFrame = group && !group.collapsed;
     // A frame and a card have different sizes, so neither starts from the other.
-    const found = before.get(id);
-    const last = !!found?.zIndex === !!isFrame ? found : undefined;
+    const old = before.get(id);
+    const last = !!old?.zIndex === !!isFrame ? old : undefined;
     // `fitFrames` places a frame around its steps.
     const position = (isFrame && last?.position) || place;
-    const ariaLabel = spokenName(item);
+    const found = summaryOf(problemsAt(project, id, problems));
+    const ariaLabel = `${spokenName(item)}${found && `, ${found}`}`;
     if (
       last &&
       last.position.x === position.x &&

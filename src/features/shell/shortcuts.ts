@@ -34,6 +34,13 @@ const isTyping = (target: EventTarget | null) =>
 const isElsewhere = (target: EventTarget | null) =>
   !!closest(target, '[role="dialog"], [role="menu"]');
 
+/** In Files, keys belong to the canvas only when it has the focus. */
+const isCanvasKey = (target: EventTarget | null) => {
+  const { view, focusMode } = useUi.getState();
+  if (view === 'design' || focusMode) return true;
+  return view === 'files' && (target === document.body || !!closest(target, '.react-flow'));
+};
+
 const arrows: Record<string, [Direction, number, number]> = {
   ArrowLeft: ['left', -1, 0],
   ArrowRight: ['right', 1, 0],
@@ -92,7 +99,7 @@ function onKey(event: KeyboardEvent) {
     if (isInSubflow()) leaveSubflow();
     return;
   }
-  if (ui.view !== 'design' && !ui.focusMode) return;
+  if (!isCanvasKey(event.target)) return;
   run(mainKey ? withModifier(event) : plain(event));
 }
 
@@ -107,7 +114,13 @@ function onEnter(event: KeyboardEvent) {
   const { nodes } = useCanvas.getState();
   const [id] = nodes;
   const focused = event.target instanceof HTMLElement ? event.target : null;
-  const onNode = focused?.classList.contains('react-flow__node') && focused.dataset.id === id;
+  const step = focused?.classList.contains('react-flow__node') ? focused.dataset.id : undefined;
+  if (step && !nodes.includes(step)) {
+    event.preventDefault();
+    event.stopPropagation();
+    return select([step]);
+  }
+  const onNode = step !== undefined && step === id;
   if (nodes.length !== 1 || !(onNode || focused === document.body)) return;
   event.preventDefault();
   event.stopPropagation();
@@ -117,7 +130,7 @@ function onEnter(event: KeyboardEvent) {
 const isCanvasTarget = (event: ClipboardEvent) =>
   !isTyping(event.target) &&
   !isElsewhere(event.target) &&
-  useUi.getState().view === 'design' &&
+  isCanvasKey(event.target) &&
   !window.getSelection()?.toString();
 
 function onCopy(event: ClipboardEvent) {

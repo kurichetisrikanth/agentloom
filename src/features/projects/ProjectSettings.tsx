@@ -1,12 +1,14 @@
 import { hasStrictGate } from '@/core/edit/fields';
 import { mainFlow } from '@/core/edit/flow';
+import { DEFAULT_AGENT_SIZE, MAX_AGENT_TEXT } from '@/core/model/project';
 import { askAtEveryGate, setMode, setTarget, useProject } from '@/state/project';
-import { Choices, Lines, Switch } from '../inspector/fields';
+import { Choices, Input, Lines, Switch } from '../inspector/fields';
 import { primary, secondary } from './ProjectDialogs';
 
 /** Settings that change the exported files of the whole project. */
 export function ProjectSettings() {
-  const { handoff, allowedModels, includeMcpJson } = useProject((s) => s.project.target);
+  const target = useProject((s) => s.project.target);
+  const { handoff, allowedModels, includeMcpJson } = target;
   const mode = useProject((s) => mainFlow(s.project).mode);
   const strict = useProject((s) => hasStrictGate(s.project));
   return (
@@ -58,6 +60,16 @@ export function ProjectSettings() {
         onSave={(models) => setTarget({ allowedModels: models })}
         help="Write the names exactly as the model picker in Copilot shows them. Agents can then choose from this list."
       />
+      <Input
+        label="Warn when an agent file has more characters than"
+        value={String(target.agentSizeLimit ?? DEFAULT_AGENT_SIZE)}
+        onSave={(text) => setTarget({ agentSizeLimit: Number(text) })}
+        check={(text) => {
+          const size = /^\d{4,5}$/.test(text.trim()) ? Number(text) : 0;
+          return size >= 1000 && size <= MAX_AGENT_TEXT ? null : `Write 1000 to ${MAX_AGENT_TEXT}.`;
+        }}
+        help="Our own guideline, not a limit of Copilot."
+      />
       <Choices
         label="Moving to the next agent in a Guided workflow"
         value={handoff}
@@ -78,7 +90,7 @@ export function ProjectSettings() {
       />
       <Switch
         label="Include .mcp.json"
-        about="Settings for MCP servers that are not set up at work. JSON, not Markdown. It is not exported yet."
+        about="Settings for MCP servers that are not set up at work. JSON, not Markdown. Off unless you need it."
         checked={includeMcpJson}
         onChange={(on) => setTarget({ includeMcpJson: on })}
       />
