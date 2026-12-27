@@ -7,8 +7,8 @@ Statuses: Draft, Approved, In progress, In review, Done
 | Phase | Plan | Depends on | Status |
 |---|---|---|---|
 | 0 | [Compatibility test](phase-0-compatibility.md) | 9 (deferred) | Draft |
-| 1 | [Foundation and design](phase-1-foundation-design.md) | - | In review |
-| 2 | [Model and compiler](phase-2-model-compiler.md) | 1 | Draft |
+| 1 | [Foundation and design](phase-1-foundation-design.md) | - | Done |
+| 2 | [Model and compiler](phase-2-model-compiler.md) | 1 | In progress |
 | 3 | [Canvas](phase-3-canvas.md) | 2 | Draft |
 | 4 | [Nodes and editing](phase-4-nodes-editing.md) | 3 | Draft |
 | 5 | [Workflow logic](phase-5-workflow-logic.md) | 4 | Draft |
@@ -25,3 +25,5 @@ Statuses: Draft, Approved, In progress, In review, Done
 |---|---|---|---|
 | 2026-12-27 | 0 | Deferred | Owner chose to run the work test after the app is built, before release |
 | 2026-12-27 | 1 | Approved | Starts without Phase 0 results |
+| 2026-12-27 | 1 | Accepted | Merged in pull request 3. Design: D + F mix |
+| 2026-12-27 | 2 | Approved | |
