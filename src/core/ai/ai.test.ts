@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { compile } from '../compile/compile.ts';
+import { widthOf } from '../edit/flow.ts';
 import { newProject } from '../edit/items.ts';
 import { endlessLines, exitsOf } from '../model/graph.ts';
 import { parseProject } from '../model/parse.ts';
@@ -39,6 +40,22 @@ function path(project: Project) {
     id = exitsOf(flow, id)[0]?.to;
   }
   return names.join(' > ');
+}
+
+/** No two cards of the main workflow cover each other. */
+function expectApart(project: Project) {
+  const places = flowOf(project).nodes.map((node) => ({
+    id: node.id,
+    width: widthOf(node.type),
+    ...(project.view.positions[node.id] ?? { x: 0, y: 0 }),
+  }));
+  for (const a of places) {
+    for (const b of places) {
+      if (a.id === b.id || a.x > b.x) continue;
+      const apart = a.x + a.width <= b.x || Math.abs(a.y - b.y) >= 100;
+      expect(apart, `${a.id} and ${b.id}`).toBe(true);
+    }
+  }
 }
 
 const agent = (id: string, rest: object = {}) => ({
@@ -206,16 +223,34 @@ describe('applying changes', () => {
         ...['A', 'B', 'C'].map((name) => step(`s${name}`, 'a', { next: 'approve' })),
       ),
     );
-    const { positions } = result.view;
-    const places = flowOf(result).nodes.map((node) => ({ id: node.id, ...positions[node.id] }));
-    for (const a of places) {
-      for (const b of places) {
-        if (a.id === b.id) continue;
-        const apart =
-          Math.abs((a.x ?? 0) - (b.x ?? 0)) >= 74 || Math.abs((a.y ?? 0) - (b.y ?? 0)) >= 150;
-        expect(apart, `${a.id} and ${b.id}`).toBe(true);
-      }
-    }
+    expectApart(result);
+  });
+
+  test('new branches stay clear of the steps that were there', () => {
+    const base = loadFixture('triage-bug');
+    const before = first(exitsOf(flowOf(base), 'start')).to;
+    const result = accept(
+      review(
+        base,
+        agent('a'),
+        {
+          do: 'add',
+          type: 'step',
+          kind: 'decision',
+          id: 'd',
+          question: 'How large?',
+          after: before,
+          branches: [
+            { name: 'Small', condition: 'One file', to: 's1' },
+            { name: 'Large', condition: 'More', to: 's2' },
+            { name: 'Otherwise', otherwise: true },
+          ],
+        },
+        step('s1', 'a', { next: 'end' }),
+        step('s2', 'a', { next: 'end' }),
+      ),
+    );
+    expectApart(result);
   });
 
   test('finds an item by its name when only one has it', () => {

@@ -1,4 +1,13 @@
-import { Check, ChevronDown, Command, PanelLeft, PanelRight, Redo2, Undo2 } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  Command,
+  PanelLeft,
+  PanelRight,
+  Redo2,
+  Sparkles,
+  Undo2,
+} from 'lucide-react';
 import { DropdownMenu, Tabs } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { useStore } from 'zustand';
@@ -49,6 +58,9 @@ function ProjectMenu() {
             Project settings
           </DropdownMenu.Item>
           <DropdownMenu.Separator className="mx-3 my-1.5 h-px bg-line" />
+          <DropdownMenu.Item className={entry} onSelect={() => setDialog('ai')}>
+            Edit with AI
+          </DropdownMenu.Item>
           <DropdownMenu.Item className={entry} onSelect={() => setDialog('import')}>
             Import Copilot files
           </DropdownMenu.Item>
@@ -156,6 +168,9 @@ export function TopBar() {
         ))}
       </Tabs.List>
       <div className="flex gap-2 justify-self-end">
+        <button type="button" className={pill} onClick={() => setDialog('ai')}>
+          <Sparkles size={15} aria-hidden /> Edit with AI
+        </button>
         <button type="button" className={pill} onClick={() => setDialog('commands')}>
           <Command size={15} aria-hidden /> Commands
         </button>

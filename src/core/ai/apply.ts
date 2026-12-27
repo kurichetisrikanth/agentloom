@@ -551,6 +551,11 @@ function arrange(project: Project, added: string[]): Project {
   const placed = new Set(flow.nodes.filter((node) => !isNew.has(node.id)).map((node) => node.id));
   const isForward = (edge: FlowEdge) =>
     edge.to !== undefined && (rank.get(edge.to) ?? 0) > (rank.get(edge.from) ?? 0);
+  const height = (id: string) => {
+    const type = flow.nodes.find((node) => node.id === id)?.type;
+    if (type === 'decision' || type === 'ask') return 110 + 38 * exitsOf(flow, id).length;
+    return type === 'agent' || type === 'gate' ? 140 : 90;
+  };
   const overlaps = (id: string, at: XY) =>
     [...placed].some((other) => {
       const place = places[other];
@@ -559,7 +564,7 @@ function arrange(project: Project, added: string[]): Project {
         other !== id &&
         at.x < place.x + width(other) + GAP / 2 &&
         place.x < at.x + width(id) + GAP / 2 &&
-        Math.abs(at.y - place.y) < ROOM
+        Math.abs(at.y - place.y) < (height(other) + height(id)) / 2 + 30
       );
     });
   const moved = new Set<string>();
@@ -592,16 +597,17 @@ function arrange(project: Project, added: string[]): Project {
       const spread = isGate ? i * ROOM : (i - (from.length - 1) / 2) * ROOM;
       at = { x: least, y: first.place.y + spread };
     }
-    // What comes after it will move to the right, so it is not in the way.
-    const later = [...placed].filter(
-      (other) => (rank.get(other) ?? -1) > (rank.get(id) ?? Infinity),
-    );
-    for (const other of later) placed.delete(other);
-    while (overlaps(id, at)) at = { x: at.x, y: at.y + ROOM };
-    for (const other of later) placed.add(other);
     places[id] = at;
     placed.add(id);
     moved.add(id);
+  }
+  // Only now, because the steps after a new one have moved to the right to make room.
+  for (const { id } of [...order, ...loose]) {
+    const at = places[id];
+    if (!isNew.has(id) || !at) continue;
+    let { y } = at;
+    while (overlaps(id, { x: at.x, y })) y += 40;
+    places[id] = { x: at.x, y };
   }
   return withPositions(project, Object.fromEntries([...moved].map((id) => [id, places[id] as XY])));
 }

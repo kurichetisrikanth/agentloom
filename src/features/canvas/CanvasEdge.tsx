@@ -19,8 +19,13 @@ export type LineData = {
 };
 
 /** Goes around the steps in between, so a line that leads back is never hidden behind them. */
-function pathBack(
-  { sourceX: x1, sourceY: y1, targetX: x2, targetY: y2 }: EdgeProps,
+export function pathBack(
+  {
+    sourceX: x1,
+    sourceY: y1,
+    targetX: x2,
+    targetY: y2,
+  }: Pick<EdgeProps, 'sourceX' | 'sourceY' | 'targetX' | 'targetY'>,
   below: boolean,
 ) {
   const top = below ? Math.max(y1, y2) + 170 : Math.min(y1, y2) - 170;

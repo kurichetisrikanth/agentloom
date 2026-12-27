@@ -29,6 +29,7 @@ type UiState = Saved & {
     | 'export'
     | 'import'
     | 'templates'
+    | 'ai'
     | 'text'
     | null;
   /** Whether the list of problems is open. */
