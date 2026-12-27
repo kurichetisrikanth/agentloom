@@ -24,6 +24,24 @@ export function looksLikeSecret(text: string) {
   );
 }
 
+const HIDDEN = '[hidden]';
+const privateKey =
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g;
+
+/** The same text without anything that looks like a secret. The words around it stay. */
+export function hideSecrets(text: string) {
+  if (!looksLikeSecret(text)) return text;
+  let result = text.replace(privateKey, HIDDEN);
+  for (const { source, flags } of known) {
+    result = result.replace(new RegExp(source, `${flags}g`), HIDDEN);
+  }
+  result = result.replace(named, (match, value: string) =>
+    looksLikeSecret(match) ? match.slice(0, -value.length) + HIDDEN : match,
+  );
+  // Better too little text than a secret.
+  return looksLikeSecret(result) ? HIDDEN : result;
+}
+
 /** Whether any text inside a value, however deeply nested, looks like a secret. */
 export function containsSecret(value: unknown): boolean {
   if (typeof value === 'string') return looksLikeSecret(value);

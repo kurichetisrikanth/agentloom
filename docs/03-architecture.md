@@ -25,6 +25,8 @@ src/
     validate/           rules, each with an ID
     edit/               every change to a project, as pure functions
     compile/            project -> workflow plan, and links from lines to items
+    walk/               the walkthrough: ways taken through the workflow plan
+    overview/           the overview page and its diagram, as text
     export/             setup scripts, differences between two texts
     templates/          complete projects to start from
     ai/                 message for an AI chat, reading its answer, and its changes with their risks
@@ -208,6 +210,17 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 A workflow is never exported without its gates or branches. Steps that are not connected block export.
 
 `src/core` imports its own files with the `.ts` ending, so Node can run it directly: `npm run compile -- <project.json> <empty folder>`.
+
+## Walkthrough and overview
+
+- **Walkthrough:** a list of the ways taken through the workflow plan, nothing more. Going back leaves out the last one. It never changes the project, and any change to the project closes it.
+- What a step says (active agent, tools, message) comes from the target profile, partly from the same functions as the run steps. See `Explain` in `targets/target.ts`.
+- A limit is counted over the whole walk. When a way is chosen once more than its limit, the walk stops there.
+- **Overview:** `renderOverview` turns a project into one page of text. The app shows that page in a frame that cannot run scripts, and the saved file, image and print use the same page.
+- The diagram is drawn from the saved positions without a browser, so text widths are estimated.
+- Everything that looks like a secret (V05) is hidden before the page is made. Server settings and unknown fields are never shown.
+- Permissions come from the tool list. An agent with `execute` can also change files and reach outside. With an MCP tool or an unknown tool, the answer is "Maybe", never "No".
+- The saved file has the typeface in it and a policy that forbids loading anything.
 
 ## Export
 

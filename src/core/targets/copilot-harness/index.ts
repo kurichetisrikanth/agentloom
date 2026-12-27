@@ -4,6 +4,7 @@ import type { Project } from '../../model/project.ts';
 import type { Target } from '../target.ts';
 import { renderAgent } from './agents.ts';
 import { renderCoordinator } from './coordinator.ts';
+import { explain } from './explain.ts';
 import { renderInstructions } from './instructions.ts';
 import { renderMcp } from './mcp.ts';
 import { targetRules } from './rules.ts';
@@ -24,4 +25,4 @@ function render(project: Project, plan: Plan): LinkedFile[] {
   return [...files, renderRunGuide(project, plan, files)];
 }
 
-export const copilotHarness: Target = { render, rules: targetRules, steps: runSteps };
+export const copilotHarness: Target = { render, rules: targetRules, steps: runSteps, explain };

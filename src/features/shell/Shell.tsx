@@ -1,43 +1,35 @@
 import { ReactFlowProvider } from '@xyflow/react';
 import { Import, LayoutTemplate, Sparkles } from 'lucide-react';
 import { Tabs } from 'radix-ui';
-import type { ReactNode } from 'react';
 import { Toaster } from 'sonner';
 import { setAi } from '@/state/ai';
 import { useSave } from '@/state/autosave';
 import { canvasIds, useCanvas } from '@/state/canvas';
 import { useOpenFlow, useProject, useShown } from '@/state/project';
 import { useUi, type View } from '@/state/ui';
+import { useWalk } from '@/state/walk';
 import { Canvas, MapAndZoom } from '../canvas/Canvas';
 import { Picker } from '../canvas/Picker';
 import { Dock } from '../dock/Dock';
 import { FilesView } from '../files/FilesView';
 import { Inspector } from '../inspector/Inspector';
 import { Library } from '../library/Library';
+import { Overview } from '../overview/Overview';
 import { ProblemsPanel } from '../problems/ProblemsPanel';
 import { SaveNotice } from '../projects/SaveNotice';
+import { Walkthrough } from '../walkthrough/Walkthrough';
 import { Breadcrumb } from './Breadcrumb';
 import { Dialogs } from './Dialogs';
 import { useShortcuts } from './shortcuts';
 import { OpenPanel, TopBar } from './TopBar';
-
-function Empty({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="pointer-events-none absolute inset-0 grid place-items-center">
-      <div className="max-w-md text-center text-balance">
-        <h1 className="text-xl font-semibold">{title}</h1>
-        <p className="mt-1 text-muted">{children}</p>
-      </div>
-    </div>
-  );
-}
 
 const start = 'floating flex h-9 items-center gap-2 px-3.5 font-medium text-text hover:bg-raised';
 
 export function Shell() {
   useShortcuts();
   const { view, setView, focusMode, setFocusMode, library, inspector, setDialog } = useUi();
-  const tools = view === 'design' && !focusMode;
+  const walking = useWalk((s) => s.on);
+  const tools = view === 'design' && !focusMode && !walking;
   const projectId = useProject((s) => s.project.id);
   const openFlow = useOpenFlow((s) => s.flowId);
   const isEmpty = useShown((project) => canvasIds(project).length <= 2);
@@ -58,7 +50,7 @@ export function Shell() {
           <SaveNotice />
           <Tabs.Content value="design" className="absolute inset-0" tabIndex={-1}>
             <Canvas key={`${projectId} ${openFlow}`} />
-            <Breadcrumb />
+            {!walking && <Breadcrumb />}
             {!focusMode && isEmpty && (
               <div className="pointer-events-none absolute inset-x-0 top-[62%] grid justify-items-center gap-3 text-muted">
                 <p>
@@ -101,9 +93,7 @@ export function Shell() {
             </div>
           </Tabs.Content>
           <Tabs.Content value="overview" className="absolute inset-0">
-            <Empty title="Nothing to show yet">
-              A readable summary of your workflow will appear here.
-            </Empty>
+            <Overview />
           </Tabs.Content>
           {tools && (
             <>
@@ -126,6 +116,7 @@ export function Shell() {
               </div>
             </>
           )}
+          {walking && <Walkthrough />}
           {focusMode && (
             <button
               type="button"

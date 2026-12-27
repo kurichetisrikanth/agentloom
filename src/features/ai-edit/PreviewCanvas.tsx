@@ -21,9 +21,10 @@ import { type Mark, type Marked, markChanges } from '@/core/ai/marks';
 import { instructionIdOf, mainFlow } from '@/core/edit/flow';
 import { isBranching } from '@/core/model/graph';
 import type { Project } from '@/core/model/project';
+import { wayBack } from '@/core/overview/diagram';
 import { canvasIds, placesOf } from '@/state/canvas';
 import { toEdges } from '../canvas/Canvas';
-import { type LineData, pathBack } from '../canvas/CanvasEdge';
+import type { LineData } from '../canvas/CanvasEdge';
 import { Body } from '../canvas/CanvasNode';
 import { describeItem } from '../canvas/describe';
 import { Wire } from '../canvas/Wire';
@@ -62,7 +63,13 @@ function PreviewEdge(p: EdgeProps<Edge<LineData>>) {
   const shown = useContext(Shown);
   const [path, x, y] =
     p.targetX < p.sourceX
-      ? pathBack(p, p.data?.below || p.sourceY > p.targetY + 60)
+      ? wayBack(
+          p.sourceX,
+          p.sourceY,
+          p.targetX,
+          p.targetY,
+          p.data?.below || p.sourceY > p.targetY + 60,
+        )
       : getBezierPath(p);
   if (!p.data) return null;
   const { from, to, retry, text } = p.data;

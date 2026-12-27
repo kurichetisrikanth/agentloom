@@ -37,6 +37,7 @@ import {
 } from '@/state/canvas';
 import { compiled } from '@/state/compiled';
 import * as store from '@/state/project';
+import { useWalkView } from '@/state/walk';
 import { hueOf, listFor } from '../items';
 import { problemsAt, summaryOf } from '../problems/where';
 import { IconButton } from '../shell/IconButton';
@@ -55,6 +56,8 @@ import {
   openSelected,
   reveal,
   setView,
+  showInWalk,
+  walkFit,
   zoomBy,
 } from './commands';
 import { type Described, describeItem, itemKindOf, spokenName } from './describe';
@@ -249,6 +252,23 @@ export function Canvas() {
     return () => cancelAnimationFrame(frame);
   }, [focusRequest]);
 
+  const walk = useWalkView();
+  const isWalking = walk !== null;
+  useEffect(() => {
+    if (!walk) return;
+    // A sub-flow that was just opened has to be measured first.
+    let tries = 0;
+    let frame = requestAnimationFrame(function show() {
+      const flow = mainFlow(store.shownProject());
+      const step = flow.nodes.find(({ id }) => walk.here.has(id));
+      const id = step && shownAs(flow, step.id);
+      const element = id && elementOf(id);
+      if (element && getComputedStyle(element).visibility !== 'hidden') showInWalk(id);
+      else if (++tries < 30) frame = requestAnimationFrame(show);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [walk]);
+
   useEffect(() => {
     const stop = () => useCanvas.setState({ dragged: null, over: null });
     window.addEventListener('dragend', stop);
@@ -325,6 +345,7 @@ export function Canvas() {
     <div
       className="absolute inset-0"
       data-zoom={level}
+      data-walking={isWalking}
       onDragEnter={onDrag}
       onDragOver={onDrag}
       onDragLeave={(event) => {
@@ -369,8 +390,14 @@ export function Canvas() {
           }
           useCanvas.setState({ edges: [...next] });
         }}
+        nodesDraggable={!isWalking}
+        nodesConnectable={!isWalking}
+        nodesFocusable={!isWalking}
+        edgesFocusable={!isWalking}
+        elementsSelectable={!isWalking}
         onPaneClick={() => select([])}
         onNodeClick={(event) => {
+          if (isWalking) return;
           // A click on an attached item opens that item. The inspector lists them for the keyboard.
           const chip = (event.target as Element).closest<HTMLElement>('[data-item]');
           const { item = '', kind } = chip?.dataset ?? {};
@@ -385,7 +412,7 @@ export function Canvas() {
         onConnectEnd={onConnectEnd}
         onNodeDoubleClick={(_, { id }) => {
           const kind = describeItem(store.shownProject(), id)?.kind;
-          if (kind !== 'subflow' && kind !== 'group') return;
+          if (isWalking || (kind !== 'subflow' && kind !== 'group')) return;
           select([id]);
           openSelected();
         }}
@@ -406,7 +433,7 @@ export function Canvas() {
         nodeDragThreshold={3}
         paneDragThreshold={3}
         fitView
-        fitViewOptions={fitOptions}
+        fitViewOptions={isWalking ? walkFit : fitOptions}
         minZoom={0.2}
         maxZoom={2}
         attributionPosition="bottom-left"

@@ -38,11 +38,16 @@ export function coordinatorBody(plan: StepsPlan) {
   );
 }
 
-export function renderCoordinator(plan: StepsPlan) {
-  const { flow, steps } = plan;
+/** It does the steps without an agent itself, so it gets the MCP tools they use. */
+export function coordinatorTools({ steps }: StepsPlan) {
   const mcp = steps.flatMap((step) =>
     step.type === 'mcp' ? [inlineTool(step.server.name, step.node.tool)] : [],
   );
+  return ['read', 'search', 'agent', 'todo', ...new Set(mcp)];
+}
+
+export function renderCoordinator(plan: StepsPlan) {
+  const { flow, steps } = plan;
   const skills = steps.flatMap((step) =>
     step.type === 'skill' && step.skill.kind === 'skill' ? [step.skill.slug] : [],
   );
@@ -51,7 +56,7 @@ export function renderCoordinator(plan: StepsPlan) {
     frontmatter({
       name: coordinatorName(flow),
       description: flow.description.trim(),
-      tools: ['read', 'search', 'agent', 'todo', ...new Set(mcp)],
+      tools: coordinatorTools(plan),
       skills: skills.length > 0 ? [...new Set(skills)] : undefined,
       'disable-model-invocation': true,
     }),

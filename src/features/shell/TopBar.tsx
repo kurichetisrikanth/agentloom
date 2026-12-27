@@ -4,6 +4,7 @@ import {
   Command,
   PanelLeft,
   PanelRight,
+  Play,
   Redo2,
   Sparkles,
   Undo2,
@@ -11,10 +12,12 @@ import {
 import { DropdownMenu, Tabs } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { useStore } from 'zustand';
+import { cn } from '@/lib/utils';
 import { type SaveStatus, useSave } from '@/state/autosave';
 import { redo, undo, useProject } from '@/state/project';
 import { type PanelName, type ThemeChoice, useUi } from '@/state/ui';
 import { createProject, download, openFile } from '../projects/commands';
+import { openWalk } from '../walkthrough/Walkthrough';
 import { IconButton } from './IconButton';
 
 const entry =
@@ -33,7 +36,7 @@ function ProjectMenu() {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger className={pill}>
-        <span className="max-w-52 truncate">{name}</span>
+        <span className="max-w-52 truncate @max-[760px]:max-w-24">{name}</span>
         <ChevronDown size={14} aria-hidden />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
@@ -151,12 +154,17 @@ export function OpenPanel({ name, children }: { name: PanelName; children: React
 export function TopBar() {
   const setDialog = useUi((s) => s.setDialog);
   return (
-    <header className="pointer-events-none absolute inset-x-4 top-4 z-10 grid grid-cols-[1fr_auto_1fr] items-center *:pointer-events-auto">
+    <header className="pointer-events-none absolute inset-x-4 top-4 z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-y-2 @max-[760px]:grid-cols-[1fr_auto] *:pointer-events-auto">
       <div className="flex items-center gap-2 justify-self-start">
         <ProjectMenu />
-        <History />
+        <div className="flex items-center gap-2 @max-[760px]:hidden">
+          <History />
+        </div>
       </div>
-      <Tabs.List aria-label="View" className="floating flex h-9 p-[3px]">
+      <Tabs.List
+        aria-label="View"
+        className="floating flex h-9 p-[3px] @max-[760px]:order-last @max-[760px]:col-span-2 @max-[760px]:justify-self-center"
+      >
         {(['design', 'files', 'overview'] as const).map((view) => (
           <Tabs.Trigger
             key={view}
@@ -168,11 +176,28 @@ export function TopBar() {
         ))}
       </Tabs.List>
       <div className="flex gap-2 justify-self-end">
-        <button type="button" className={pill} onClick={() => setDialog('ai')}>
-          <Sparkles size={15} aria-hidden /> Edit with AI
+        <button
+          type="button"
+          // On a phone there is no room for it. The project menu has it too.
+          className={cn(pill, '@max-[480px]:hidden')}
+          aria-label="Edit with AI"
+          onClick={() => setDialog('ai')}
+        >
+          <Sparkles size={15} aria-hidden />
+          <span className="hidden @min-[1160px]:inline">Edit with AI</span>
         </button>
-        <button type="button" className={pill} onClick={() => setDialog('commands')}>
-          <Command size={15} aria-hidden /> Commands
+        <button type="button" className={pill} aria-label="Walk through" onClick={openWalk}>
+          <Play size={15} aria-hidden />
+          <span className="hidden @min-[1290px]:inline">Walk through</span>
+        </button>
+        <button
+          type="button"
+          className={pill}
+          aria-label="Commands"
+          onClick={() => setDialog('commands')}
+        >
+          <Command size={15} aria-hidden />
+          <span className="hidden @min-[1060px]:inline">Commands</span>
         </button>
         <button
           type="button"
