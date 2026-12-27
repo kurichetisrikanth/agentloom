@@ -54,7 +54,10 @@ export async function downloadText(page: Page) {
   const waiting = page.waitForEvent('download');
   await page.locator('button[aria-haspopup="menu"]').first().click();
   await page.getByRole('menuitem', { name: 'Download project file' }).click();
-  return readFileSync(await (await waiting).path(), 'utf8');
+  const text = readFileSync(await (await waiting).path(), 'utf8');
+  // Keys pressed while the menu is still closing would go to the menu.
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  return text;
 }
 
 export async function openFile(page: Page, text: string) {

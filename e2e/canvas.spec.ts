@@ -197,7 +197,7 @@ test('a workflow can be built with only the keyboard', async ({ page }) => {
   await expect(node(page, 'Agent Agent').first()).toBeFocused();
   // Rename
   await page.keyboard.press('Enter');
-  await expect(page.getByLabel('Name')).toBeFocused();
+  await expect(page.getByLabel('Name', { exact: true })).toBeFocused();
   await page.keyboard.type('Planner');
   await page.keyboard.press('Enter');
   await expect(node(page, 'Agent Planner')).toBeFocused();
