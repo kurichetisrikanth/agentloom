@@ -1,6 +1,6 @@
 # Features
 
-What AgentLoom includes, what it leaves out, and the phase that delivers each part.
+What AgentLoom includes and what it leaves out.
 
 ## Original work
 
@@ -9,36 +9,40 @@ What AgentLoom includes, what it leaves out, and the phase that delivers each pa
 
 ## Nodes
 
-| Node | Notes | Phase |
-|---|---|---|
-| **Start**, **End** | | 3 |
-| **Agent** | A card with drop slots for instructions, skills and tools | 3-4 |
-| **Prompt step** | Supports variables | 4 |
-| **Skill** | Run it, or load it as knowledge | 4 |
-| **MCP tool** | Entered by name, because a web page cannot see the servers at work | 4 |
-| **Instruction** | An item you can drop and reuse | 4 |
-| **Decision** | One node with 2 to 10 branches | 5 |
-| **Ask user** | | 5 |
-| **Approval gate** | Shows its strength | 5 |
-| **Sub-flow** | | 5 |
-| **Group** | | 5 |
+| Node | Notes |
+|---|---|
+| **Start**, **End** | |
+| **Agent** | A card with drop slots for instructions, skills and tools |
+| **Prompt step** | Supports variables |
+| **Skill** | Run it, or load it as knowledge |
+| **MCP tool** | Entered by name, because a web page cannot see the servers at work |
+| **Instruction** | An item you can drop and reuse |
+| **Decision** | One node with 2 to 10 branches |
+| **Ask user** | |
+| **Approval gate** | Shows its strength |
+| **Sub-flow** | |
+| **Group** | |
 
 ## Features
 
-| Feature | Notes | Phase |
-|---|---|---|
-| Canvas | Minimap, undo, focus mode, full keyboard use and tidy layout | 3 |
-| Saving | Autosave in the browser, plus a project file | 3 |
-| Editing | Inspector and large text editor | 4 |
-| Copilot output | Skills and agents, because prompt files are being removed | 2 |
-| Export | Copilot first. Claude Code and others later | 6, 11 |
-| Running | A web page cannot run Copilot, so: a run guide, copyable commands and a walkthrough | 6, 9 |
-| Edit with AI | Copy and paste loop that works with any AI chat, including Copilot at work | 8 |
-| Overview | A page you can share or print | 9 |
-| Import | ZIP, folder or pasted text, with a report first | 7 |
-| Personal library | Items saved for every project in this browser | 7 |
-| Templates and a short tour | | 7, 10 |
-| Command line and MCP server | Optional, for your own laptop | 11 |
+| Feature | Notes |
+|---|---|
+| Canvas | Minimap, undo, focus mode, full keyboard use and tidy layout |
+| Saving | Autosave in the browser, plus a project file |
+| Editing | Inspector and large text editor |
+| Copilot output | Skills and agents, because prompt files are being removed |
+| Export | For Copilot |
+| Running | A web page cannot run Copilot, so: a run guide, copyable commands and a walkthrough |
+| Edit with AI | Copy and paste loop that works with any AI chat, including Copilot at work |
+| Overview | A page you can share or print |
+| Import | ZIP, folder or pasted text, with a report first |
+| Personal library | Items saved for every project in this browser |
+| Templates | |
+
+## Not built
+
+- A first-run tour and in-app help
+- Offline use after the first load
 
 ## Left out
 

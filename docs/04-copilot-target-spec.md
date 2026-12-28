@@ -1,8 +1,8 @@
 # Copilot target specification
 
-**Profile:** `copilot-harness`. **Checked against the live official docs:** 27 December 2026, at the start of Phase 2. The agent, subagent and migration pages were read again for Phase 5. The MCP and migration pages were read for Phase 6. The prompt file, instruction, migration, agent, MCP and tool alias pages were read for Phase 7. The hook and policy pages were not needed yet, so read them before the phase that uses them.
+**Profile:** `copilot-harness`. **Checked against the live official docs:** 27 December 2026. The prompt file, instruction, migration, agent, MCP and tool alias pages were read. The hook and policy pages were not needed yet, so read them before building anything that uses them.
 
-VS Code runs agents through a "harness". The older **Local** harness is deprecated and due for removal in February 2027. This profile targets the **Copilot** harness only. If the compatibility test shows your work version offers only Local, stop and add a `local-legacy` profile to the plan.
+VS Code runs agents through a "harness". The older **Local** harness is deprecated and due for removal in February 2027. This profile targets the **Copilot** harness only. If your work version offers only Local, the exported files will not work there without a new `local-legacy` profile.
 
 ## Files
 
@@ -46,7 +46,7 @@ Instructions in Markdown.
 
 Do not emit: `agents`, `argument-hint` and frontmatter `handoffs` (Local only, or deprecated), `infer` (deprecated), `mcp-servers`, `model-policy`, `github`, `deferred-tool-loading`, `strict-tools-list` and `include-custom-instructions` (accepted, but not forwarded by VS Code), `hooks` (not in v1).
 
-`strict-tools-list` is described as leaving out "standard required tools that aren't explicitly listed". This suggests an agent may keep a few standard tools that its `tools` list does not name. Compatibility tests 3 and 8 check whether that weakens a Strict gate.
+`strict-tools-list` is described as leaving out "standard required tools that aren't explicitly listed". This suggests an agent may keep a few standard tools that its `tools` list does not name. In a test on 28 December 2026 (Copilot CLI 1.0.129), an agent with only `read` and `search` still had an `sql` tool, but could not create a file.
 
 Because `agents` is Local only, a coordinator cannot be limited to certain subagents by a field. Say it in the text, and rely on `disable-model-invocation` for protection.
 

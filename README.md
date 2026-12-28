@@ -1,28 +1,42 @@
-# AgentLoom (working title)
+# AgentLoom
 
-A visual workflow designer for GitHub Copilot, as a web app. Design on a canvas, export the files, and run them at work with nothing to install there.
+A visual workflow designer for GitHub Copilot, as a web app. Design agents and workflows on a canvas, export the files, and run them in VS Code Copilot at work, with nothing to install there.
 
-**Status:** see the [plan status](docs/plans/STATUS.md). Run `npm install && npm run dev` for the app, or `npm run compile -- fixtures/triage-bug/project.json <empty folder>` to generate files.
+## Run it
 
-## Start here
+Needs Node 24, version 24.15 or newer.
 
-1. Read [gaps and decisions](docs/01-gaps-and-decisions.md) and answer the open questions.
-2. Read the [plan overview](docs/plans/OVERVIEW.md), then approve phases in the [plan status](docs/plans/STATUS.md).
-3. Use the prompts in [`docs/START-PROMPTS.md`](docs/START-PROMPTS.md) with Claude Code.
-4. Before release, run the compatibility test in [`compat-test/`](compat-test/CHECKLIST.md) at work. It tells you whether your organization's settings allow the exported files.
+```
+npm install
+npm run dev
+```
+
+Your projects are saved in the browser. There is no server and no account.
+
+## Use the files at work
+
+1. In the app, export the workflow as a ZIP.
+2. At work, extract it into an empty folder, then copy the files into the root of your project.
+3. Follow `AGENT-RUN-GUIDE.md` from the ZIP.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the app for daily use |
+| `npm run build`, `npm run preview` | Builds the static site in `dist/`, and opens it |
+| `npm run check` | Checks code style and types |
+| `npm test` | Unit tests |
+| `npm run e2e` | Browser tests |
 
 ## Documents
 
 | File | What it holds |
 |---|---|
-| [`CLAUDE.md`](CLAUDE.md) | Standing instructions for Claude Code |
-| [`docs/00-requirements.md`](docs/00-requirements.md) | What the app must do |
-| [`docs/01-gaps-and-decisions.md`](docs/01-gaps-and-decisions.md) | Gaps found, decisions made, questions for you |
 | [`docs/02-tech-stack.md`](docs/02-tech-stack.md) | Libraries, versions and reasons |
 | [`docs/03-architecture.md`](docs/03-architecture.md) | Data model, compiler, folder layout |
-| [`docs/04-copilot-target-spec.md`](docs/04-copilot-target-spec.md) | Exact Copilot file formats to generate |
+| [`docs/04-copilot-target-spec.md`](docs/04-copilot-target-spec.md) | Exact Copilot file formats |
 | [`docs/05-ui-design.md`](docs/05-ui-design.md) | Canvas, look and interactions |
-| [`docs/06-features.md`](docs/06-features.md) | Features, and the phase that delivers each |
-| [`docs/plans/`](docs/plans/OVERVIEW.md) | One plan per phase |
-| [`src/`](src/) | The app |
-| [`fixtures/`](fixtures/) | Two hand-written examples of the expected output |
+| [`docs/06-features.md`](docs/06-features.md) | What the app includes and leaves out |
+| [`CLAUDE.md`](CLAUDE.md) | Standing instructions for Claude Code |
+| [`fixtures/`](fixtures/) | Two example projects with their expected files, used by the tests |

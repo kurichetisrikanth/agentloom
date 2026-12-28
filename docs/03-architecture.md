@@ -37,7 +37,7 @@ src/
   features/
     canvas/  dock/  library/  inspector/  editor/  files/  export/  problems/
     import/  templates/  ai-edit/  walkthrough/  overview/  projects/
-  components/ui/        shadcn components
+  components/           shared parts, such as the copy button
 fixtures/<name>/        project.json + expected/ files
 ```
 
@@ -158,7 +158,7 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 
 **Strict gate rules**
 
-1. Guided mode only. In One command mode the running chat keeps its own tools. In Coordinated mode the coordinator has the `agent` tool, and Copilot has no field that limits which subagents it starts, so it could start a general-purpose agent that edits. Offer to switch to Guided. Compatibility test 10 checks this; if the coordinator is blocked every time, propose a plan change before allowing Strict there.
+1. Guided mode only. In One command mode the running chat keeps its own tools. In Coordinated mode the coordinator has the `agent` tool, and Copilot has no field that limits which subagents it starts, so it could start a general-purpose agent that edits. Offer to switch to Guided.
 2. Agents before the gate must not have `edit`, `execute`, `agent` or any MCP tool. This is an error (V09), because the app cannot tell whether an MCP tool changes something. If such an agent is needed, use an Ask gate.
 3. Every agent reachable only after a Strict gate gets `disable-model-invocation: true`, so another agent cannot start it.
 4. An agent used both before and after a Strict gate is an error. Suggest duplicating it.
@@ -209,7 +209,7 @@ In every mode the model reads the steps and follows them. No engine guarantees t
 
 A workflow is never exported without its gates or branches. Steps that are not connected block export.
 
-`src/core` imports its own files with the `.ts` ending, so Node can run it directly: `npm run compile -- <project.json> <empty folder>`.
+`src/core` imports its own files with the `.ts` ending, so Node can run it directly.
 
 ## Walkthrough and overview
 

@@ -4,35 +4,31 @@ AgentLoom (working title) is a browser app for designing GitHub Copilot agents a
 
 ## Read first
 
-1. `docs/plans/STATUS.md`: which phase is approved
-2. `docs/plans/phase-N-*.md`: the phase you are working on
-3. `docs/04-copilot-target-spec.md`: before touching anything that generates or parses Copilot files
-4. `docs/03-architecture.md` and `docs/05-ui-design.md` as needed
+1. `docs/04-copilot-target-spec.md`: before touching anything that generates or parses Copilot files
+2. `docs/03-architecture.md` and `docs/05-ui-design.md` as needed
 
 ## Written from scratch
 
 - Do not open, copy or translate source code, text, icons or templates from other workflow tools. Use `docs/06-features.md` as the feature reference.
 - Never mention other workflow tools by name in the app, code, docs, commits or pull requests.
 
-## Approval gate
+## Approval
 
-- Work only on a phase whose row in `STATUS.md` says **Approved**. Only the user approves. Never write "Approved" yourself unless the user has just said so in chat for that phase.
-- When a phase is finished, open a PR, set the row to **In review**, post the demo steps, and stop. Do not start the next phase.
-- If the plan turns out to be wrong, stop and propose a change to the plan file. Do not quietly build something else.
+- Build a new feature only after the user has approved it in chat. If the approach turns out to be wrong, stop and propose a change. Do not quietly build something else.
+- When it is finished, open a PR, post the demo steps, and stop.
 
 ## Git
 
-- One branch per phase: `phase-N-short-name`. Never commit straight to `main`.
+- One branch per change, such as `feat/short-name` or `fix/short-name`. Never commit straight to `main`.
 - Small conventional commits: `feat(canvas): drop palette item onto agent`.
 - Merge only after the user approves the PR.
 
-## Commands (available after Phase 1)
+## Commands
 
 - `npm run dev`, `npm run build`
 - `npm run check`: Biome + TypeScript
 - `npm test`: Vitest
 - `npm run e2e`: Playwright. `E2E_PORT=4183` uses another port, for a second copy of the project
-- `npm run compile -- <project.json> <empty folder>`: write a project's files to a folder
 
 Run `check`, `test` and `build` before every PR. Do not say something works unless you ran it.
 
@@ -62,7 +58,7 @@ Run `check`, `test` and `build` before every PR. Do not say something works unle
 
 - React Flow is version 13. Your training data may describe 12 or older. Check https://reactflow.dev/llms-full.txt before using its API.
 - Tailwind 4 is configured in CSS, not in `tailwind.config.js`.
-- Check current docs for Vite 8, TypeScript 7, Motion 15 and Zod 4 when an API is not behaving as you expect. Do not downgrade to fix an error without asking.
+- Check current docs for Vite 8, TypeScript 7 and Zod 4 when an API is not behaving as you expect. Do not downgrade to fix an error without asking.
 - Ask before adding a dependency that is not in `docs/02-tech-stack.md`.
 
 ## Quality bar
