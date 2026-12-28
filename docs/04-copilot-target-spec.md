@@ -95,6 +95,7 @@ See `fixtures/triage-bug/expected/` for a complete example. Rules:
 
 - Number the steps. End each with "go to step N" or "finish".
 - Name the exact agent to start as a subagent, and say what to do if it cannot be started.
+- When a step starts an agent, list the agents it may start before the steps, and forbid a general-purpose agent, also under the same name. In a test on 28 December 2026 (Copilot CLI 1.0.129), Copilot once started a general-purpose agent named after the real one, so the tool limits of the real one did not apply. No field enforces this rule; it only lowers the risk.
 - For a decision, list every branch and require the choice to be stated with a reason.
 - For Ask user and Ask gates, say "stop and wait for the answer".
 - For loops, state the attempt limit and what happens when it is reached.

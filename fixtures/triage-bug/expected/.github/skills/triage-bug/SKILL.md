@@ -6,6 +6,8 @@ disable-model-invocation: true
 ---
 Follow this workflow for the user's request. Start at step 1 and go only where a step sends you. Before each step, say its number and name. Do not change any files.
 
+Start only these agents: **Investigator**. Never start a general-purpose agent. Do not give another agent one of these names either.
+
 ## Steps
 
 ### 1. Investigate

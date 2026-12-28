@@ -440,6 +440,40 @@ Ask the user to approve or reject, then stop and wait for the answer. Never appr
   });
 });
 
+describe('One command mode', () => {
+  const skillOf = (project: Project, slug: string) =>
+    output(project)[`.github/skills/${slug}/SKILL.md`] ?? '';
+  const rule = (agents: string) =>
+    `\n\nStart only these agents: ${agents}. Never start a general-purpose agent. Do not give another agent one of these names either.\n\n`;
+
+  it('may start only the named agents, each named once, and says so before the steps', () => {
+    const project = changed(feature, (p) => {
+      const flow = first(p.flows);
+      flow.mode = 'command';
+      flow.nodes = flow.nodes.map((node) =>
+        node.type === 'gate' ? { ...node, strength: 'ask' } : node,
+      );
+      const review = flow.nodes.find((node) => node.id === 'review');
+      const plan = flow.nodes.find((node) => node.id === 'plan');
+      if (review?.type === 'agent' && plan?.type === 'agent') review.agentId = plan.agentId;
+    });
+    const text = skillOf(project, 'feature-delivery');
+    expect(text).toContain(rule('**Planner** and **Implementer**'));
+    expect(text.indexOf('Start only these agents')).toBeLessThan(text.indexOf('## Steps'));
+  });
+
+  it('names agents inside a sub-flow too', () => {
+    const text = skillOf(intoSubflow(triage, ['investigate']), 'triage-bug');
+    expect(text).toContain(rule('**Investigator**'));
+  });
+
+  it('has no such rule when no step starts an agent', () => {
+    const text = skillOf(straighten(triage, ['fix-plan']), 'triage-bug');
+    expect(text).toContain('## Steps');
+    expect(text).not.toContain('Start only these agents');
+  });
+});
+
 describe('Coordinated mode', () => {
   const project = changed(feature, (p) => {
     const flow = first(p.flows);

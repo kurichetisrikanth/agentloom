@@ -1,20 +1,17 @@
 import { fileOf, join } from '../../compile/linked.ts';
-import { bullets, clean, list, section } from '../../compile/markdown.ts';
+import { bullets, clean, section } from '../../compile/markdown.ts';
 import type { StepsPlan } from '../../compile/plan.ts';
 import type { Flow } from '../../model/project.ts';
 import { frontmatter } from './frontmatter.ts';
 import { paths } from './paths.ts';
-import { FOLLOW, workflowText } from './skills.ts';
+import { FOLLOW, onlyTheseAgents, workflowText } from './skills.ts';
 import { inlineTool } from './steps.ts';
 
 export const coordinatorSlug = (flow: Flow) => `${flow.slug}-coordinator`;
 export const coordinatorName = (flow: Flow) => `${flow.name} coordinator`;
 
 export function coordinatorBody(plan: StepsPlan) {
-  const { flow, steps } = plan;
-  const agents = new Set(
-    steps.flatMap((step) => (step.type === 'agent' ? [`**${step.agent.name}**`] : [])),
-  );
+  const { flow } = plan;
   return join(
     section(
       '# Role',
@@ -23,10 +20,7 @@ export function coordinatorBody(plan: StepsPlan) {
     section(
       '# Boundaries',
       bullets([
-        // No field limits which agents it can start, so the text has to.
-        agents.size > 0
-          ? `Start only these agents: ${list([...agents])}. Never start a general-purpose agent.`
-          : 'Do not start any agent.',
+        onlyTheseAgents(plan) || 'Do not start any agent.',
         "Do not do an agent's work yourself, even if the agent fails.",
         'Never answer or approve for the user.',
       ]),
