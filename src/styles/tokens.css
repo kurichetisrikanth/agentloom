@@ -1,5 +1,5 @@
 /* Design tokens. Values are documented in docs/05-ui-design.md and checked by tokens.test.ts. */
-:root {
+:is(:root, .swatch) {
   color-scheme: light;
   --canvas: #f3f4f6;
   --grid: #d5d9df;
@@ -31,7 +31,7 @@
   --settle: 180ms;
   --ease: cubic-bezier(0.2, 0.9, 0.3, 1);
 }
-:root[data-theme="dark"] {
+:is(:root, .swatch)[data-theme="dark"] {
   color-scheme: dark;
   --canvas: #101114;
   --grid: #2b2e34;

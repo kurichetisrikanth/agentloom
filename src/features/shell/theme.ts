@@ -1,11 +1,19 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { type ThemeChoice, useUi } from '@/state/ui';
+import { type Palette, type ThemeChoice, useUi } from '@/state/ui';
 
 const query = () => window.matchMedia('(prefers-color-scheme: dark)');
 
-export function applyTheme(choice: ThemeChoice) {
+export const paletteNames: Record<Palette, string> = {
+  clear: 'Clear',
+  paper: 'Paper',
+  midnight: 'Midnight',
+  contrast: 'High contrast',
+};
+
+export function applyTheme(choice: ThemeChoice, palette: Palette) {
   const dark = choice === 'dark' || (choice === 'system' && query().matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.dataset.palette = palette;
 }
 
 function onChange(notify: () => void) {
@@ -19,11 +27,12 @@ export const useDark = () =>
 
 export function useTheme() {
   const theme = useUi((s) => s.theme);
+  const palette = useUi((s) => s.palette);
   useEffect(() => {
-    const apply = () => applyTheme(theme);
+    const apply = () => applyTheme(theme, palette);
     apply();
     const media = query();
     media.addEventListener('change', apply);
     return () => media.removeEventListener('change', apply);
-  }, [theme]);
+  }, [theme, palette]);
 }

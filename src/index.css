@@ -2,6 +2,7 @@
 @import "tailwindcss";
 @import "@xyflow/react/style.css";
 @import "./styles/tokens.css";
+@import "./styles/themes.css";
 
 @font-face {
   font-family: "Instrument Sans";
@@ -67,6 +68,15 @@
     background: var(--surface);
     border-radius: 18px;
     box-shadow: var(--lift);
+  }
+  /* A small sample of a colour theme. It has the tokens of that theme, not of the page. */
+  .swatch {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    background: linear-gradient(135deg, var(--canvas) 50%, var(--accent) 50%);
+    border: 1px solid var(--wire);
+    border-radius: 50%;
   }
   .panel-in {
     animation: panel-in var(--settle) var(--ease);

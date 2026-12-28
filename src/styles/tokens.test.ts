@@ -1,14 +1,26 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { palettes } from '@/state/ui';
 
-const css = readFileSync('src/styles/tokens.css', 'utf8');
+const css = ['tokens', 'themes']
+  .map((name) => readFileSync(`src/styles/${name}.css`, 'utf8'))
+  .join('');
 const block = (selector: string) => {
   const body = css.split(`${selector} {`)[1]?.split('\n}')[0] ?? '';
   return Object.fromEntries(
     [...body.matchAll(/--([\w-]+): (#[0-9a-f]{6});/g)].map((m) => [m[1], m[2]]),
   ) as Record<string, string>;
 };
-const themes = { light: block(':root'), dark: block(':root[data-theme="dark"]') };
+const root = ':is(:root, .swatch)';
+const themes = Object.fromEntries(
+  palettes.flatMap((name) => {
+    const own = name === 'clear' ? root : `${root}[data-palette="${name}"]`;
+    return [
+      [`${name} light`, block(own)],
+      [`${name} dark`, block(`${own}[data-theme="dark"]`)],
+    ];
+  }),
+);
 
 const channels = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
 const luminance = (rgb: number[]) => {
@@ -24,7 +36,13 @@ const contrast = (a: number[], b: number[]) => {
 };
 const kinds = ['agent', 'instruction', 'prompt', 'skill', 'mcp', 'decision', 'ask', 'subflow'];
 
-describe.each(Object.entries(themes))('%s theme', (_, theme) => {
+it.each(Object.entries(themes))('%s sets every colour', (_, theme) => {
+  expect(Object.keys(theme)).toEqual(Object.keys(themes['clear light'] ?? {}));
+});
+
+describe.each(Object.entries(themes))('%s theme', (title, theme) => {
+  /** High contrast promises the stricter AAA level for text. */
+  const forText = title.startsWith('contrast') ? 7 : 4.5;
   const get = (name: string) => {
     const hex = theme[name];
     if (!hex) throw new Error(`Missing token --${name}`);
@@ -35,24 +53,24 @@ describe.each(Object.entries(themes))('%s theme', (_, theme) => {
     get(name).map((v, i) => v * 0.16 + (get('surface')[i] ?? 0) * 0.84);
 
   const cases: [string, number[], number[], number][] = [
-    ['text on accent', get('on-accent'), get('accent'), 4.5],
-    ['text on gate', get('on-gate'), get('gate'), 4.5],
-    ['gate ink on surface', get('gate-ink'), get('surface'), 4.5],
-    ['text on problem', get('on-problem'), get('problem'), 4.5],
-    ['problem on surface', get('problem'), get('surface'), 4.5],
+    ['text on accent', get('on-accent'), get('accent'), forText],
+    ['text on gate', get('on-gate'), get('gate'), forText],
+    ['gate ink on surface', get('gate-ink'), get('surface'), forText],
+    ['text on problem', get('on-problem'), get('problem'), forText],
+    ['problem on surface', get('problem'), get('surface'), forText],
     ['wire on canvas', get('wire'), get('canvas'), 3],
     ...['canvas', 'surface', 'raised'].flatMap((bg): [string, number[], number[], number][] => [
-      [`text on ${bg}`, get('text'), get(bg), 4.5],
-      [`muted on ${bg}`, get('muted'), get(bg), 4.5],
+      [`text on ${bg}`, get('text'), get(bg), forText],
+      [`muted on ${bg}`, get('muted'), get(bg), forText],
     ]),
     ...kinds.flatMap((kind): [string, number[], number[], number][] => [
-      [`${kind} on surface`, get(kind), get('surface'), 4.5],
-      [`${kind} on raised`, get(kind), get('raised'), 4.5],
+      [`${kind} on surface`, get(kind), get('surface'), forText],
+      [`${kind} on raised`, get(kind), get('raised'), forText],
       [`${kind} icon on its tint`, get(kind), tint(kind), 3],
       [`${kind} wire on canvas`, get(kind), get('canvas'), 3],
     ]),
   ];
-  it.each(cases)('%s meets AA', (_name, a, b, min) => {
+  it.each(cases)('%s has enough contrast', (_name, a, b, min) => {
     expect(contrast(a, b)).toBeGreaterThanOrEqual(min);
   });
 });

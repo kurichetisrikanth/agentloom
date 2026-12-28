@@ -41,6 +41,30 @@ test('command menu switches theme, and the choice is remembered', async ({ page 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
+test('a colour theme is chosen by mouse or keyboard, and stays with light and dark', async ({
+  page,
+}, info) => {
+  await start(page);
+  const html = page.locator('html');
+  const menu = page.getByRole('button', { name: 'Untitled project' });
+  await menu.click();
+  await expect(page.getByRole('menuitemradio', { name: 'Clear' })).toBeChecked();
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: info.outputPath('menu.png') });
+  await page.getByRole('menuitemradio', { name: 'Paper' }).click();
+  await expect(html).toHaveAttribute('data-palette', 'paper');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(245, 242, 236)');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(21, 19, 17)');
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.getByPlaceholder('Find an item or a command').fill('midnight');
+  await page.keyboard.press('Enter');
+  await expect(html).toHaveAttribute('data-palette', 'midnight');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-palette', 'midnight');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+});
+
 test('focus mode hides everything but the canvas, and Escape leaves it', async ({ page }) => {
   await start(page);
   await page.keyboard.press('ControlOrMeta+\\');

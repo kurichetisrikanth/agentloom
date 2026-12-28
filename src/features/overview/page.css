@@ -170,6 +170,14 @@ summary:focus-visible {
   stroke-dasharray: 6 5;
 }
 
+/* Only a theme with cards in the colour of the background sets an edge. */
+.step,
+li.card,
+table,
+section > details .text {
+  box-shadow: var(--edge, none);
+}
+
 /* Steps */
 .steps {
   display: grid;
