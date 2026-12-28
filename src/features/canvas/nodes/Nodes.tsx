@@ -46,14 +46,17 @@ function Frame({
   );
 }
 
-function Head({ kind, title }: { kind: ItemKind; title: string }) {
+/** `full` is for a title that can be cut off. Pointing at it shows all of it. */
+function Head({ kind, title, full }: { kind: ItemKind; title: string; full?: boolean }) {
   const Icon = items[kind].icon;
   return (
     <div className="al-head">
       <span className="al-mark">
         <Icon size={19} aria-hidden />
       </span>
-      <span className="al-title">{title}</span>
+      <span className="al-title" title={full ? title : undefined}>
+        {title}
+      </span>
     </div>
   );
 }
@@ -120,7 +123,11 @@ function Exits({ exits, handle }: { exits: ExitRow[]; handle?: (id: string) => R
   return (
     <ul>
       {exits.map(({ id, name, open }) => (
-        <li key={id} data-open={open} title={open ? 'Not connected yet' : undefined}>
+        <li
+          key={id}
+          data-open={open}
+          title={open ? `${name || 'No name'}: not connected yet` : name}
+        >
           <span>{name || 'No name'}</span>
           {handle ? handle(id) : <i />}
         </li>
@@ -137,7 +144,7 @@ type WithExits = Look & {
 export function DecisionNode(p: WithExits) {
   return (
     <Frame form="decision" kind="decision" look={p.look}>
-      <Head kind="decision" title={p.question} />
+      <Head kind="decision" title={p.question} full />
       <Exits exits={p.exits} handle={p.handle} />
     </Frame>
   );
@@ -146,7 +153,7 @@ export function DecisionNode(p: WithExits) {
 export function AskNode(p: WithExits) {
   return (
     <Frame form="ask" kind="ask" look={p.look}>
-      <Head kind="ask" title={p.question} />
+      <Head kind="ask" title={p.question} full />
       <Exits exits={p.exits} handle={p.handle} />
     </Frame>
   );
@@ -160,7 +167,9 @@ export function GateNode(
     <Frame form="gate" kind="gate" look={p.look}>
       <span className={cn('al-beam', p.strength)} />
       <Icon size={22} aria-hidden />
-      <span className="al-title">{p.title}</span>
+      <span className="al-title" title={p.title}>
+        {p.title}
+      </span>
       <span className="al-strength">{p.strength === 'strict' ? 'Strict' : 'Ask'}</span>
       {p.children}
     </Frame>

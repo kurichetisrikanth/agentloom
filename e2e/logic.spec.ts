@@ -201,3 +201,52 @@ for (const theme of ['light', 'dark'] as const) {
     await shot('offer');
   });
 }
+
+test('long texts stay inside gates, decisions and questions at every zoom', async ({
+  page,
+}, info) => {
+  const long = 'Does the implementation explain every requirement and symptom that was reported?';
+  const swap = (name: string, texts: string[]) =>
+    texts.reduce((text, old) => text.replaceAll(`"${old}"`, `"${long}"`), fixture(name));
+  const files = [
+    { text: swap('feature-delivery', ['Approve plan']), kinds: ['Gate'] },
+    {
+      text: swap('triage-bug', ['Was the cause found?', 'What would you like next?', 'Yes']),
+      kinds: ['Decision', 'Ask user'],
+    },
+  ];
+  const levels = ['far', 'middle', 'near'];
+  const zoomTo = async (level: string) => {
+    for (let i = 0; i < 12; i++) {
+      const now = (await page.locator('[data-zoom]').getAttribute('data-zoom')) ?? '';
+      if (now === level) return;
+      const name = levels.indexOf(now) < levels.indexOf(level) ? 'Zoom in' : 'Zoom out';
+      await page.getByRole('button', { name }).click();
+      // The zoom glides to its new value.
+      await page.waitForTimeout(250);
+    }
+    throw new Error(`Never reached the zoom level "${level}"`);
+  };
+  await start(page);
+  for (const { text, kinds } of files) {
+    await openFile(page, text);
+    for (const kind of kinds) {
+      const card = node(page, kind).locator('.al-node');
+      await expect(card).toContainText(long);
+      for (const level of levels) {
+        await zoomTo(level);
+        const outside = await card.evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          return [...element.querySelectorAll('.al-title, li, li > span, .al-strength, .al-mark')]
+            .filter((part) => {
+              const { left, right, top, bottom } = part.getBoundingClientRect();
+              return left < box.left || right > box.right || top < box.top || bottom > box.bottom;
+            })
+            .map((part) => part.className || part.tagName);
+        });
+        expect(outside, `${kind}, ${level}`).toEqual([]);
+        await page.screenshot({ path: info.outputPath(`${kind}-${level}.png`) });
+      }
+    }
+  }
+});
