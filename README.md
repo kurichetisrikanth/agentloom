@@ -1,33 +1,100 @@
 # AgentLoom
 
-A visual workflow designer for GitHub Copilot, as a web app. Design agents and workflows on a canvas, export the files, and run them in VS Code Copilot at work, with nothing to install there.
+A web app for designing GitHub Copilot agents and workflows on a drag-and-drop canvas. You export the result as files, copy them into a project at work, and run them in VS Code Copilot. Nothing has to be installed at work.
 
-## Run it
+There is no server, account or API key. Projects are saved in your browser.
 
-Needs Node 24, version 24.15 or newer.
+## What you need
+
+| To | You need |
+|---|---|
+| Run the app | [Node.js](https://nodejs.org) 24, version 24.15 or newer (not 25). It includes npm |
+| Use the app | A current browser. Writing straight into a folder works only in Chrome and Edge |
+| Get the code | [Git](https://git-scm.com), and access to this repository |
+| Use the exported files | VS Code with GitHub Copilot, on the machine where the agents run |
+
+Check your Node version with `node -v`. If you use nvm, `nvm install` in the project folder installs the right one.
+
+## Start the app
+
+The first time:
 
 ```
+git clone https://github.com/kurichetisrikanth/agentloom.git
+cd agentloom
 npm install
 npm run dev
 ```
 
-Your projects are saved in the browser. There is no server and no account.
+Open the address shown in the terminal, usually <http://localhost:5173>. Press `Ctrl+C` in the terminal to stop the app.
+
+After that, run `npm run dev` in the project folder. After getting a newer version with `git pull`, run `npm install` again first.
 
 ## Use the files at work
 
 1. In the app, export the workflow as a ZIP.
-2. At work, extract it into an empty folder, then copy the files into the root of your project.
-3. Follow `AGENT-RUN-GUIDE.md` from the ZIP.
+2. At work, extract it into an empty folder, then copy the files into the root of your project. This way no existing file is replaced by accident.
+3. If the ZIP has a `MERGE-copilot-instructions.md`, add its marked block to your `.github/copilot-instructions.md`.
+4. In VS Code, open that project folder and run **Chat: Open Customizations** from the Command Palette. Your agents and skills should be listed.
+5. Follow `AGENT-RUN-GUIDE.md` from the ZIP. It says which agent to select and what to send.
+
+If an approval must be enforced, use the **Guided** run mode with a **Strict** gate. In the other modes, Copilot is only told to wait.
+
+## Keep your projects safe
+
+Projects exist only in the browser you made them in. Clearing its data deletes them, so save a project file now and then. You can open that file in any browser.
+
+The browser keeps projects separately for each address. If they seem to be missing, check that the port, such as `5173`, is the same as before.
+
+## Tech stack
+
+`npm install` installs all of this. Exact versions are in [`package.json`](package.json), and the reasons are in [the tech stack document](docs/02-tech-stack.md).
+
+| Part | Used |
+|---|---|
+| Language | TypeScript 7 |
+| Interface | React 19, Tailwind CSS 4, Radix, lucide icons |
+| Build and dev server | Vite 8 |
+| Canvas | React Flow 13, with elkjs for tidy layout |
+| State and undo | Zustand 5, zundo |
+| Saving in the browser | Dexie (IndexedDB) |
+| Checking data | Zod 4 |
+| Text editor | CodeMirror 6 |
+| Export | yaml, fflate (ZIP) |
+| Tests and code checks | Vitest 5, Playwright, Biome |
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Starts the app for daily use |
-| `npm run build`, `npm run preview` | Builds the static site in `dist/`, and opens it |
+| `npm run dev` | Starts the app |
+| `npm run build` | Builds the app as a static site in `dist/` |
+| `npm run preview` | Serves the built app, usually on <http://localhost:4173>. Run the build first |
 | `npm run check` | Checks code style and types |
-| `npm test` | Unit tests |
-| `npm run e2e` | Browser tests |
+| `npm run fix` | Fixes code style |
+| `npm test` | Runs the unit tests |
+| `npm run e2e` | Builds the app and runs the browser tests |
+
+Before the first `npm run e2e`, install its test browser with `npx playwright install chromium`.
+
+## If it does not start
+
+| Problem | Fix |
+|---|---|
+| `Unsupported engine` warning, or errors during install | Install Node 24.15 or newer, then run `npm install` again |
+| `vite: command not found` | Run `npm install` first |
+| The address does not open | Use the one shown in the terminal. The port changes when 5173 is in use |
+
+## Folders
+
+| Folder | What it holds |
+|---|---|
+| `src/core/` | Project model, checks, and the code that writes and reads Copilot files. No interface code |
+| `src/features/` | The parts of the interface, such as canvas, export and import |
+| `src/state/`, `src/storage/` | The open project, undo and saving |
+| `e2e/` | Browser tests |
+| `fixtures/` | Two example projects with their expected files, used by the tests |
+| `docs/` | The documents below |
 
 ## Documents
 
@@ -39,4 +106,3 @@ Your projects are saved in the browser. There is no server and no account.
 | [`docs/05-ui-design.md`](docs/05-ui-design.md) | Canvas, look and interactions |
 | [`docs/06-features.md`](docs/06-features.md) | What the app includes and leaves out |
 | [`CLAUDE.md`](CLAUDE.md) | Standing instructions for Claude Code |
-| [`fixtures/`](fixtures/) | Two example projects with their expected files, used by the tests |
