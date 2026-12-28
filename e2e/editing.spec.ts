@@ -1,7 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { strFromU8, unzipSync } from 'fflate';
-import { centre, dock, downloadText, drag, line, node, saved, start, threeAgents } from './helpers';
+import {
+  centre,
+  dock,
+  downloadText,
+  drag,
+  isOwn,
+  line,
+  node,
+  saved,
+  start,
+  threeAgents,
+} from './helpers';
 
 const inspector = (page: Page) => page.locator('#inspector');
 const field = (page: Page, label: string) => inspector(page).getByLabel(label, { exact: true });
@@ -309,7 +320,7 @@ for (const theme of ['light', 'dark'] as const) {
   test(`editing screenshots in the ${theme} theme`, async ({ page }, info) => {
     const problems: string[] = [];
     page.on('request', (r) => {
-      if (!/^(http:\/\/localhost:4173|data:|blob:)/.test(r.url())) problems.push(r.url());
+      if (!isOwn(r.url())) problems.push(r.url());
     });
     page.on('console', (m) => {
       if (['error', 'warning'].includes(m.type())) problems.push(m.text());

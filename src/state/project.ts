@@ -111,6 +111,9 @@ export function openProject(project: Project) {
 /** Takes the open project after files were brought into it, as one undo step. */
 export const takeImported = (project: Project) => commit(project);
 
+/** Takes the changes the user has accepted, as one undo step. Starts from the shown project. */
+export const takeChanges = (project: Project) => commitShown(project);
+
 export const startNewProject = () => openProject(items.newProject(nanoid()));
 
 /** Commits an edit that was made to the shown project. */

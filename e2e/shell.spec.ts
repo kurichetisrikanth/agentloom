@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { start } from './helpers';
+import { isOwn, start } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
@@ -63,7 +63,7 @@ for (const theme of ['light', 'dark'] as const) {
   test(`screenshots in the ${theme} theme, with no outside requests`, async ({ page }, info) => {
     const problems: string[] = [];
     page.on('request', (r) => {
-      if (!/^(http:\/\/localhost:4173|data:|blob:)/.test(r.url())) problems.push(r.url());
+      if (!isOwn(r.url())) problems.push(r.url());
     });
     page.on('console', (m) => {
       if (['error', 'warning'].includes(m.type())) problems.push(m.text());

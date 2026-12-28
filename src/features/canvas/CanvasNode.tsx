@@ -9,6 +9,7 @@ import { Plus } from 'lucide-react';
 import { type DragEvent, memo, useEffect } from 'react';
 import { cardId, connectProblem, instructionIdOf, mainFlow } from '@/core/edit/flow';
 import { exitName, exitsOf, isBranching } from '@/core/model/graph';
+import type { Project } from '@/core/model/project';
 import { type Dragged, select, useCanvas } from '@/state/canvas';
 import { useCompiled } from '@/state/compiled';
 import { shownProject, useShown } from '@/state/project';
@@ -73,9 +74,16 @@ export function useNodeProblems(id: string) {
   };
 }
 
-function Body({ id, item, look }: { id: string; item: Described; look: NodeLook }) {
-  const project = useShown((shown) => shown);
-  const landed = useCanvas((s) => (s.landed?.agentId === item.itemId ? s.landed?.itemId : null));
+/** The card of a step. With `still` it is only shown, and nothing on it can be used. */
+export function Body(p: {
+  project: Project;
+  id: string;
+  item: Described;
+  look: NodeLook;
+  landed?: string | null;
+  still?: boolean;
+}) {
+  const { project, id, item, look, still } = p;
   const node = mainFlow(project).nodes.find((entry) => entry.id === id);
   const exits = exitsOf(mainFlow(project), id).map((edge) => ({
     id: edge.id,
@@ -95,27 +103,30 @@ function Body({ id, item, look }: { id: string; item: Described; look: NodeLook 
           description={item.preview || 'No description yet'}
           attached={item.attached}
           count={countOf(item.attached) || 'Nothing attached'}
-          landed={landed ?? null}
-          onDragItem={(event, { kind, id: itemId, label }) =>
-            itemId && startDrag(event, { kind, id: itemId }, label)
-          }
+          landed={p.landed ?? null}
+          {...(!still && {
+            onDragItem: (event, { kind, id: itemId, label }) =>
+              itemId && startDrag(event, { kind, id: itemId }, label),
+          })}
         >
-          <li className="al-slot">
-            {/* The same as pressing A, so it does not need its own tab stop. */}
-            <button
-              type="button"
-              tabIndex={-1}
-              className="al-attach nodrag nopan"
-              aria-label={`Attach to ${item.title}`}
-              onClick={(event) => {
-                event.stopPropagation();
-                select([id]);
-                openAttach();
-              }}
-            >
-              <Plus size={13} aria-hidden /> Attach
-            </button>
-          </li>
+          {!still && (
+            <li className="al-slot">
+              {/* The same as pressing A, so it does not need its own tab stop. */}
+              <button
+                type="button"
+                tabIndex={-1}
+                className="al-attach nodrag nopan"
+                aria-label={`Attach to ${item.title}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  select([id]);
+                  openAttach();
+                }}
+              >
+                <Plus size={13} aria-hidden /> Attach
+              </button>
+            </li>
+          )}
         </AgentNode>
       );
     case 'decision':
@@ -164,6 +175,9 @@ export const CanvasNode = memo(function CanvasNode({ id, selected }: NodeProps) 
   const look = useLook(id, selected);
   const item = describeItem(project, id);
   const problems = useNodeProblems(id);
+  const landed = useCanvas((s) =>
+    s.landed && s.landed.agentId === item?.itemId ? s.landed.itemId : null,
+  );
   const exits = exitsOf(mainFlow(project), id)
     .map((edge) => edge.id)
     .join();
@@ -181,7 +195,7 @@ export const CanvasNode = memo(function CanvasNode({ id, selected }: NodeProps) 
         <Handle type="target" position={Position.Left} isConnectableStart={false} />
       )}
       <NodeProblems.Provider value={problems}>
-        <Body id={id} item={item} look={look} />
+        <Body project={project} id={id} item={item} look={look} landed={landed} />
       </NodeProblems.Provider>
       {isStep && item.kind !== 'end' && !hasExits && (
         <Handle type="source" position={Position.Right} />

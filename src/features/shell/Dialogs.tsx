@@ -4,9 +4,12 @@ import { Dialog } from 'radix-ui';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { useAi } from '@/state/ai';
 import { canvasIds, selectAndFocus, useCanvas } from '@/state/canvas';
 import { endTyping, redo, undo, useOpenFlow, useShown } from '@/state/project';
 import { useUi, type View } from '@/state/ui';
+import { EditWithAi } from '../ai-edit/EditWithAi';
+import { ReviewChanges } from '../ai-edit/ReviewChanges';
 import {
   addItem,
   deleteSelection,
@@ -146,6 +149,7 @@ function CommandMenu() {
           {command('Walk through the workflow', run(openWalk))}
           {command('Edit the workflow name and description', onCanvas(editWorkflow))}
           {command('Start from a template', () => ui.setDialog('templates'))}
+          {command('Edit with AI', () => ui.setDialog('ai'))}
           {command('Import Copilot files', () => ui.setDialog('import'))}
           {command('Open a project file', run(openFile))}
           {command('Download project file', run(download))}
@@ -251,6 +255,7 @@ export function Dialogs() {
   const setDialog = useUi((s) => s.setDialog);
   const text = useUi((s) => s.text);
   const incoming = useIncoming((s) => s.project);
+  const isReview = useAi((s) => s.review !== null) && dialog === 'ai';
   /** What had the focus before, to go back there. */
   const opener = useRef<Element | null>(null);
   // A message from before would cover the buttons of the dialog.
@@ -272,12 +277,17 @@ export function Dialogs() {
         <Dialog.Content
           aria-describedby={undefined}
           className={cn(
-            'floating panel-in fixed inset-x-0 z-30 mx-auto overflow-hidden outline-none',
-            dialog === 'text'
-              ? 'top-[6vh] w-[min(920px,94vw)]'
-              : dialog === 'export' || dialog === 'import' || dialog === 'templates'
-                ? 'top-[6vh] w-[min(720px,94vw)]'
-                : 'top-[14vh] w-[min(560px,92vw)]',
+            'floating fixed z-30 overflow-hidden outline-none',
+            // Without the zoom of other windows, because the canvas in it measures its steps.
+            isReview ? 'inset-3' : 'panel-in inset-x-0 mx-auto',
+            !isReview &&
+              (dialog === 'ai'
+                ? 'top-[5vh] w-[min(1080px,94vw)]'
+                : dialog === 'text'
+                  ? 'top-[6vh] w-[min(920px,94vw)]'
+                  : dialog && ['export', 'import', 'templates'].includes(dialog)
+                    ? 'top-[6vh] w-[min(720px,94vw)]'
+                    : 'top-[14vh] w-[min(560px,92vw)]'),
           )}
           onOpenAutoFocus={(event) => {
             opener.current = document.activeElement;
@@ -315,6 +325,12 @@ export function Dialogs() {
           ) : dialog === 'templates' ? (
             <Titled title="Start from a template">
               <Templates />
+            </Titled>
+          ) : isReview ? (
+            <ReviewChanges />
+          ) : dialog === 'ai' ? (
+            <Titled title="Edit with AI">
+              <EditWithAi />
             </Titled>
           ) : dialog === 'text' && text ? (
             <Titled title={text.label}>
