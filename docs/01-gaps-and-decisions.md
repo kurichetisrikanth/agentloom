@@ -83,7 +83,7 @@ AgentLoom is written from scratch. [The feature list](06-features.md) says what 
 | # | Question | Assumed until you answer |
 |---|---|---|
 | Q1 | Did the compatibility test pass? Which VS Code version is at work? | Passes, recent version, Copilot harness available |
-| Q2 | How may files move to the work machine? | ZIP, with Copy buttons as fallback |
+| Q2 | How may files move to the work machine? | **Answered 28 December 2026:** the owner copies the ZIP across by hand. The app is not opened in the work browser |
 | Q3 | Are MCP servers allowed at work? Which ones? | Not allowed, so the JSON extra is off |
 | Q4 | Which models appear in your picker? | Unknown, so no model is written |
 | Q5 | Is the GitHub repository private? | Private |
