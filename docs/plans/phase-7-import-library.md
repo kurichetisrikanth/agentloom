@@ -51,6 +51,10 @@ No expected file in `fixtures/` was changed.
 - **Old places:** a prompt file, a chat mode or a file in a subfolder gets a new path. The report says which old file to delete.
 - **My library:** saving an item with the same name replaces the old one, with Undo.
 
+### Added later
+
+- **AI software development life cycle**, a sixth template requested by the owner on 27 December 2026. Guided, with ten agents from requirements to operations, two Strict approvals and one Ask approval, and at most three returns to the developer from the tests and from the reviews. It has not been run at work yet.
+
 ### Known limits
 
 - The first export of files that were not written by AgentLoom changes their form, not their meaning: tools as a list with one per line, and a `# Role` heading if the text has none. An agent with skills also gets a list of them in its text.

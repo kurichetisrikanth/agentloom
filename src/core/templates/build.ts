@@ -20,6 +20,8 @@ type Parts = Pick<Flow, 'description' | 'mode'> &
     skills?: Skill[];
     steps: Step[];
     lines: Omit<FlowEdge, 'id'>[];
+    /** Where End is. After the last column when left out. */
+    end?: { column: number; row: number };
   };
 
 /** A line to the next step. */
@@ -40,12 +42,15 @@ export function template(
   texts: Pick<Template, 'about' | 'hint'>,
   parts: Parts,
 ): Template {
-  const { agents, instructions = [], skills = [], steps, lines, ...flow } = parts;
-  const last = Math.max(...steps.map(({ column }) => column)) + 1;
+  const { agents, instructions = [], skills = [], steps, lines, end, ...flow } = parts;
   const all: Step[] = [
     { id: 'start', type: 'start', column: 0 },
     ...steps,
-    { id: 'end', type: 'end', column: last },
+    {
+      id: 'end',
+      type: 'end',
+      ...(end ?? { column: Math.max(...steps.map(({ column }) => column)) + 1 }),
+    },
   ];
   return {
     id,
