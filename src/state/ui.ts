@@ -4,13 +4,18 @@ import { persist } from 'zustand/middleware';
 import type { At } from '@/core/edit/fields';
 
 const panelSchema = z.object({ open: z.boolean(), docked: z.boolean() });
+/** The colour themes. Each has a light and a dark version. */
+export const palettes = ['clear', 'paper', 'midnight', 'contrast'] as const;
 const savedSchema = z.object({
   theme: z.enum(['system', 'light', 'dark']),
+  /** Missing in older saved settings. The rest of them stays valid. */
+  palette: z.enum(palettes).catch('clear'),
   library: panelSchema,
   inspector: panelSchema,
 });
 
 export type ThemeChoice = z.infer<typeof savedSchema>['theme'];
+export type Palette = (typeof palettes)[number];
 export type PanelName = 'library' | 'inspector';
 export type View = 'design' | 'files' | 'overview';
 type Saved = z.infer<typeof savedSchema>;
@@ -40,6 +45,7 @@ type UiState = Saved & {
   /** The field that is open in the large text editor. */
   text: TextField | null;
   setTheme: (theme: ThemeChoice) => void;
+  setPalette: (palette: Palette) => void;
   setPanel: (name: PanelName, change: Partial<Saved[PanelName]>) => void;
   setView: (view: View) => void;
   setFocusMode: (on: boolean) => void;
@@ -53,6 +59,7 @@ export const useUi = create<UiState>()(
   persist(
     (set) => ({
       theme: 'system',
+      palette: 'clear',
       library: { open: false, docked: false },
       inspector: { open: true, docked: false },
       view: 'design',
@@ -63,6 +70,7 @@ export const useUi = create<UiState>()(
       problems: false,
       text: null,
       setTheme: (theme) => set({ theme }),
+      setPalette: (palette) => set({ palette }),
       setPanel: (name, change) => set((s) => ({ [name]: { ...s[name], ...change } })),
       setView: (view) => set({ view }),
       setFocusMode: (focusMode) => set({ focusMode }),
@@ -72,7 +80,12 @@ export const useUi = create<UiState>()(
     }),
     {
       name: 'agentloom-ui',
-      partialize: ({ theme, library, inspector }): Saved => ({ theme, library, inspector }),
+      partialize: ({ theme, palette, library, inspector }): Saved => ({
+        theme,
+        palette,
+        library,
+        inspector,
+      }),
       merge: (saved, current) => {
         const parsed = savedSchema.safeParse(saved);
         return parsed.success ? { ...current, ...parsed.data } : current;

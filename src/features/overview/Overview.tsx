@@ -8,7 +8,7 @@ import { useUi } from '@/state/ui';
 import { Switch } from '../inspector/fields';
 import { secondary } from '../projects/ProjectDialogs';
 import { useDark } from '../shell/theme';
-import { loadFont, toDocument } from './document';
+import { loadFont, toScreen } from './document';
 import { printPage, saveHtml, savePicture } from './exports';
 
 const failed = () =>
@@ -28,14 +28,15 @@ export function Overview() {
   const texts = useUi((s) => s.overviewTexts);
   const setTexts = useUi((s) => s.setOverviewTexts);
   const theme = useDark() ? 'dark' : 'light';
+  const palette = useUi((s) => s.palette);
   const [font, setFont] = useState<string | null>(null);
   useEffect(() => {
     loadFont().then(setFont);
   }, []);
   const page = useMemo(() => renderOverview(project, { texts, errors }), [project, texts, errors]);
   const shown = useMemo(
-    () => (page && font !== null ? toDocument(page, font, theme) : ''),
-    [page, font, theme],
+    () => (page && font !== null ? toScreen(page, font, theme, palette) : ''),
+    [page, font, theme, palette],
   );
   if (!page) {
     return (

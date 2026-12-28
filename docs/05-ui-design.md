@@ -91,6 +91,7 @@ Shape shows the kind of node, so the flow can be read before any text.
 ## Look
 
 - Dark and light themes of equal quality, following the system setting
+- Four colour themes, each with a light and a dark version. Clear is the default
 - Neutral layered surfaces with one signature accent for selection and main actions
 - One hue per item type, always paired with an icon and label, never colour alone
 - One hue reserved for approval gates and nothing else
@@ -107,7 +108,7 @@ Chosen by the owner on 27 December 2026 from six directions: **Clear** cards and
 - Lines blend from the colour of one step to the colour of the next
 - The gate is a lit barrier with a beam across the path. A solid beam is Strict, a broken beam is Ask
 
-Tokens live in `src/styles/tokens.css`. `tokens.test.ts` checks AA contrast for both themes.
+Tokens live in `src/styles/tokens.css`. `tokens.test.ts` checks the contrast of every colour theme, light and dark.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
@@ -126,6 +127,22 @@ Tokens live in `src/styles/tokens.css`. `tokens.test.ts` checks AA contrast for 
 | `decision` | `#6d3be0` | `#b9a2ff` | Item type |
 | `ask` | `#0b6a89` | `#67d8f5` | Item type |
 | `subflow` | `#7a4a2f` | `#e0b394` | Item type |
+
+### Colour themes
+
+The table above is **Clear**. The others live in `src/styles/themes.css`, and each block sets every colour.
+
+| Theme | Light | Dark |
+|---|---|---|
+| Clear | Neutral grey and white | Charcoal |
+| Paper | Warm off-white | Warm brown-charcoal |
+| Midnight | Cool blue-grey | Deep navy |
+| High contrast | White, black text and outlined cards | Black, white text and outlined cards |
+
+- Light or dark and the colour theme are separate choices, in the project menu and the command menu. Both are remembered.
+- A theme changes surfaces, lines, text and shadows. Item types keep their hue, main actions stay near black or white, and orange stays for gates only.
+- Text meets AA (4.5:1) in every theme, and 7:1 in High contrast.
+- The overview in the app follows the colour theme. Saved pages, images and prints always use Clear.
 
 | Property | Value |
 |---|---|
@@ -179,6 +196,6 @@ Four choices on the empty canvas: describe a goal, a template, import files, or 
 ## Targets
 
 - Dragging and panning stay smooth with 100 nodes on a normal laptop
-- WCAG 2.2 AA in both themes
+- WCAG 2.2 AA in every theme
 - Every action possible without a mouse
 - A new user exports a working agent within 10 minutes

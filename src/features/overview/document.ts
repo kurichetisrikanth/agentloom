@@ -1,5 +1,7 @@
 import fontUrl from '@/assets/fonts/instrument-sans.woff2?url';
 import { html } from '@/core/overview/markup';
+import type { Palette } from '@/state/ui';
+import themes from '@/styles/themes.css?raw';
 import tokens from '@/styles/tokens.css?raw';
 import rules from './page.css?raw';
 
@@ -8,7 +10,7 @@ export type PageTheme = 'light' | 'dark';
 /** The class of a page that becomes a picture. */
 export const PICTURE = 'page picture';
 
-const dark = /:root\[data-theme="dark"\] \{([\s\S]*?)\n\}/.exec(tokens)?.[1] ?? '';
+const dark = /:is\(:root, \.swatch\)\[data-theme="dark"\] \{([\s\S]*?)\n\}/.exec(tokens)?.[1] ?? '';
 /** Without a chosen theme, the page follows the device it is opened on. */
 const system = `@media (prefers-color-scheme: dark) {:root:not([data-theme]) {${dark}}}`;
 
@@ -39,6 +41,13 @@ export function loadFont() {
 
 const styles = (fontRule: string) => [fontRule, tokens, system, rules].join('\n');
 const attribute = (theme?: PageTheme) => (theme ? ` data-theme="${theme}"` : '');
+
+/** The page inside the app, in the colour theme of the app. What is saved always has the Clear one. */
+export const toScreen = (page: Page, fontRule: string, theme: PageTheme, palette: Palette) =>
+  toDocument(page, `${fontRule}\n${themes}`, theme).replace(
+    '<html ',
+    `<html data-palette="${palette}" `,
+  );
 
 /** One file with everything in it. The policy stops a browser from loading anything else. */
 export function toDocument(page: Page, fontRule: string, theme?: PageTheme, look = 'page') {

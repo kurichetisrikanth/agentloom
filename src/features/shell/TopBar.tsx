@@ -15,10 +15,11 @@ import { useStore } from 'zustand';
 import { cn } from '@/lib/utils';
 import { type SaveStatus, useSave } from '@/state/autosave';
 import { redo, undo, useProject } from '@/state/project';
-import { type PanelName, type ThemeChoice, useUi } from '@/state/ui';
+import { type Palette, type PanelName, palettes, type ThemeChoice, useUi } from '@/state/ui';
 import { createProject, download, openFile } from '../projects/commands';
 import { openWalk } from '../walkthrough/Walkthrough';
 import { IconButton } from './IconButton';
+import { paletteNames, useDark } from './theme';
 
 const entry =
   'flex h-9 cursor-default items-center gap-2 rounded-xl px-3 outline-none data-[highlighted]:bg-raised';
@@ -31,7 +32,8 @@ const themes: [ThemeChoice, string][] = [
 ];
 
 function ProjectMenu() {
-  const { theme, setTheme, setDialog, setFocusMode } = useUi();
+  const { theme, palette, setTheme, setPalette, setDialog, setFocusMode } = useUi();
+  const mode = useDark() ? 'dark' : 'light';
   const name = useProject((s) => s.project.name);
   return (
     <DropdownMenu.Root>
@@ -43,7 +45,7 @@ function ProjectMenu() {
         <DropdownMenu.Content
           align="start"
           sideOffset={8}
-          className="floating panel-in z-20 w-64 origin-top-left p-1.5"
+          className="floating panel-in z-20 max-h-(--radix-dropdown-menu-content-available-height) w-64 origin-top-left overflow-y-auto p-1.5"
         >
           <DropdownMenu.Item className={entry} onSelect={() => setDialog('projects')}>
             All projects
@@ -88,7 +90,7 @@ function ProjectMenu() {
           </DropdownMenu.Item>
           <DropdownMenu.Separator className="mx-3 my-1.5 h-px bg-line" />
           <DropdownMenu.Label className="px-3 py-1 text-[13px] text-muted">
-            Theme
+            Light or dark
           </DropdownMenu.Label>
           <DropdownMenu.RadioGroup
             value={theme}
@@ -97,6 +99,23 @@ function ProjectMenu() {
             {themes.map(([value, label]) => (
               <DropdownMenu.RadioItem key={value} value={value} className={entry}>
                 {label}
+                <DropdownMenu.ItemIndicator className="ml-auto">
+                  <Check size={15} aria-hidden />
+                </DropdownMenu.ItemIndicator>
+              </DropdownMenu.RadioItem>
+            ))}
+          </DropdownMenu.RadioGroup>
+          <DropdownMenu.Label className="px-3 pt-2.5 pb-1 text-[13px] text-muted">
+            Colour theme
+          </DropdownMenu.Label>
+          <DropdownMenu.RadioGroup
+            value={palette}
+            onValueChange={(value) => setPalette(value as Palette)}
+          >
+            {palettes.map((value) => (
+              <DropdownMenu.RadioItem key={value} value={value} className={entry}>
+                <span className="swatch" data-palette={value} data-theme={mode} aria-hidden />
+                {paletteNames[value]}
                 <DropdownMenu.ItemIndicator className="ml-auto">
                   <Check size={15} aria-hidden />
                 </DropdownMenu.ItemIndicator>

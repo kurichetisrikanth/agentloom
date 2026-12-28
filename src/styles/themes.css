@@ -1,0 +1,174 @@
+/* The colour themes beside Clear, which is in tokens.css. Every block sets every colour, so nothing
+   is left over from another theme. Saved overviews do not use this file. */
+:is(:root, .swatch)[data-palette="paper"] {
+  --canvas: #f5f2ec;
+  --grid: #dbd4c9;
+  --surface: #fffefb;
+  --raised: #f4f0e9;
+  --line: #e6e0d6;
+  --text: #1f1b16;
+  --muted: #655d52;
+  --accent: #231e18;
+  --on-accent: #fffefb;
+  --wire: #877c6d;
+  --gate: #ff6a2b;
+  --on-gate: #2a0d00;
+  --gate-ink: #a83800;
+  --problem: #ad1239;
+  --on-problem: #ffffff;
+  --agent: #1d54c4;
+  --instruction: #7d4c00;
+  --prompt: #9a1fa6;
+  --skill: #0b6647;
+  --mcp: #575249;
+  --decision: #6539cf;
+  --ask: #0a6480;
+  --subflow: #754629;
+  --lift:
+    0 0 0 1px rgb(60 40 10 / 0.07), 0 2px 4px rgb(60 40 10 / 0.04), 0 12px 28px rgb(60 40 10 / 0.08);
+  --lift-high:
+    0 0 0 1px rgb(60 40 10 / 0.16), 0 4px 8px rgb(60 40 10 / 0.06), 0 20px 40px rgb(60 40 10 / 0.14);
+}
+:is(:root, .swatch)[data-palette="paper"][data-theme="dark"] {
+  --canvas: #151311;
+  --grid: #322e2a;
+  --surface: #211e1b;
+  --raised: #2d2925;
+  --line: #3c3732;
+  --text: #f6f3ee;
+  --muted: #b3aa9f;
+  --accent: #f6f3ee;
+  --on-accent: #1c1916;
+  --wire: #8c8277;
+  --gate: #ff7a40;
+  --on-gate: #2a0d00;
+  --gate-ink: #ff9466;
+  --problem: #ff8fa3;
+  --on-problem: #3a0010;
+  --agent: #8db8ff;
+  --instruction: #fdc76a;
+  --prompt: #f0a0f7;
+  --skill: #77dcae;
+  --mcp: #c4bcb1;
+  --decision: #c0a9ff;
+  --ask: #78d5ec;
+  --subflow: #e3b492;
+  --lift: 0 0 0 1px rgb(255 240 220 / 0.09), 0 12px 28px rgb(0 0 0 / 0.4);
+  --lift-high: 0 0 0 1px rgb(255 240 220 / 0.22), 0 20px 40px rgb(0 0 0 / 0.6);
+}
+:is(:root, .swatch)[data-palette="midnight"] {
+  --canvas: #eef2f9;
+  --grid: #cdd6e5;
+  --surface: #ffffff;
+  --raised: #edf1f8;
+  --line: #dbe2ee;
+  --text: #0d1528;
+  --muted: #51607a;
+  --accent: #121c33;
+  --on-accent: #ffffff;
+  --wire: #70809b;
+  --gate: #ff6a2b;
+  --on-gate: #2a0d00;
+  --gate-ink: #b23c00;
+  --problem: #b4123c;
+  --on-problem: #ffffff;
+  --agent: #1a56db;
+  --instruction: #7d4c00;
+  --prompt: #a21caf;
+  --skill: #0a6a4a;
+  --mcp: #475569;
+  --decision: #6d3be0;
+  --ask: #0b6684;
+  --subflow: #7a4a2f;
+  --lift:
+    0 0 0 1px rgb(20 45 100 / 0.07), 0 2px 4px rgb(20 45 100 / 0.05),
+    0 12px 28px rgb(20 45 100 / 0.1);
+  --lift-high:
+    0 0 0 1px rgb(20 45 100 / 0.16), 0 4px 8px rgb(20 45 100 / 0.07),
+    0 20px 40px rgb(20 45 100 / 0.17);
+}
+:is(:root, .swatch)[data-palette="midnight"][data-theme="dark"] {
+  --canvas: #090e1a;
+  --grid: #232d44;
+  --surface: #131a2b;
+  --raised: #1d263b;
+  --line: #2c3750;
+  --text: #f1f5fc;
+  --muted: #a0aec6;
+  --accent: #f1f5fc;
+  --on-accent: #0d1528;
+  --wire: #74839e;
+  --gate: #ff7a40;
+  --on-gate: #2a0d00;
+  --gate-ink: #ff9466;
+  --problem: #ff8fa3;
+  --on-problem: #3a0010;
+  --agent: #82b6ff;
+  --instruction: #ffc96b;
+  --prompt: #f29bff;
+  --skill: #5fe0ae;
+  --mcp: #b4c2d8;
+  --decision: #b9a2ff;
+  --ask: #67d8f5;
+  --subflow: #e0b394;
+  --lift: 0 0 0 1px rgb(170 200 255 / 0.12), 0 12px 28px rgb(0 0 0 / 0.45);
+  --lift-high: 0 0 0 1px rgb(170 200 255 / 0.27), 0 20px 40px rgb(0 0 0 / 0.65);
+}
+:is(:root, .swatch)[data-palette="contrast"] {
+  /* Cards have the colour of the background here, so they need a line around them. */
+  --edge: 0 0 0 1px var(--line);
+  --canvas: #ffffff;
+  --grid: #b0b0b0;
+  --surface: #ffffff;
+  --raised: #f0f0f0;
+  --line: #767676;
+  --text: #000000;
+  --muted: #3d3d3d;
+  --accent: #000000;
+  --on-accent: #ffffff;
+  --wire: #595959;
+  --gate: #9e3600;
+  --on-gate: #ffffff;
+  --gate-ink: #8a2c00;
+  --problem: #8c0028;
+  --on-problem: #ffffff;
+  --agent: #0038a8;
+  --instruction: #5c3b00;
+  --prompt: #7a0a87;
+  --skill: #00492f;
+  --mcp: #374151;
+  --decision: #4a1fae;
+  --ask: #00475f;
+  --subflow: #5a2f17;
+  --lift: 0 0 0 1px var(--line);
+  --lift-high: 0 0 0 1.5px var(--text);
+}
+:is(:root, .swatch)[data-palette="contrast"][data-theme="dark"] {
+  /* Cards have the colour of the background here, so they need a line around them. */
+  --edge: 0 0 0 1px var(--line);
+  --canvas: #000000;
+  --grid: #4a4a4a;
+  --surface: #000000;
+  --raised: #1c1c1c;
+  --line: #8c8c8c;
+  --text: #ffffff;
+  --muted: #d0d0d0;
+  --accent: #ffffff;
+  --on-accent: #000000;
+  --wire: #b0b0b0;
+  --gate: #ff8a52;
+  --on-gate: #000000;
+  --gate-ink: #ffa880;
+  --problem: #ffa3b3;
+  --on-problem: #2b000b;
+  --agent: #a0c8ff;
+  --instruction: #ffd27a;
+  --prompt: #f6b0ff;
+  --skill: #74f0bf;
+  --mcp: #ccd4e0;
+  --decision: #cdbcff;
+  --ask: #86e4fb;
+  --subflow: #edc6a8;
+  --lift: 0 0 0 1px var(--line);
+  --lift-high: 0 0 0 1.5px var(--text);
+}
