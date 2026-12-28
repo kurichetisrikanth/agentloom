@@ -14,8 +14,8 @@ Statuses: Draft, Approved, In progress, In review, Done
 | 5 | [Workflow logic](phase-5-workflow-logic.md) | 4 | Done |
 | 6 | [Check, preview and export](phase-6-check-export.md) | 5 | Done |
 | 7 | [Import, templates and library](phase-7-import-library.md) | 6 | Done |
-| 8 | [Edit with AI](phase-8-edit-with-ai.md) | 6 | In review |
-| 9 | [Walkthrough and overview](phase-9-walkthrough-overview.md) | 6 | In review |
+| 8 | [Edit with AI](phase-8-edit-with-ai.md) | 6 | Done |
+| 9 | [Walkthrough and overview](phase-9-walkthrough-overview.md) | 6 | Done |
 | 10 | [Polish and release](phase-10-release.md) | 0, 7, 8, 9 | Draft |
 | 11 | [Extensions](phase-11-extensions.md) (optional) | 10 | Draft |
 
@@ -40,3 +40,5 @@ Statuses: Draft, Approved, In progress, In review, Done
 | 2026-12-27 | 7 | Accepted | Merged in pull request 11. Import into the open project, V25, the wider V09 and the four dropped fields accepted. The work test is still open |
 | 2026-12-27 | 9 | Approved | Built before Phase 8 |
 | 2026-12-27 | 8 | Approved | Built at the same time as Phase 9, on its own branch |
+| 2026-12-28 | 9 | Accepted | Merged in pull request 12. "Maybe" in the permissions table, the whole overview as the image and long texts included at first accepted |
+| 2026-12-28 | 8 | Accepted | Merged in pull request 13. The wider highlighting, the extra question for combined risks and flagged lines left out by default accepted. The work test is still open |
