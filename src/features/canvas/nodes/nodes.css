@@ -486,6 +486,14 @@
   outline: 2px solid var(--accent);
   outline-offset: 7px;
 }
+/* The box of a gate also holds its beams, so the card shows the focus instead. */
+.react-flow__node:focus-visible:has(> .al-gate) {
+  outline: none;
+}
+.react-flow__node:focus-visible > .al-gate {
+  outline: 2px solid var(--accent);
+  outline-offset: 7px;
+}
 /* The card draws its own ring, and this box would show square corners. */
 .react-flow__nodesselection-rect {
   border: 1.5px dashed var(--accent);

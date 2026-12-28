@@ -250,3 +250,25 @@ test('long texts stay inside gates, decisions and questions at every zoom', asyn
     }
   }
 });
+
+test('the focus outline of a gate follows its card, not its beams', async ({ page }, info) => {
+  await start(page);
+  await openFile(page, fixture('feature-delivery'));
+  const gate = node(page, 'Gate');
+  await expect(gate).toBeVisible();
+  // The command menu gives the focus back when it closes.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await node(page, 'Agent Planner').click();
+  await page.keyboard.press('ArrowRight');
+  await expect(gate).toBeFocused();
+  await expect(gate).toHaveCSS('outline-style', 'none');
+  await expect(gate.locator('.al-gate')).toHaveCSS('outline-style', 'solid');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.waitForTimeout(250);
+    await page.screenshot({
+      path: info.outputPath(`gate-focus-${colorScheme}.png`),
+      clip: { x: 560, y: 230, width: 620, height: 440 },
+    });
+  }
+});
