@@ -11,4 +11,4 @@ Start > Investigator > [Decision: cause found?]
 
 "Fix plan", "Issue text" and "Questions" are Prompt steps.
 
-`project.json` is the project these files come from. The run guide in `expected/` was added in the plan review. Branches are completed in Phase 5.
+`project.json` is the project these files come from.
