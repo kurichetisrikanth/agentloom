@@ -1,5 +1,14 @@
 import { fileOf, join, linked } from '../../compile/linked.ts';
-import { blocks, bullets, clean, code, oneLine, quote, variables } from '../../compile/markdown.ts';
+import {
+  blocks,
+  bullets,
+  clean,
+  code,
+  list,
+  oneLine,
+  quote,
+  variables,
+} from '../../compile/markdown.ts';
 import type { Exit, Step, StepsPlan } from '../../compile/plan.ts';
 import type { Skill } from '../../model/project.ts';
 import { frontmatter } from './frontmatter.ts';
@@ -100,6 +109,22 @@ export function workflowText({ steps }: StepsPlan) {
   );
 }
 
+/** No field limits which agents Copilot starts, so the text has to. Empty without agents. */
+export function onlyTheseAgents({ steps }: StepsPlan) {
+  const agents = new Set(
+    steps.flatMap((step) => (step.type === 'agent' ? [`**${step.agent.name}**`] : [])),
+  );
+  return agents.size > 0
+    ? `Start only these agents: ${list([...agents])}. Never start a general-purpose agent.`
+    : '';
+}
+
+/** Copilot has been seen to give a general-purpose agent the name of the real one. */
+function agentRule(plan: StepsPlan) {
+  const rule = onlyTheseAgents(plan);
+  return rule && `${rule} Do not give another agent one of these names either.`;
+}
+
 export const FOLLOW =
   "Follow this workflow for the user's request. Start at step 1 and go only where a step sends you. Before each step, say its number and name.";
 
@@ -113,7 +138,7 @@ export function renderWorkflowSkill(plan: StepsPlan) {
       'argument-hint': flow.argumentHint || undefined,
       'disable-model-invocation': true,
     }),
-    join(oneLine(`${FOLLOW} ${flow.intro ?? ''}`), workflowText(plan)),
+    join(oneLine(`${FOLLOW} ${flow.intro ?? ''}`), agentRule(plan), workflowText(plan)),
     '\n',
     { list: 'flows', id: flow.id },
   );
