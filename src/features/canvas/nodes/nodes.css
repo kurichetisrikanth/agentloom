@@ -190,8 +190,25 @@
   border-width: 8px 0;
 }
 
+/* Long titles end with dots instead of stretching the card, and long words break with a hyphen. */
+:is(.al-decision, .al-ask, .al-gate) .al-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  hyphens: auto;
+  /* Shorter words fit on a line of their own. */
+  hyphenate-limit-chars: 15 4 4;
+}
+/* A long name never makes a row wider than its card. */
+:is(.al-decision, .al-ask) ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
 /* Decision: branch rows, and a diamond mark */
 .al-decision {
+  width: 220px;
   padding: 14px 8px 8px;
 }
 .al-decision .al-head {
@@ -216,10 +233,6 @@
   border-radius: 12px;
   font-weight: 600;
 }
-.al-decision ul {
-  display: grid;
-  gap: 4px;
-}
 .al-node li > i {
   position: absolute;
   right: -13px;
@@ -243,6 +256,7 @@
 
 /* Ask user: a speech shape */
 .al-ask {
+  width: 220px;
   margin-bottom: 14px;
   border-radius: 22px 22px 22px 0;
 }
@@ -268,10 +282,6 @@
 .al-ask .al-head {
   padding: 0 6px 10px;
 }
-.al-ask ul {
-  display: grid;
-  gap: 4px;
-}
 .al-ask li {
   position: relative;
   justify-content: flex-end;
@@ -292,10 +302,10 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  width: 104px;
-  height: 140px;
+  width: 140px;
+  min-height: 140px;
   margin: 64px 0;
-  padding: 0 8px;
+  padding: 12px 6px;
   color: var(--gate-ink);
   text-align: center;
   border: 2px solid var(--gate);
@@ -319,6 +329,9 @@
 .al-beam::after {
   top: 100%;
   transform: scaleY(-1);
+}
+.al-gate > :is(svg, .al-strength) {
+  flex: none;
 }
 .al-beam.ask::before,
 .al-beam.ask::after {
@@ -473,6 +486,14 @@
   outline: 2px solid var(--accent);
   outline-offset: 7px;
 }
+/* The box of a gate also holds its beams, so the card shows the focus instead. */
+.react-flow__node:focus-visible:has(> .al-gate) {
+  outline: none;
+}
+.react-flow__node:focus-visible > .al-gate {
+  outline: 2px solid var(--accent);
+  outline-offset: 7px;
+}
 /* The card draws its own ring, and this box would show square corners. */
 .react-flow__nodesselection-rect {
   border: 1.5px dashed var(--accent);
@@ -601,6 +622,28 @@
 [data-zoom="far"] .al-mark svg {
   width: 28px;
   height: 28px;
+}
+/* These cards have words that matter beside the title, so they share the room. */
+[data-zoom="far"] :is(.al-decision, .al-ask, .al-gate) .al-title {
+  font-size: 21px;
+  -webkit-line-clamp: 3;
+}
+[data-zoom="far"] .al-gate .al-title {
+  hyphenate-limit-chars: 10 4 4;
+}
+[data-zoom="far"] .al-strength {
+  border-radius: 14px;
+}
+[data-zoom="far"] :is(.al-decision, .al-ask) .al-mark {
+  width: 32px;
+  height: 32px;
+}
+[data-zoom="far"] :is(.al-decision, .al-ask) .al-mark svg {
+  width: 20px;
+  height: 20px;
+}
+[data-zoom="far"] :is(.al-decision li, .al-ask li, .al-strength) {
+  font-size: 19px;
 }
 [data-zoom="far"] .al-line > button {
   display: none;

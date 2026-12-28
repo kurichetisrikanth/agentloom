@@ -15,7 +15,7 @@ export type NewId = () => string;
 /** Space between the right side of one step and the left side of the next. */
 export const GAP = 80;
 export const widthOf = (type: FlowNode['type'] | 'instruction') =>
-  ({ start: 84, end: 74, agent: 240, gate: 104 })[type as string] ?? 200;
+  ({ start: 84, end: 74, agent: 240, gate: 140, decision: 220, ask: 220 })[type as string] ?? 200;
 
 /** Instructions are not steps, so their cards need IDs that cannot clash with step IDs. */
 export const cardId = (instructionId: string) => `item:${instructionId}`;

@@ -88,6 +88,8 @@ Shape shows the kind of node, so the flow can be read before any text.
 | Group | Tinted area with a title. Collapses to one card |
 | Start, End | Small pills |
 
+Decision, Ask user and Approval gate hold free text. A long title ends with dots after four lines, or three when zoomed out, and a long branch name after one. Nothing leaves the card, and pointing at the text shows all of it. Branch names and the strength of a gate stay readable when zoomed out.
+
 ## Look
 
 - Dark and light themes of equal quality, following the system setting
