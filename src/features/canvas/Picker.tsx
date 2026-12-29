@@ -156,7 +156,7 @@ function List({ picker }: { picker: PickerState }) {
       <Command.Item
         key={key}
         value={`${text} ${key}`}
-        className="flex h-9 cursor-default items-center gap-2.5 rounded-xl px-2.5 data-[selected=true]:bg-raised"
+        className="flex h-9 cursor-default items-center gap-2.5 rounded-control px-2.5 data-[selected=true]:bg-raised"
         onSelect={() => {
           openPicker(null);
           run();
@@ -180,7 +180,7 @@ function List({ picker }: { picker: PickerState }) {
           <Command.Group
             key={heading}
             heading={heading}
-            className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[12.5px] [&_[cmdk-group-heading]]:text-muted"
+            className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-note [&_[cmdk-group-heading]]:text-muted"
           >
             {choices.map(row)}
           </Command.Group>

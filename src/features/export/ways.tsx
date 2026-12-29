@@ -14,7 +14,7 @@ import { Choices } from '../inspector/fields';
 import { primary, secondary } from '../projects/ProjectDialogs';
 
 export const scroll = '-mr-3 grid max-h-[64vh] gap-5 overflow-y-auto p-0.5 pr-3';
-const paths13 = 'mt-1 grid gap-0.5 font-mono text-[13px] text-muted';
+const paths13 = 'mt-1 grid gap-0.5 font-mono text-label text-muted';
 const problem = 'text-[var(--problem)]';
 const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : 'The folder cannot be used.';
@@ -103,7 +103,7 @@ export function FolderExport(p: { files: OutputFile[]; onDone: (message: string)
                           }
                         />
                         <span>
-                          Replace <code className="font-mono text-[13px]">{file.path}</code>
+                          Replace <code className="font-mono text-label">{file.path}</code>
                         </span>
                       </label>
                       <Difference
@@ -174,13 +174,12 @@ export function ScriptExport({ files }: { files: OutputFile[] }) {
         <ol className="grid list-decimal gap-1 pl-5">
           <li>
             Save it in the root folder of your project as{' '}
-            <code className="font-mono text-[13px]">{scriptNames[shell]}</code>.
+            <code className="font-mono text-label">{scriptNames[shell]}</code>.
             {shell === 'powershell' && ' If you copy it into an editor, save it as UTF-8 with BOM.'}
           </li>
           <li>
             Open a terminal in that folder and run{' '}
-            <code className="font-mono text-[13px]">{commands[shell]}</code>. Then delete the
-            script.
+            <code className="font-mono text-label">{commands[shell]}</code>. Then delete the script.
           </li>
         </ol>
         {shell === 'powershell' && (
@@ -204,7 +203,7 @@ export function ScriptExport({ files }: { files: OutputFile[] }) {
         >
           <Download size={16} aria-hidden /> Download {scriptNames[shell]}
         </button>
-        <CopyButton label="Copy script" text={text} className="h-9 px-4 text-[14px]" />
+        <CopyButton label="Copy script" text={text} className="h-9 px-4 text-body" />
       </div>
     </>
   );
@@ -228,7 +227,7 @@ export function MergeHelp({ block }: { block: string }) {
     <div className={scroll}>
       <p>
         Your whole-project instructions belong in{' '}
-        <code className="font-mono text-[13px]">{paths.repositoryInstructions}</code>. That file may
+        <code className="font-mono text-label">{paths.repositoryInstructions}</code>. That file may
         already exist at work, so it is never exported.
       </p>
       <section className="grid justify-items-start gap-2">
@@ -275,7 +274,7 @@ export function RunPanel({ steps, message }: { steps: RunStep[]; message: string
   return (
     <div className={scroll}>
       {message && (
-        <output className="block rounded-xl bg-raised px-4 py-3 font-medium">{message}</output>
+        <output className="block rounded-control bg-raised px-4 py-3 font-medium">{message}</output>
       )}
       <p>
         First run <strong>Chat: Open Customizations</strong> in VS Code and check that everything is
@@ -287,7 +286,7 @@ export function RunPanel({ steps, message }: { steps: RunStep[]; message: string
           <li
             // biome-ignore lint/suspicious/noArrayIndexKey: two steps can be the same, and the list never changes order
             key={i}
-            className="grid gap-1.5 rounded-xl px-4 py-3 outline outline-line"
+            className="grid gap-1.5 rounded-control px-4 py-3 outline outline-line"
           >
             <h3 className="font-semibold">{step.title}</h3>
             {step.select && (
@@ -296,8 +295,8 @@ export function RunPanel({ steps, message }: { steps: RunStep[]; message: string
               </p>
             )}
             {step.send && (
-              <div className="flex items-center gap-2 rounded-xl bg-raised py-1 pr-1 pl-3">
-                <code className="mr-auto min-w-0 font-mono text-[13px] break-words">
+              <div className="flex items-center gap-2 rounded-control bg-raised py-1 pr-1 pl-3">
+                <code className="mr-auto min-w-0 font-mono text-label break-words">
                   {step.send}
                 </code>
                 <CopyButton label="Copy" text={step.send} />

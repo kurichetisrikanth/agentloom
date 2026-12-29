@@ -3,6 +3,7 @@
 @import "@xyflow/react/style.css";
 @import "./styles/tokens.css";
 @import "./styles/themes.css";
+@import "./styles/design.css";
 
 @font-face {
   font-family: "Instrument Sans";
@@ -20,6 +21,14 @@
 @theme inline {
   --font-sans: "Instrument Sans", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
+  --radius-control: var(--r-control);
+  --radius-pill: var(--r-pill);
+  --text-body: var(--size-body);
+  --text-caption: var(--size-caption);
+  --text-note: var(--size-note);
+  --text-label: var(--size-label);
+  --text-lead: var(--size-lead);
+  --text-heading: var(--size-heading);
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-raised: var(--raised);
@@ -51,7 +60,7 @@
     background: var(--canvas);
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: 14px;
+    font-size: var(--size-body);
     line-height: 1.4;
   }
   button:not(:disabled) {
@@ -66,8 +75,8 @@
 @layer components {
   .floating {
     background: var(--surface);
-    border-radius: 18px;
-    box-shadow: var(--lift);
+    border-radius: var(--r-panel);
+    box-shadow: var(--depth);
   }
   /* A small sample of a colour theme. It has the tokens of that theme, not of the page. */
   .swatch {

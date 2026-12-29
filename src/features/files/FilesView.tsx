@@ -65,9 +65,9 @@ function FileList(p: { files: LinkedFile[]; current: string; onOpen: (path: stri
               title={path}
               aria-current={path === p.current}
               onClick={() => p.onOpen(path)}
-              className="w-full rounded-xl px-3 py-1.5 text-left hover:bg-raised aria-[current=true]:bg-raised aria-[current=true]:font-semibold"
+              className="w-full rounded-control px-3 py-1.5 text-left hover:bg-raised aria-[current=true]:bg-raised aria-[current=true]:font-semibold"
             >
-              <span className="block truncate text-[12px] font-normal text-muted">
+              <span className="block truncate text-caption font-normal text-muted">
                 {parts.slice(0, -keep).join('/') || 'Project root'}
               </span>
               <span className="block truncate">{parts.slice(-keep).join('/')}</span>
@@ -89,7 +89,7 @@ function FileText({ file, items }: { file: LinkedFile; items: At[] }) {
     box.current?.querySelector('[data-shown="true"]')?.scrollIntoView({ block: 'start' });
   }, [shown, file.path]);
   return (
-    <div ref={box} className="min-h-0 flex-1 overflow-y-auto py-2 font-mono text-[12.5px]">
+    <div ref={box} className="min-h-0 flex-1 overflow-y-auto py-2 font-mono text-note">
       {regions.map((region) => {
         const { at, line } = region;
         // A browser does not draw the last line break of a block.
@@ -155,10 +155,10 @@ export function FilesView() {
   return (
     <section
       aria-label="Files"
-      className="@container flex h-full flex-col border-l border-line bg-surface pt-[64px]"
+      className="@container flex h-full flex-col border-l border-line bg-surface pt-(--head)"
     >
       {isBlocked && (
-        <p className="mx-4 mb-2 rounded-xl bg-raised px-4 py-2.5">
+        <p className="mx-4 mb-2 rounded-control bg-raised px-4 py-2.5">
           <strong>This is a draft.</strong> Fix {errors} problem{errors === 1 ? '' : 's'} before you
           export or copy.
         </p>
@@ -168,13 +168,13 @@ export function FilesView() {
         <article aria-label={file.path} className="flex min-h-0 min-w-0 flex-1 flex-col">
           <header className="grid gap-2 border-b border-line px-4 pt-1 pb-3">
             <div className="flex items-center gap-2">
-              <h2 className="mr-auto min-w-0 font-mono text-[13px] font-semibold break-all">
+              <h2 className="mr-auto min-w-0 font-mono text-label font-semibold break-all">
                 {file.path}
               </h2>
               {items.length > 0 && (
                 <button
                   type="button"
-                  className={`${secondary} h-8 shrink-0 gap-1.5 px-3 text-[13px]`}
+                  className={`${secondary} h-8 shrink-0 gap-1.5 px-3 text-label`}
                   onClick={focusInspector}
                 >
                   <PencilLine size={14} aria-hidden /> Edit

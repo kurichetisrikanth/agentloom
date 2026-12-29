@@ -47,9 +47,9 @@ const ask: Record<Request['kind'], { label: string; example: string }> = {
 const names: Record<Sensitive, string> = { secret: 'a secret', address: 'an internal address' };
 const field = cn(
   code,
-  'mt-1 block w-full resize-y font-sans text-[14px] outline-none focus:outline-2 focus:outline-accent',
+  'mt-1 block w-full resize-y font-sans text-body outline-none focus:outline-2 focus:outline-accent',
 );
-const heading = 'text-[15px] font-semibold';
+const heading = 'text-lead font-semibold';
 
 /** Everything with a text that can be improved, by a key for the list. */
 function textsOf(project: Project): [string, At, string][] {
@@ -80,7 +80,7 @@ function Kinds() {
         {kinds.map(([value, label]) => (
           <label
             key={value}
-            className="flex h-9 cursor-pointer items-center rounded-full px-3.5 font-medium outline outline-line hover:bg-raised has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+            className="flex h-9 cursor-pointer items-center rounded-pill px-3.5 font-medium outline outline-line hover:bg-raised has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
           >
             <input
               type="radio"
@@ -162,13 +162,13 @@ export function EditWithAi() {
               className={field}
             />
             {inRequest && (
-              <p className="mt-1 text-[12.5px] text-[var(--problem)]">
+              <p className="mt-1 text-note text-[var(--problem)]">
                 Your request looks like it contains{' '}
                 {list(inRequest.what.map((what) => names[what]))}. It is copied as you wrote it.
               </p>
             )}
             {kind === 'create' && hasSteps && (
-              <p className="mt-1 text-[12.5px] text-muted">
+              <p className="mt-1 text-note text-muted">
                 This project already has steps, so the AI will build on them. For a separate
                 workflow, start a new project first.
               </p>
@@ -190,7 +190,7 @@ export function EditWithAi() {
             />
           )}
           {inProject.length > 0 && (
-            <div className="grid gap-2 rounded-xl px-4 py-3 outline outline-line">
+            <div className="grid gap-2 rounded-control px-4 py-3 outline outline-line">
               <p className="flex gap-2 font-medium">
                 <TriangleAlert size={16} aria-hidden className="mt-0.5 shrink-0" />
                 Some texts should perhaps not go into a chat
@@ -241,7 +241,7 @@ export function EditWithAi() {
                 aria-labelledby={`${id}-copy`}
                 rows={7}
                 value={message.text}
-                className={cn(field, 'font-mono text-[12.5px]')}
+                className={cn(field, 'font-mono text-note')}
               />
             </div>
           )}
@@ -267,7 +267,7 @@ export function EditWithAi() {
               value={pasted}
               spellCheck={false}
               onChange={(event) => setAi({ pasted: event.target.value, problem: '' })}
-              className={cn(field, 'font-mono text-[12.5px]')}
+              className={cn(field, 'font-mono text-note')}
             />
           </div>
           {problem && (

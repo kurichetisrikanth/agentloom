@@ -9,8 +9,8 @@ import { useUi } from './state/ui';
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
 // Before the first paint, so the page never flashes the wrong theme.
-const { theme, palette } = useUi.getState();
-applyTheme(theme, palette);
+const { theme, palette, design } = useUi.getState();
+applyTheme(theme, palette, design);
 startAutosave();
 createRoot(root).render(
   <StrictMode>

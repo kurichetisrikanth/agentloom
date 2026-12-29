@@ -156,7 +156,7 @@ export function Inspector() {
         </button>
       )}
       {found.length > 0 && (
-        <section aria-label="Problems here" className="mt-2 rounded-xl bg-raised p-3">
+        <section aria-label="Problems here" className="mt-2 rounded-control bg-raised p-3">
           <ProblemList problems={found} here />
         </section>
       )}

@@ -21,9 +21,9 @@ export function ToolSwitches({
         const title = (
           <>
             <span className="font-medium">{about}</span>
-            <span className="font-mono text-[12.5px] text-muted">{name}</span>
+            <span className="font-mono text-note text-muted">{name}</span>
             {risky && (
-              <span className="flex items-center gap-1 text-[12.5px] font-medium">
+              <span className="flex items-center gap-1 text-note font-medium">
                 <TriangleAlert size={13} aria-hidden /> Higher risk
               </span>
             )}
@@ -46,7 +46,7 @@ export function ToolSwitches({
             ) : (
               <>
                 <p className="flex flex-wrap items-center gap-x-2">{title}</p>
-                <p className="text-[12.5px] text-muted">{detail}</p>
+                <p className="text-note text-muted">{detail}</p>
               </>
             )}
           </li>
@@ -60,8 +60,8 @@ type WithExtra = Parameters<typeof dropExtra>[0];
 
 function KeptRow(p: { name: string; value?: string; onRemove: () => void }) {
   return (
-    <li className="flex items-center rounded-xl bg-raised py-0.5 pr-0.5 pl-3">
-      <span className="mr-auto min-w-0 py-1 font-mono text-[12.5px] break-words">
+    <li className="flex items-center rounded-control bg-raised py-0.5 pr-0.5 pl-3">
+      <span className="mr-auto min-w-0 py-1 font-mono text-note break-words">
         {p.name}
         {p.value !== undefined && <span className="text-muted">: {p.value}</span>}
       </span>
@@ -86,7 +86,7 @@ export function KeptFields({ at, extra }: { at: WithExtra; extra: Agent['extra']
           />
         ))}
       </ul>
-      <p className="text-[12.5px] text-muted">Written back as they are when you export.</p>
+      <p className="text-note text-muted">Written back as they are when you export.</p>
     </section>
   );
 }
@@ -113,7 +113,7 @@ export function OtherTools({ agent }: { agent: Agent }) {
         ))}
       </ul>
       {names.includes('*') && (
-        <p className="text-[12.5px] text-muted">
+        <p className="text-note text-muted">
           The switches above have no effect until you remove this one.
         </p>
       )}
@@ -133,11 +133,11 @@ export function ServerAccess({ agent }: { agent: Agent }) {
       {agent.mcp.map(({ serverId, tools }) => {
         const name = servers.find((server) => server.id === serverId)?.name ?? '';
         return (
-          <div key={serverId} className="rounded-xl p-3 outline outline-line">
+          <div key={serverId} className="rounded-control p-3 outline outline-line">
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                className={`${linkButton} mr-auto truncate font-mono text-[13px]`}
+                className={`${linkButton} mr-auto truncate font-mono text-label`}
                 onClick={() => openItem({ list: 'mcpServers', id: serverId })}
               >
                 {name}

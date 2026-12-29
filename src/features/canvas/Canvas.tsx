@@ -57,7 +57,6 @@ import {
   reveal,
   setView,
   showInWalk,
-  walkFit,
   zoomBy,
 } from './commands';
 import { type Described, describeItem, itemKindOf, spokenName } from './describe';
@@ -210,7 +209,7 @@ function DropHint() {
   const over = useCanvas((s) => s.over);
   if (!text || (isCard && over?.type !== 'node')) return null;
   return (
-    <div className="floating pointer-events-none absolute top-[72px] left-1/2 z-10 -translate-x-1/2 px-4 py-2 font-medium">
+    <div className="floating pointer-events-none absolute top-(--top) left-1/2 z-10 -translate-x-1/2 px-4 py-2 font-medium">
       {text}
     </div>
   );
@@ -433,7 +432,7 @@ export function Canvas() {
         nodeDragThreshold={3}
         paneDragThreshold={3}
         fitView
-        fitViewOptions={isWalking ? walkFit : fitOptions}
+        fitViewOptions={fitOptions()}
         minZoom={0.2}
         maxZoom={2}
         attributionPosition="bottom-left"
@@ -483,7 +482,7 @@ function ZoomBar() {
       aria-label="Zoom"
     >
       <IconButton label="Zoom out" icon={Minus} onClick={() => zoomBy(-1)} />
-      <output className="w-11 text-center text-[13px] tabular-nums">
+      <output className="w-11 text-center text-label tabular-nums">
         {Math.round(zoom * 100)}%
       </output>
       <IconButton label="Zoom in" icon={Plus} onClick={() => zoomBy(1)} />

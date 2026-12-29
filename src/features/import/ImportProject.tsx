@@ -61,7 +61,7 @@ function Paste({ onRead }: { onRead: (given: Given) => void }) {
     >
       <div className={scroll}>
         <div>
-          <label htmlFor={id} className="text-[13px] text-muted">
+          <label htmlFor={id} className="text-label text-muted">
             The whole file, with the lines between --- at the top
           </label>
           <textarea
@@ -105,7 +105,7 @@ function Paste({ onRead }: { onRead: (given: Given) => void }) {
 }
 
 const way =
-  'flex items-start gap-3 rounded-xl px-4 py-3 text-left outline outline-line hover:bg-raised';
+  'flex items-start gap-3 rounded-control px-4 py-3 text-left outline outline-line hover:bg-raised';
 
 /** Reads files, shows what is in them, and changes nothing until the user agrees. */
 export function ImportProject() {

@@ -18,7 +18,7 @@ function Names({ label, names }: { label: string; names: string[] }) {
     <p className="flex flex-wrap items-center gap-1.5">
       <span className="text-muted">{label}</span>
       {names.map((name) => (
-        <code key={name} className="rounded-lg bg-raised px-2 py-0.5 font-mono text-[12.5px]">
+        <code key={name} className="rounded-lg bg-raised px-2 py-0.5 font-mono text-note">
           {`{{${name}}}`}
         </code>
       ))}
@@ -37,9 +37,9 @@ export function TextEditor({ at, field, label }: TextField) {
     return 'name' in item ? item.name : 'title' in item ? item.title : '';
   });
   return (
-    <div className="grid gap-3 text-[13px]">
+    <div className="grid gap-3 text-label">
       <p className="-mt-3 text-muted">{owner}</p>
-      <div className="h-[min(56vh,560px)] overflow-hidden rounded-xl bg-raised focus-within:outline-2 focus-within:outline-accent">
+      <div className="h-[min(56vh,560px)] overflow-hidden rounded-control bg-raised focus-within:outline-2 focus-within:outline-accent">
         <Suspense fallback={<p className="p-4 text-muted">Opening the editor</p>}>
           <Markdown
             label={`${label}, ${owner}`}
@@ -57,7 +57,7 @@ export function TextEditor({ at, field, label }: TextField) {
       <Names label="To fill in at work" names={placeholders(text)} />
       <div className="flex flex-wrap justify-between gap-x-6">
         <UsedBy at={at} />
-        <p className="text-[12.5px] text-muted tabular-nums">
+        <p className="text-note text-muted tabular-nums">
           {count(text.length, 'character')}, {count(text ? text.split('\n').length : 0, 'line')}
         </p>
       </div>

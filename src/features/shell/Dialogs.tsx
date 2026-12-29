@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { useAi } from '@/state/ai';
 import { canvasIds, selectAndFocus, useCanvas } from '@/state/canvas';
 import { endTyping, redo, undo, useOpenFlow, useShown } from '@/state/project';
-import { palettes, useUi, type View } from '@/state/ui';
+import { designs, palettes, useUi, type View } from '@/state/ui';
 import { EditWithAi } from '../ai-edit/EditWithAi';
 import { ReviewChanges } from '../ai-edit/ReviewChanges';
 import {
@@ -43,13 +43,13 @@ import { Templates } from '../templates/Templates';
 import { openWalk } from '../walkthrough/Walkthrough';
 import { IconButton } from './IconButton';
 import { shortcuts } from './shortcuts';
-import { paletteNames } from './theme';
+import { designNames, paletteNames } from './theme';
 
 const overlay = 'fixed inset-0 z-30 bg-black/35';
 const row =
-  'flex h-10 cursor-default items-center gap-3 rounded-xl px-3 data-[selected=true]:bg-raised';
+  'flex h-10 cursor-default items-center gap-3 rounded-control px-3 data-[selected=true]:bg-raised';
 const heading =
-  '[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[13px] [&_[cmdk-group-heading]]:text-muted';
+  '[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-label [&_[cmdk-group-heading]]:text-muted';
 
 function CommandMenu() {
   const ui = useUi();
@@ -79,7 +79,7 @@ function CommandMenu() {
       <Command.Input
         autoFocus
         placeholder="Find an item or a command"
-        className="h-13 w-full border-b border-line bg-transparent px-5 text-[15px] outline-none placeholder:text-muted"
+        className="h-13 w-full border-b border-line bg-transparent px-5 text-lead outline-none placeholder:text-muted"
       />
       <Command.List className="max-h-[min(420px,60vh)] overflow-y-auto p-2 pt-0">
         <Command.Empty className="p-5 text-muted">Nothing matches. Try another word.</Command.Empty>
@@ -184,7 +184,7 @@ function CommandMenu() {
             {ui.focusMode ? 'Leave focus mode' : 'Focus mode'}
           </Command.Item>
         </Command.Group>
-        <Command.Group heading="Theme" className={heading}>
+        <Command.Group heading="Design and theme" className={heading}>
           <Command.Item className={row} onSelect={run(() => ui.setTheme('system'))}>
             Match system theme
           </Command.Item>
@@ -194,6 +194,12 @@ function CommandMenu() {
           <Command.Item className={row} onSelect={run(() => ui.setTheme('dark'))}>
             Dark theme
           </Command.Item>
+          {designs.map((design) =>
+            command(
+              `${designNames[design]} design`,
+              run(() => ui.setDesign(design)),
+            ),
+          )}
           {palettes.map((palette) =>
             command(
               `${paletteNames[palette]} colour theme`,
@@ -215,7 +221,7 @@ function Titled({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="p-5">
       <div className="mb-3 flex items-center justify-between">
-        <Dialog.Title className="text-[17px] font-semibold">{title}</Dialog.Title>
+        <Dialog.Title className="text-heading font-semibold">{title}</Dialog.Title>
         <Dialog.Close asChild>
           <IconButton label="Close" icon={X} />
         </Dialog.Close>
@@ -231,7 +237,7 @@ function ShortcutList() {
       {shortcuts.map(([action, keys]) => (
         <div key={action} className="flex justify-between border-t border-line py-2 first:border-0">
           <dt>{action}</dt>
-          <dd className="font-mono text-[13px] text-muted">{keys}</dd>
+          <dd className="font-mono text-label text-muted">{keys}</dd>
         </div>
       ))}
     </dl>

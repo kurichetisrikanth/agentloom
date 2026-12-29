@@ -9,10 +9,10 @@ import { useUi } from '@/state/ui';
 import { IconButton } from '../shell/IconButton';
 
 const box =
-  'w-full rounded-xl bg-raised px-3 outline-none placeholder:text-muted focus:outline-2 focus:outline-accent aria-invalid:outline-2 aria-invalid:outline-[var(--problem)]';
-const problemText = 'mt-1 text-[12.5px] text-[var(--problem)]';
-const helpText = 'mt-1 text-[12.5px] text-muted';
-export const labelText = 'text-[13px] text-muted';
+  'w-full rounded-control bg-raised px-3 outline-none placeholder:text-muted focus:outline-2 focus:outline-accent aria-invalid:outline-2 aria-invalid:outline-[var(--problem)]';
+const problemText = 'mt-1 text-note text-[var(--problem)]';
+const helpText = 'mt-1 text-note text-muted';
+export const labelText = 'text-label text-muted';
 export const linkButton = 'font-medium underline underline-offset-4';
 
 const secret = (text: string) =>
@@ -82,7 +82,7 @@ export function Input(p: InputProps) {
       leave(event.currentTarget);
     },
   };
-  const style = cn(box, p.mono && 'font-mono text-[13px]');
+  const style = cn(box, p.mono && 'font-mono text-label');
   return (
     <div>
       <div className="flex min-h-6 items-center justify-between">
@@ -230,7 +230,7 @@ export function Choices<T extends string>(p: {
         {p.options.map(({ value, label, about }) => (
           <label
             key={value}
-            className="flex gap-2.5 rounded-xl px-3 py-2 has-checked:bg-raised has-focus-visible:outline-2 has-focus-visible:outline-accent"
+            className="flex gap-2.5 rounded-control px-3 py-2 has-checked:bg-raised has-focus-visible:outline-2 has-focus-visible:outline-accent"
           >
             <input
               type="radio"
@@ -242,7 +242,7 @@ export function Choices<T extends string>(p: {
             />
             <span>
               <span className="block font-medium">{label}</span>
-              <span className="block text-[12.5px] text-muted">{about}</span>
+              <span className="block text-note text-muted">{about}</span>
             </span>
           </label>
         ))}
@@ -265,7 +265,7 @@ export function Switch(p: {
           {p.label}
         </label>
         {p.about && (
-          <p id={`${id}-about`} className="text-[12.5px] text-muted">
+          <p id={`${id}-about`} className="text-note text-muted">
             {p.about}
           </p>
         )}

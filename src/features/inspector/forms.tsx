@@ -96,7 +96,7 @@ function AttachedList({ agent }: { agent: Agent }) {
           const Icon = items[kind].icon;
           const canMove = agent.instructionIds.indexOf(id) > 0 || agent.skillIds.indexOf(id) > 0;
           return (
-            <li key={id} className="flex h-9 items-center rounded-xl bg-raised pr-0.5">
+            <li key={id} className="flex h-9 items-center rounded-control bg-raised pr-0.5">
               <button
                 type="button"
                 className="mr-auto flex h-full min-w-0 items-center gap-2 pl-3 text-left hover:underline"
@@ -208,7 +208,7 @@ function AboutAgentStep({ step }: { step: StepOf<'agent'> }) {
           />
         </>
       ) : (
-        <p className="text-[12.5px] text-muted">
+        <p className="text-note text-muted">
           The message to send and the closing text belong to Guided workflows.{' '}
           <button type="button" className={linkButton} onClick={settings}>
             Change how it runs
@@ -220,13 +220,13 @@ function AboutAgentStep({ step }: { step: StepOf<'agent'> }) {
 }
 
 const tab =
-  'flex-1 rounded-full py-1 text-muted hover:text-text data-[state=active]:bg-surface data-[state=active]:font-semibold data-[state=active]:text-text';
+  'flex-1 rounded-pill py-1 text-muted hover:text-text data-[state=active]:bg-surface data-[state=active]:font-semibold data-[state=active]:text-text';
 
 /** With a step, the agent and what it does in that step. Without one, only the agent. */
 export function AgentForm({ agent, step }: { agent: Agent; step?: StepOf<'agent'> | undefined }) {
   return (
     <Tabs.Root defaultValue="agent" className="mt-3">
-      <Tabs.List aria-label="Parts of the agent" className="flex rounded-full bg-raised p-[3px]">
+      <Tabs.List aria-label="Parts of the agent" className="flex rounded-pill bg-raised p-[3px]">
         <Tabs.Trigger value="agent" className={tab}>
           Agent
         </Tabs.Trigger>
@@ -340,7 +340,7 @@ export function PromptStepForm({ step }: { step: StepOf<'prompt'> }) {
         >
           Save as a /name command
         </button>
-        <p className="mt-1 text-[12.5px] text-muted">
+        <p className="mt-1 text-note text-muted">
           You can then also run it on its own, and reuse it. This step keeps using it.
         </p>
       </div>
@@ -616,7 +616,7 @@ export function WorkflowForm() {
           />
         </>
       ) : (
-        <p className="text-[12.5px] text-muted">
+        <p className="text-note text-muted">
           A Guided workflow has no command of its own. You start each agent, and the run guide says
           what to send.
         </p>

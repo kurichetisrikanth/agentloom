@@ -21,7 +21,7 @@ export function Templates() {
             <li key={id}>
               <button
                 type="button"
-                className="grid w-full gap-1 rounded-xl px-4 py-3 text-left outline outline-line hover:bg-raised"
+                className="grid w-full gap-1 rounded-control px-4 py-3 text-left outline outline-line hover:bg-raised"
                 onClick={() => {
                   setDialog(null);
                   openTemplate({ ...structuredClone(project), id: nanoid() }).then(() => {
@@ -32,7 +32,7 @@ export function Templates() {
               >
                 <span className="flex flex-wrap items-baseline gap-x-3">
                   <span className="font-semibold">{name}</span>
-                  <span className="text-[13px] text-muted">
+                  <span className="text-label text-muted">
                     {[
                       flow && modes[flow.mode],
                       count(project.agents.length, 'agent'),

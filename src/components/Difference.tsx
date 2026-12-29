@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { diffLines, shortDiff } from '@/core/export/diff';
 import { cn } from '@/lib/utils';
 
-export const code = 'rounded-xl bg-raised p-3 font-mono text-[12.5px] leading-[1.6]';
+export const code = 'rounded-control bg-raised p-3 font-mono text-note leading-[1.6]';
 
 /** The lines that differ between two texts. `names` is what a screen reader calls the two. */
 export function Difference(p: { before: string; after: string; names: [string, string] }) {

@@ -27,7 +27,7 @@ import {
   ungroupSelection,
 } from './commands';
 
-const button = 'flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-[13px] hover:bg-raised';
+const button = 'flex h-8 items-center gap-1.5 rounded-control px-2.5 text-label hover:bg-raised';
 const bar = 'floating flex gap-0.5 p-1';
 
 const Delete = () => (

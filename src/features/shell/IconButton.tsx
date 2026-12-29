@@ -14,7 +14,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        'grid size-8 place-items-center rounded-full text-muted hover:bg-raised hover:text-text disabled:opacity-35 disabled:hover:bg-transparent aria-pressed:bg-raised aria-pressed:text-text',
+        'grid size-8 place-items-center rounded-pill text-muted hover:bg-raised hover:text-text disabled:opacity-35 disabled:hover:bg-transparent aria-pressed:bg-raised aria-pressed:text-text',
         className,
       )}
       {...rest}
