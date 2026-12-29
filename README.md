@@ -4,6 +4,16 @@ A web app for designing GitHub Copilot agents and workflows on a drag-and-drop c
 
 There is no server, account or API key. Projects are saved in your browser.
 
+## Watch the demo
+
+Three short videos with captions follow one workflow from an empty canvas to a finished code change. Each link downloads an MP4 file. While this repository is private, sign in to GitHub with an account that has access.
+
+| Video | What it shows | Length |
+|---|---|---|
+| [1. Run the app and create a workflow](https://github.com/kurichetisrikanth/agentloom/releases/download/demo-videos/phase-1-run-the-app-and-create-a-workflow.mp4) | Install and start the app, then add two agents, an approval gate and shared rules | 2:58 |
+| [2. Export into a VS Code project](https://github.com/kurichetisrikanth/agentloom/releases/download/demo-videos/phase-2-export-into-a-vscode-project.mp4) | Export the ZIP, copy the files into a project and check that Copilot finds them | 2:06 |
+| [3. Run on another machine](https://github.com/kurichetisrikanth/agentloom/releases/download/demo-videos/phase-3-run-on-another-machine.mp4) | Run the workflow in Copilot, approve the plan and review the change | 2:10 |
+
 ## What you need
 
 | To | You need |
