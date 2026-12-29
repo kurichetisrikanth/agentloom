@@ -30,6 +30,12 @@ const solid =
     )?.[1],
   ) / 100;
 
+/** How strong the colour of a tile is in Bento, and the part of the lines in its page. */
+const part = (rule: RegExp) =>
+  Number(rule.exec(readFileSync('src/styles/design.css', 'utf8'))?.[1]) / 100;
+const fill = part(/--card: color-mix\(in srgb, var\(--hue\) (\d+)%/);
+const page = part(/--page: color-mix\(in srgb, var\(--wire\) (\d+)%/);
+
 const channels = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
 const luminance = (rgb: number[]) => {
   const [r = 0, g = 0, b = 0] = rgb.map((v) => {
@@ -71,6 +77,11 @@ describe.each(Object.entries(themes))('%s theme', (title, theme) => {
     ? []
     : ['surface', 'canvas', 'text', 'gate', 'problem', ...kinds];
 
+  const mix = (a: string, share: number, b: string) =>
+    get(a).map((v, i) => v * share + (get(b)[i] ?? 0) * (1 - share));
+  // High contrast has plain cards.
+  const filled = title.startsWith('contrast') ? [] : [...kinds, 'gate-ink'];
+
   const cases: [string, number[], number[], number][] = [
     ['text on accent', get('on-accent'), get('accent'), forText],
     ['text on gate', get('on-gate'), get('gate'), forText],
@@ -82,6 +93,25 @@ describe.each(Object.entries(themes))('%s theme', (title, theme) => {
       [`text on ${bg}`, get('text'), get(bg), forText],
       [`muted on ${bg}`, get('muted'), get(bg), forText],
     ]),
+    // In the dark the page is deeper than the canvas, so what is readable there is readable here.
+    ...(title.endsWith('light')
+      ? [
+          ['muted on the page of Bento', get('muted'), mix('wire', page, 'canvas'), forText] as [
+            string,
+            number[],
+            number[],
+            number,
+          ],
+        ]
+      : []),
+    ...filled.flatMap((kind) =>
+      ['text', 'muted', kind].map((ink): [string, number[], number[], number] => [
+        `${ink} on a ${kind} tile`,
+        get(ink),
+        mix(kind, fill, 'surface'),
+        forText,
+      ]),
+    ),
     ...behind.flatMap((back) =>
       ['text', 'muted', 'problem', ...kinds].map((ink): [string, number[], number[], number] => [
         `${ink} on glass over ${back}`,

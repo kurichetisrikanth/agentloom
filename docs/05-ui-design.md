@@ -152,18 +152,18 @@ The table above is **Clear**. The others live in `src/styles/themes.css`, and ea
 
 A design changes shape, spacing and layout. It works with every colour theme, light and dark. The choice is in the project menu and the command menu, and is remembered.
 
-| | Soft (default) | Compact | Glass |
-|---|---|---|---|
-| For | General use | Large workflows and smaller screens | A light, spacious feel |
-| Cards | Round corners, soft depth | Small corners, thin lines, no shadows | Larger corners, more depth, always solid |
-| Top bar | Floats on the canvas | A bar across the window | Floats, see-through |
-| Item types | Dock at the bottom centre | Rail on the left | Dock with icons. A name appears on hover and focus |
-| Panels | Float, or dock by choice | Always docked. Below 900 px they float, so the canvas keeps its room | Float, see-through and blurred, or dock by choice |
-| Text | 14 px in panels | 13 px in panels | 14 px in panels |
+| | Soft (default) | Compact | Glass | Bento |
+|---|---|---|---|---|
+| For | General use | Large workflows and smaller screens | A light, spacious feel | Presenting and overviews |
+| Cards | Round corners, soft depth | Small corners, thin lines, no shadows | Larger corners, more depth, always solid | Filled with the colour of their type, bold titles, solid icons |
+| Top bar | Floats on the canvas | A bar across the window | Floats, see-through | Tiles in a row above the canvas |
+| Item types | Dock at the bottom centre | Rail on the left | Dock with icons. A name appears on hover and focus | A row of coloured tiles below the canvas |
+| Panels | Float, or dock by choice | Always docked. Below 900 px they float, so the canvas keeps its room | Float, see-through and blurred, or dock by choice | Tiles beside the canvas, docked as in Compact |
+| Text | 14 px in panels | 13 px in panels | 14 px in panels | 14 px in panels, 19 px headings |
 
 - Nodes have the same width in every design, because saved positions depend on it. Only their height changes.
 - The outline of each item type, the round Start and End, and the glowing gate stay the same.
-- High contrast keeps its strong outlines in every design, and has no see-through panels.
+- High contrast keeps its strong outlines in every design, and has no see-through panels or filled cards.
 - Panels in Glass are 74% solid with a 20 px blur, so text on them meets AA over anything the canvas can show behind them. Dialogs are solid. They are fully solid when the device asks for less transparency.
 - On a touch screen, the dock of Glass keeps its names.
 - The overview page, and everything exported, does not change with the design.

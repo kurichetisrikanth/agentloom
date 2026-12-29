@@ -7,7 +7,7 @@ import { setAi } from '@/state/ai';
 import { useSave } from '@/state/autosave';
 import { canvasIds, useCanvas } from '@/state/canvas';
 import { useOpenFlow, useProject, useShown } from '@/state/project';
-import { useUi, type View } from '@/state/ui';
+import { isFramed, useUi, type View } from '@/state/ui';
 import { useWalk } from '@/state/walk';
 import { Canvas, MapAndZoom } from '../canvas/Canvas';
 import { Picker } from '../canvas/Picker';
@@ -30,7 +30,8 @@ const start = 'floating flex h-9 items-center gap-2 px-3.5 font-medium text-text
 export function Shell() {
   useShortcuts();
   const { view, setView, focusMode, setFocusMode, library, inspector, setDialog } = useUi();
-  const compact = useUi((s) => s.design === 'compact');
+  const framed = useUi((s) => isFramed(s.design));
+  const rail = useUi((s) => s.design === 'compact');
   const libraryDocked = useDocked('library');
   const inspectorDocked = useDocked('inspector');
   const walking = useWalk((s) => s.on);
@@ -47,18 +48,19 @@ export function Shell() {
       <Tabs.Root
         value={focusMode ? 'design' : view}
         onValueChange={(next) => setView(next as View)}
-        className="flex h-full flex-col overflow-hidden"
+        data-focus={focusMode}
+        className="al-shell flex h-full flex-col overflow-hidden"
       >
-        {compact && !focusMode && (
+        {framed && !focusMode && (
           <div className="@container relative z-10 shrink-0">
             <TopBar />
           </div>
         )}
-        <div className="flex min-h-0 flex-1">
-          {compact && tools && <Dock />}
+        <div className="al-row flex min-h-0 flex-1">
+          {rail && tools && <Dock />}
           {tools && library.open && libraryDocked && <Library />}
-          <main className="@container relative min-w-0 flex-1">
-            {!compact && !focusMode && <TopBar />}
+          <main className="al-main @container relative min-w-0 flex-1">
+            {!framed && !focusMode && <TopBar />}
             <SaveNotice />
             <Tabs.Content value="design" className="absolute inset-0" tabIndex={-1}>
               <Canvas key={`${projectId} ${openFlow}`} />
@@ -121,7 +123,7 @@ export function Shell() {
                 </div>
                 {library.open && !libraryDocked && <Library />}
                 {hasSelection && inspector.open && !inspectorDocked && <Inspector />}
-                {!compact && (
+                {!framed && (
                   <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex justify-center *:pointer-events-auto">
                     <Dock />
                   </div>
@@ -130,7 +132,7 @@ export function Shell() {
                 <div
                   className={cn(
                     'absolute left-4 z-10',
-                    compact ? 'bottom-7' : 'bottom-[100px] @min-[1400px]:bottom-7',
+                    framed ? 'bottom-7' : 'bottom-[100px] @min-[1400px]:bottom-7',
                   )}
                 >
                   <ProblemsPanel />
@@ -138,7 +140,7 @@ export function Shell() {
                 <div
                   className={cn(
                     'absolute right-4',
-                    compact ? 'bottom-4' : 'bottom-[100px] @min-[1260px]:bottom-4',
+                    framed ? 'bottom-4' : 'bottom-[100px] @min-[1260px]:bottom-4',
                   )}
                 >
                   <MapAndZoom />
@@ -158,12 +160,13 @@ export function Shell() {
           </main>
           {tools && inspector.open && inspectorDocked && <Inspector />}
         </div>
+        {framed && !rail && tools && <Dock />}
       </Tabs.Root>
       <Dialogs />
       <Picker />
       <Toaster
         position="bottom-center"
-        offset={{ bottom: compact ? 24 : 104 }}
+        offset={{ bottom: rail ? 24 : 104 }}
         style={{ fontFamily: 'inherit' }}
         duration={5000}
         toastOptions={{

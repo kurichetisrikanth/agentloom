@@ -7,7 +7,7 @@ const panelSchema = z.object({ open: z.boolean(), docked: z.boolean() });
 /** The colour themes. Each has a light and a dark version. */
 export const palettes = ['clear', 'paper', 'midnight', 'contrast'] as const;
 /** How the app is shaped and laid out. Works with every colour theme. */
-export const designs = ['soft', 'compact', 'glass'] as const;
+export const designs = ['soft', 'compact', 'glass', 'bento'] as const;
 const savedSchema = z.object({
   theme: z.enum(['system', 'light', 'dark']),
   /** Missing in older saved settings. The rest of them stays valid. */
@@ -20,6 +20,8 @@ const savedSchema = z.object({
 export type ThemeChoice = z.infer<typeof savedSchema>['theme'];
 export type Palette = (typeof palettes)[number];
 export type Design = (typeof designs)[number];
+/** Designs with the bar, the tools and the panels beside the canvas instead of on it. */
+export const isFramed = (design: Design) => design === 'compact' || design === 'bento';
 export type PanelName = 'library' | 'inspector';
 export type View = 'design' | 'files' | 'overview';
 type Saved = z.infer<typeof savedSchema>;

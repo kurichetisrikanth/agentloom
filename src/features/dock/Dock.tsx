@@ -1,5 +1,6 @@
 import { Group, Wrench } from 'lucide-react';
 import { Popover } from 'radix-ui';
+import type { CSSProperties } from 'react';
 import { mainFlow } from '@/core/edit/flow';
 import { groupable } from '@/core/edit/groups';
 import { cn } from '@/lib/utils';
@@ -18,6 +19,7 @@ const button =
 export function Dock() {
   const project = useShown((shown) => shown);
   const compact = useUi((s) => s.design === 'compact');
+  const tiles = useUi((s) => s.design === 'bento');
   const inSubflow = useOpenFlow((s) => s.flowId !== null);
   const canGroup = useCanvas((s) => groupable(project, s.nodes).length > 0);
   const only = useCanvas((s) => (s.nodes.length === 1 ? s.nodes[0] : undefined));
@@ -33,7 +35,9 @@ export function Dock() {
       className={
         compact
           ? 'z-10 flex shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-line bg-surface p-1'
-          : 'floating flex gap-0.5 p-1.5'
+          : tiles
+            ? 'al-tiles z-10 flex shrink-0 gap-2 overflow-x-auto p-0.5'
+            : 'floating flex gap-0.5 p-1.5'
       }
     >
       {itemKinds.map((kind, i) => {
@@ -45,6 +49,7 @@ export function Dock() {
             key={kind}
             type="button"
             className={button}
+            style={{ '--hue': hueOf(kind) } as CSSProperties}
             aria-disabled={!ready}
             aria-keyshortcuts={`${i + 1}`}
             title={problem ?? `${about} ${use}`}
@@ -52,7 +57,7 @@ export function Dock() {
             onDragStart={(event) => startDrag(event, { kind }, label)}
             onClick={() => addItem({ kind })}
           >
-            <Icon size={20} aria-hidden style={{ color: hueOf(kind) }} />
+            <Icon size={20} aria-hidden className="text-(--hue)" />
             <span className="al-tool-label">{label}</span>
             <kbd aria-hidden className="absolute top-1 right-2 font-mono text-[10px] text-muted">
               {i + 1}
@@ -60,7 +65,9 @@ export function Dock() {
           </button>
         );
       })}
-      <span className={cn('shrink-0 bg-line', compact ? 'mx-2 my-1 h-px' : 'mx-1 my-2 w-px')} />
+      {!tiles && (
+        <span className={cn('shrink-0 bg-line', compact ? 'mx-2 my-1 h-px' : 'mx-1 my-2 w-px')} />
+      )}
       <Popover.Root>
         <Popover.Trigger className={button}>
           <Wrench size={20} aria-hidden className="text-muted" />

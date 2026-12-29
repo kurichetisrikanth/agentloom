@@ -2,7 +2,7 @@
   position: relative;
   width: 200px;
   padding: var(--node-pad);
-  background: var(--surface);
+  background: var(--card);
   border-radius: var(--r-card);
   box-shadow: var(--depth);
   font-size: var(--node-text);
@@ -169,7 +169,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 14px;
-  border-right: 3px double var(--surface);
+  border-right: 3px double var(--card);
   background: var(--hue);
   border-radius: var(--r-tight) 0 0 var(--r-tight);
 }
@@ -268,7 +268,7 @@
   left: 0;
   width: 22px;
   height: 14px;
-  background: var(--surface);
+  background: var(--card);
   clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 .al-ask[data-look="selected"]::before {
@@ -360,7 +360,7 @@
   height: 30px;
   /* Only the visible edge, so nothing shows through a dimmed card. */
   clip-path: inset(24px -40px -40px);
-  background: var(--surface);
+  background: var(--card);
   border-radius: var(--r-panel);
   box-shadow: var(--depth);
 }
