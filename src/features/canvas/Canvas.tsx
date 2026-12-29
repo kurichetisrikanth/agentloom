@@ -456,7 +456,7 @@ export function MapAndZoom() {
         zoomable
         position="top-left"
         style={{ position: 'static', margin: 0, width: 184, height: 104 }}
-        bgColor="var(--surface)"
+        bgColor="transparent"
         maskColor="color-mix(in srgb, var(--canvas) 75%, transparent)"
         maskStrokeColor="var(--wire)"
         maskStrokeWidth={2}

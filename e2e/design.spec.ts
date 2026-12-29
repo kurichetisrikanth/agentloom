@@ -70,11 +70,38 @@ test('every tool in Compact can be reached in a low window', async ({ page }) =>
   await expect(page.getByRole('dialog', { name: 'Built-in tools' })).toBeInViewport({ ratio: 1 });
 });
 
-for (const theme of ['light', 'dark'] as const) {
-  test(`Compact screenshots in the ${theme} theme`, async ({ page }, info) => {
+test('Glass names a tool when it is used, and blurs panels but never nodes', async ({ page }) => {
+  await start(page);
+  await choose(page, 'Glass');
+  const name = dock(page, 'Skill').locator('.al-tool-label');
+  await expect(name).toHaveCSS('opacity', '0');
+  await dock(page, 'Skill').hover();
+  await expect(name).toHaveCSS('opacity', '1');
+  await page.mouse.move(5, 400);
+  await expect(name).toHaveCSS('opacity', '0');
+  await dock(page, 'Prompt').focus();
+  await page.keyboard.press('Tab');
+  await expect(name).toHaveCSS('opacity', '1');
+  await dock(page, 'Agent').click();
+  await expect(inspector(page)).toHaveCSS('backdrop-filter', /blur/);
+  await expect(page.locator('.al-agent')).toHaveCSS('backdrop-filter', 'none');
+  await page.locator('html').evaluate((html) => {
+    html.dataset.palette = 'contrast';
+  });
+  await expect(inspector(page)).toHaveCSS('backdrop-filter', 'none');
+});
+
+for (const [design, theme] of ['Compact', 'Glass'].flatMap(
+  (name) =>
+    [
+      [name, 'light'],
+      [name, 'dark'],
+    ] as [string, 'light' | 'dark'][],
+)) {
+  test(`${design} screenshots in the ${theme} theme`, async ({ page }, info) => {
     await page.emulateMedia({ colorScheme: theme });
     await start(page);
-    await choose(page, 'Compact');
+    await choose(page, design);
     const shot = async (name: string) => {
       await page.waitForTimeout(300);
       await page.screenshot({ path: info.outputPath(`${name}-${theme}.png`) });
@@ -83,6 +110,8 @@ for (const theme of ['light', 'dark'] as const) {
     await node(page, 'Agent Planner').click();
     await page.keyboard.press('f');
     await shot('canvas');
+    await dock(page, 'Skill').hover();
+    await shot('dock');
     await page.getByRole('button', { name: 'Library', exact: true }).click();
     await page.keyboard.press('Escape');
     await page.locator('button[aria-haspopup="menu"]').first().click();
@@ -99,7 +128,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Walk through' }).click();
     await shot('walk');
     await page.getByRole('button', { name: 'Leave walkthrough' }).click();
-    await choose(page, 'Compact');
+    await choose(page, design);
     await page.keyboard.press('ControlOrMeta+k');
     await page.getByPlaceholder('Find an item or a command').fill('High contrast');
     await page.keyboard.press('Enter');

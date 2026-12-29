@@ -11,6 +11,10 @@
   /* Depth. The colours of the shadows belong to the colour theme. */
   --depth: var(--lift);
   --depth-high: var(--lift-high);
+  /* What floats over the canvas */
+  --panel: var(--surface);
+  --panel-filter: none;
+  --panel-depth: var(--depth);
   /* Text in panels, dialogs and menus */
   --size-body: 14px;
   --size-caption: 12px;
@@ -77,4 +81,71 @@
 /* The bar is a surface of its own, so its parts need no cards. */
 [data-design="compact"] .al-bar .floating {
   box-shadow: none;
+}
+
+/* Glass: the canvas shows softly through what floats over it. Nodes stay solid, because blur slows
+   dragging. The blur
+   spreads the largest solid colour on the canvas to half its strength, and tokens.test.ts checks
+   text on the panels over that. */
+:root[data-design="glass"] {
+  --r-card: 24px;
+  --r-panel: 22px;
+  --r-control: 14px;
+  --r-mark: 13px;
+  --r-tight: 8px;
+  --panel: color-mix(in srgb, var(--surface) 74%, transparent);
+  --panel-filter: blur(20px) saturate(1.5);
+  --depth: var(--lift), 0 18px 44px rgb(0 0 0 / 0.08);
+  --panel-depth: inset 0 1px 0 color-mix(in srgb, #ffffff 35%, transparent), var(--depth);
+  --tool: 48px;
+}
+/* Solid panels for everyone who asks for them, on the device or with the colour theme. */
+:root[data-design="glass"][data-palette="contrast"] {
+  --panel: var(--surface);
+  --panel-filter: none;
+  --depth: var(--lift);
+  --panel-depth: var(--lift);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-design="glass"] {
+    --panel: var(--surface);
+    --panel-filter: none;
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  :root[data-design="glass"] {
+    --panel: var(--surface);
+  }
+}
+/* A dialog is for reading, and over the dimmed page it would turn grey. */
+[data-design="glass"] .al-dialog {
+  --panel: var(--surface);
+  --panel-filter: none;
+}
+/* The dock shows icons, and a name for the one in use. Without a pointer that hovers, names stay. */
+@media (hover: hover) {
+  [data-design="glass"] [role="toolbar"] > button:has(.al-tool-label) {
+    padding-block: 13px;
+  }
+  [data-design="glass"] .al-tool-label {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    padding: 4px 10px;
+    color: var(--on-accent);
+    background: var(--accent);
+    border-radius: var(--r-pill);
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--quick);
+  }
+  [data-design="glass"] :is(button:hover, button:focus-visible) > .al-tool-label {
+    opacity: 1;
+  }
+}
+@media (hover: none) {
+  :root[data-design="glass"] {
+    --tool: 74px;
+  }
 }

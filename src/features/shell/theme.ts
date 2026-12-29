@@ -10,7 +10,11 @@ export const paletteNames: Record<Palette, string> = {
   contrast: 'High contrast',
 };
 
-export const designNames: Record<Design, string> = { soft: 'Soft', compact: 'Compact' };
+export const designNames: Record<Design, string> = {
+  soft: 'Soft',
+  compact: 'Compact',
+  glass: 'Glass',
+};
 
 export function applyTheme(choice: ThemeChoice, palette: Palette, design: Design) {
   const dark = choice === 'dark' || (choice === 'system' && query().matches);

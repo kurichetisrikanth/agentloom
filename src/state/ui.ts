@@ -7,7 +7,7 @@ const panelSchema = z.object({ open: z.boolean(), docked: z.boolean() });
 /** The colour themes. Each has a light and a dark version. */
 export const palettes = ['clear', 'paper', 'midnight', 'contrast'] as const;
 /** How the app is shaped and laid out. Works with every colour theme. */
-export const designs = ['soft', 'compact'] as const;
+export const designs = ['soft', 'compact', 'glass'] as const;
 const savedSchema = z.object({
   theme: z.enum(['system', 'light', 'dark']),
   /** Missing in older saved settings. The rest of them stays valid. */

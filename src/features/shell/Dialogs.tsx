@@ -290,7 +290,7 @@ export function Dialogs() {
         <Dialog.Content
           aria-describedby={undefined}
           className={cn(
-            'floating fixed z-30 overflow-hidden outline-none',
+            'al-dialog floating fixed z-30 overflow-hidden outline-none',
             // Without the zoom of other windows, because the canvas in it measures its steps.
             isReview ? 'inset-3' : 'panel-in inset-x-0 mx-auto',
             !isReview &&

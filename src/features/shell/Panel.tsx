@@ -30,11 +30,11 @@ export function Panel({
       aria-label={title}
       data-docked={docked}
       className={cn(
-        'panel-in z-10 flex flex-col bg-surface',
+        'panel-in z-10 flex flex-col',
         left ? 'w-(--library)' : 'w-(--inspector)',
         left ? 'origin-top-left' : 'origin-top-right',
         docked
-          ? cn('h-full shrink-0 border-line', left ? 'border-r' : 'border-l')
+          ? cn('h-full shrink-0 border-line bg-surface', left ? 'border-r' : 'border-l')
           : cn(
               'floating absolute top-(--top)',
               // The inspector ends above the map, which moves up when the window is narrow.

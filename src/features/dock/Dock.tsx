@@ -53,7 +53,7 @@ export function Dock() {
             onClick={() => addItem({ kind })}
           >
             <Icon size={20} aria-hidden style={{ color: hueOf(kind) }} />
-            {label}
+            <span className="al-tool-label">{label}</span>
             <kbd aria-hidden className="absolute top-1 right-2 font-mono text-[10px] text-muted">
               {i + 1}
             </kbd>
@@ -64,7 +64,7 @@ export function Dock() {
       <Popover.Root>
         <Popover.Trigger className={button}>
           <Wrench size={20} aria-hidden className="text-muted" />
-          Tools
+          <span className="al-tool-label">Tools</span>
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content
@@ -100,7 +100,7 @@ export function Dock() {
         onClick={groupSelection}
       >
         <Group size={20} aria-hidden className="text-muted" />
-        Group
+        <span className="al-tool-label">Group</span>
       </button>
     </div>
   );
