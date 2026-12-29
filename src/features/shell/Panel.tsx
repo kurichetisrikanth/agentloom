@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { type PanelName, useUi } from '@/state/ui';
 import { IconButton } from './IconButton';
+import { useDocked } from './theme';
 
 /** A side panel that floats over the canvas, or docks beside it. */
 export function Panel({
@@ -14,7 +15,8 @@ export function Panel({
   title: string;
   children: ReactNode;
 }) {
-  const { docked } = useUi((s) => s[name]);
+  const docked = useDocked(name);
+  const canFloat = useUi((s) => s.design !== 'compact');
   const setPanel = useUi((s) => s.setPanel);
   const left = name === 'library';
   const close = () => {
@@ -29,12 +31,12 @@ export function Panel({
       data-docked={docked}
       className={cn(
         'panel-in z-10 flex flex-col bg-surface',
-        left ? 'w-72' : 'w-80',
+        left ? 'w-(--library)' : 'w-(--inspector)',
         left ? 'origin-top-left' : 'origin-top-right',
         docked
           ? cn('h-full shrink-0 border-line', left ? 'border-r' : 'border-l')
           : cn(
-              'floating absolute top-[72px]',
+              'floating absolute top-(--top)',
               // The inspector ends above the map, which moves up when the window is narrow.
               left
                 ? 'left-4 max-h-[calc(100%-180px)]'
@@ -44,12 +46,14 @@ export function Panel({
     >
       <header className="flex items-center gap-1 px-4 pt-3 pb-2">
         <h2 className="mr-auto text-heading font-semibold">{title}</h2>
-        <IconButton
-          label={docked ? `Float ${name}` : `Dock ${name}`}
-          icon={left ? PanelLeft : PanelRight}
-          aria-pressed={docked}
-          onClick={() => setPanel(name, { docked: !docked })}
-        />
+        {canFloat && (
+          <IconButton
+            label={docked ? `Float ${name}` : `Dock ${name}`}
+            icon={left ? PanelLeft : PanelRight}
+            aria-pressed={docked}
+            onClick={() => setPanel(name, { docked: !docked })}
+          />
+        )}
         <IconButton label={`Close ${name}`} icon={X} onClick={close} />
       </header>
       <div className="overflow-y-auto px-4 pb-4">{children}</div>

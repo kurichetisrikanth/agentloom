@@ -62,7 +62,7 @@
 }
 .al-agent li {
   gap: 5px;
-  height: 27px;
+  height: var(--node-chip);
   padding: 0 9px 0 8px;
   background: var(--raised);
   border-radius: var(--r-pill);
@@ -95,7 +95,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  height: 27px;
+  height: var(--node-chip);
   padding: 0 9px 0 7px;
   color: var(--muted);
   border: 1.5px dashed var(--wire);
@@ -228,7 +228,7 @@
 .al-decision li {
   position: relative;
   justify-content: flex-end;
-  height: 34px;
+  height: var(--node-row);
   padding: 0 14px;
   background: var(--raised);
   border-radius: var(--r-control);
@@ -286,7 +286,7 @@
 .al-ask li {
   position: relative;
   justify-content: flex-end;
-  height: 32px;
+  height: calc(var(--node-row) - 2px);
   padding: 0 14px;
   border: 1.5px solid color-mix(in srgb, var(--hue) 55%, transparent);
   border-radius: var(--r-pill);
@@ -415,7 +415,8 @@
   width: max-content;
   height: 36px;
   padding: 0 15px;
-  border-radius: var(--r-pill);
+  /* Round in every design, so a workflow always begins and ends the same way. */
+  border-radius: 18px;
   font-weight: 600;
 }
 .al-end {

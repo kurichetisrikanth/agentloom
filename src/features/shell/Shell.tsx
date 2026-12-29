@@ -2,6 +2,7 @@ import { ReactFlowProvider } from '@xyflow/react';
 import { Import, LayoutTemplate, Sparkles } from 'lucide-react';
 import { Tabs } from 'radix-ui';
 import { Toaster } from 'sonner';
+import { cn } from '@/lib/utils';
 import { setAi } from '@/state/ai';
 import { useSave } from '@/state/autosave';
 import { canvasIds, useCanvas } from '@/state/canvas';
@@ -22,12 +23,16 @@ import { Breadcrumb } from './Breadcrumb';
 import { Dialogs } from './Dialogs';
 import { useShortcuts } from './shortcuts';
 import { OpenPanel, TopBar } from './TopBar';
+import { useDocked } from './theme';
 
 const start = 'floating flex h-9 items-center gap-2 px-3.5 font-medium text-text hover:bg-raised';
 
 export function Shell() {
   useShortcuts();
   const { view, setView, focusMode, setFocusMode, library, inspector, setDialog } = useUi();
+  const compact = useUi((s) => s.design === 'compact');
+  const libraryDocked = useDocked('library');
+  const inspectorDocked = useDocked('inspector');
   const walking = useWalk((s) => s.on);
   const tools = view === 'design' && !focusMode && !walking;
   const projectId = useProject((s) => s.project.id);
@@ -42,98 +47,123 @@ export function Shell() {
       <Tabs.Root
         value={focusMode ? 'design' : view}
         onValueChange={(next) => setView(next as View)}
-        className="flex h-full overflow-hidden"
+        className="flex h-full flex-col overflow-hidden"
       >
-        {tools && library.open && library.docked && <Library />}
-        <main className="@container relative min-w-0 flex-1">
-          {!focusMode && <TopBar />}
-          <SaveNotice />
-          <Tabs.Content value="design" className="absolute inset-0" tabIndex={-1}>
-            <Canvas key={`${projectId} ${openFlow}`} />
-            {!walking && <Breadcrumb />}
-            {!focusMode && isEmpty && (
-              <div className="pointer-events-none absolute inset-x-0 top-[62%] grid justify-items-center gap-3 text-muted">
-                <p>
-                  Press <kbd className="font-mono text-text">1</kbd> or drag an agent onto the line
-                  to add the first step.
-                </p>
-                {openFlow === null && (
-                  <div className="flex items-center gap-2 *:pointer-events-auto">
-                    <button
-                      type="button"
-                      className={start}
-                      onClick={() => {
-                        setAi({ kind: 'create' });
-                        setDialog('ai');
-                      }}
-                    >
-                      <Sparkles size={16} aria-hidden /> Describe a goal
-                    </button>
-                    <button type="button" className={start} onClick={() => setDialog('templates')}>
-                      <LayoutTemplate size={16} aria-hidden /> Start from a template
-                    </button>
-                    <button type="button" className={start} onClick={() => setDialog('import')}>
-                      <Import size={16} aria-hidden /> Import Copilot files
-                    </button>
+        {compact && !focusMode && (
+          <div className="@container relative z-10 shrink-0">
+            <TopBar />
+          </div>
+        )}
+        <div className="flex min-h-0 flex-1">
+          {compact && tools && <Dock />}
+          {tools && library.open && libraryDocked && <Library />}
+          <main className="@container relative min-w-0 flex-1">
+            {!compact && !focusMode && <TopBar />}
+            <SaveNotice />
+            <Tabs.Content value="design" className="absolute inset-0" tabIndex={-1}>
+              <Canvas key={`${projectId} ${openFlow}`} />
+              {!walking && <Breadcrumb />}
+              {!focusMode && isEmpty && (
+                <div className="pointer-events-none absolute inset-x-0 top-[62%] grid justify-items-center gap-3 text-muted">
+                  <p>
+                    Press <kbd className="font-mono text-text">1</kbd> or drag an agent onto the
+                    line to add the first step.
+                  </p>
+                  {openFlow === null && (
+                    <div className="flex items-center gap-2 *:pointer-events-auto">
+                      <button
+                        type="button"
+                        className={start}
+                        onClick={() => {
+                          setAi({ kind: 'create' });
+                          setDialog('ai');
+                        }}
+                      >
+                        <Sparkles size={16} aria-hidden /> Describe a goal
+                      </button>
+                      <button
+                        type="button"
+                        className={start}
+                        onClick={() => setDialog('templates')}
+                      >
+                        <LayoutTemplate size={16} aria-hidden /> Start from a template
+                      </button>
+                      <button type="button" className={start} onClick={() => setDialog('import')}>
+                        <Import size={16} aria-hidden /> Import Copilot files
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </Tabs.Content>
+            <Tabs.Content value="files" className="absolute inset-0 flex" tabIndex={-1}>
+              <div className="relative min-w-0 flex-1">
+                <Canvas key={`${projectId} ${openFlow}`} />
+                <Breadcrumb />
+                <div className="absolute bottom-7 left-4 z-10">
+                  <ProblemsPanel />
+                </div>
+              </div>
+              <div className="w-[56%] max-w-[920px] min-w-0">
+                <FilesView />
+              </div>
+            </Tabs.Content>
+            <Tabs.Content value="overview" className="absolute inset-0">
+              <Overview />
+            </Tabs.Content>
+            {tools && (
+              <>
+                <div className="absolute top-(--top) left-4 z-10">
+                  <OpenPanel name="library">Library</OpenPanel>
+                </div>
+                <div className="absolute top-(--top) right-4 z-10">
+                  {hasSelection && <OpenPanel name="inspector">Inspector</OpenPanel>}
+                </div>
+                {library.open && !libraryDocked && <Library />}
+                {hasSelection && inspector.open && !inspectorDocked && <Inspector />}
+                {!compact && (
+                  <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex justify-center *:pointer-events-auto">
+                    <Dock />
                   </div>
                 )}
-              </div>
+                {/* Above the dock while the window is too narrow to be beside it. */}
+                <div
+                  className={cn(
+                    'absolute left-4 z-10',
+                    compact ? 'bottom-7' : 'bottom-[100px] @min-[1400px]:bottom-7',
+                  )}
+                >
+                  <ProblemsPanel />
+                </div>
+                <div
+                  className={cn(
+                    'absolute right-4',
+                    compact ? 'bottom-4' : 'bottom-[100px] @min-[1260px]:bottom-4',
+                  )}
+                >
+                  <MapAndZoom />
+                </div>
+              </>
             )}
-          </Tabs.Content>
-          <Tabs.Content value="files" className="absolute inset-0 flex" tabIndex={-1}>
-            <div className="relative min-w-0 flex-1">
-              <Canvas key={`${projectId} ${openFlow}`} />
-              <Breadcrumb />
-              <div className="absolute bottom-7 left-4 z-10">
-                <ProblemsPanel />
-              </div>
-            </div>
-            <div className="w-[56%] max-w-[920px] min-w-0">
-              <FilesView />
-            </div>
-          </Tabs.Content>
-          <Tabs.Content value="overview" className="absolute inset-0">
-            <Overview />
-          </Tabs.Content>
-          {tools && (
-            <>
-              <div className="absolute top-[72px] left-4 z-10">
-                <OpenPanel name="library">Library</OpenPanel>
-              </div>
-              <div className="absolute top-[72px] right-4 z-10">
-                {hasSelection && <OpenPanel name="inspector">Inspector</OpenPanel>}
-              </div>
-              {library.open && !library.docked && <Library />}
-              {hasSelection && inspector.open && !inspector.docked && <Inspector />}
-              <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex justify-center *:pointer-events-auto">
-                <Dock />
-              </div>
-              <div className="absolute bottom-[100px] left-4 z-10 @min-[1400px]:bottom-7">
-                <ProblemsPanel />
-              </div>
-              <div className="absolute right-4 bottom-[100px] @min-[1260px]:bottom-4">
-                <MapAndZoom />
-              </div>
-            </>
-          )}
-          {walking && <Walkthrough />}
-          {focusMode && (
-            <button
-              type="button"
-              className="floating absolute bottom-4 left-4 z-10 h-9 px-3.5 text-muted hover:text-text"
-              onClick={() => setFocusMode(false)}
-            >
-              Leave focus mode <kbd className="ml-1 font-mono text-caption">Esc</kbd>
-            </button>
-          )}
-        </main>
-        {tools && inspector.open && inspector.docked && <Inspector />}
+            {walking && <Walkthrough />}
+            {focusMode && (
+              <button
+                type="button"
+                className="floating absolute bottom-4 left-4 z-10 h-9 px-3.5 text-muted hover:text-text"
+                onClick={() => setFocusMode(false)}
+              >
+                Leave focus mode <kbd className="ml-1 font-mono text-caption">Esc</kbd>
+              </button>
+            )}
+          </main>
+          {tools && inspector.open && inspectorDocked && <Inspector />}
+        </div>
       </Tabs.Root>
       <Dialogs />
       <Picker />
       <Toaster
         position="bottom-center"
-        offset={{ bottom: 104 }}
+        offset={{ bottom: compact ? 24 : 104 }}
         style={{ fontFamily: 'inherit' }}
         duration={5000}
         toastOptions={{

@@ -2,6 +2,7 @@ import { Group, Wrench } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { mainFlow } from '@/core/edit/flow';
 import { groupable } from '@/core/edit/groups';
+import { cn } from '@/lib/utils';
 import { useCanvas } from '@/state/canvas';
 import { useOpenFlow, useShown } from '@/state/project';
 import { useUi } from '@/state/ui';
@@ -12,10 +13,11 @@ import { ToolSwitches } from '../inspector/Tools';
 import { hueOf, itemKinds, items } from '../items';
 
 const button =
-  'relative grid w-[74px] justify-items-center gap-1 rounded-control pt-2.5 pb-1.5 text-caption hover:bg-raised aria-disabled:opacity-45 data-[state=open]:bg-raised disabled:opacity-50 disabled:hover:bg-transparent';
+  'relative grid w-(--tool) shrink-0 justify-items-center gap-1 rounded-control pt-2.5 pb-1.5 text-caption hover:bg-raised aria-disabled:opacity-45 data-[state=open]:bg-raised disabled:opacity-50 disabled:hover:bg-transparent';
 
 export function Dock() {
   const project = useShown((shown) => shown);
+  const compact = useUi((s) => s.design === 'compact');
   const inSubflow = useOpenFlow((s) => s.flowId !== null);
   const canGroup = useCanvas((s) => groupable(project, s.nodes).length > 0);
   const only = useCanvas((s) => (s.nodes.length === 1 ? s.nodes[0] : undefined));
@@ -24,7 +26,16 @@ export function Dock() {
   const agent =
     step?.type === 'agent' ? project.agents.find((item) => item.id === step.agentId) : undefined;
   return (
-    <div role="toolbar" aria-label="Items" className="floating flex gap-0.5 p-1.5">
+    <div
+      role="toolbar"
+      aria-label="Items"
+      aria-orientation={compact ? 'vertical' : 'horizontal'}
+      className={
+        compact
+          ? 'z-10 flex shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-line bg-surface p-1'
+          : 'floating flex gap-0.5 p-1.5'
+      }
+    >
       {itemKinds.map((kind, i) => {
         const { icon: Icon, label, about, use } = items[kind];
         const problem = kind === 'subflow' && inSubflow ? placeProblem(kind) : null;
@@ -49,7 +60,7 @@ export function Dock() {
           </button>
         );
       })}
-      <span className="mx-1 my-2 w-px bg-line" />
+      <span className={cn('shrink-0 bg-line', compact ? 'mx-2 my-1 h-px' : 'mx-1 my-2 w-px')} />
       <Popover.Root>
         <Popover.Trigger className={button}>
           <Wrench size={20} aria-hidden className="text-muted" />
@@ -57,7 +68,7 @@ export function Dock() {
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content
-            side="top"
+            side={compact ? 'right' : 'top'}
             sideOffset={14}
             aria-label="Built-in tools"
             onCloseAutoFocus={(event) => {

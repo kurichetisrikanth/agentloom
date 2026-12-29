@@ -12,7 +12,7 @@ export function Breadcrumb() {
   return (
     <nav
       aria-label="Breadcrumb"
-      className="floating absolute top-[72px] left-1/2 z-10 -translate-x-1/2 p-1"
+      className="floating absolute top-(--top) left-1/2 z-10 -translate-x-1/2 p-1"
     >
       <ol className="flex items-center gap-1">
         <li>

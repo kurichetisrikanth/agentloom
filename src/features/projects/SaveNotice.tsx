@@ -8,7 +8,7 @@ function Notice({ children }: { children: ReactNode }) {
   return (
     <div
       role="alert"
-      className="floating absolute top-[72px] left-1/2 z-20 flex w-max max-w-[min(680px,90vw)] -translate-x-1/2 items-center gap-4 px-5 py-3"
+      className="floating absolute top-(--top) left-1/2 z-20 flex w-max max-w-[min(680px,90vw)] -translate-x-1/2 items-center gap-4 px-5 py-3"
     >
       {children}
     </div>

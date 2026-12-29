@@ -46,18 +46,16 @@ export const setView = (instance: ReactFlowInstance | null) => {
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const duration = () => (calm() ? 0 : 180);
-export const fitOptions = {
-  padding: { top: 90, bottom: 160, left: 50, right: 50 },
-  maxZoom: 1,
-  minZoom: 0.2,
-};
-/** The walkthrough has its panel on the right, and no dock below. */
-export const walkFit = {
-  ...fitOptions,
-  padding: { top: 100, bottom: 70, left: 50, right: 430 },
-};
-export const fit = () =>
-  view?.fitView({ ...(isWalking() ? walkFit : fitOptions), duration: duration() });
+/** The room around the workflow. Compact has its bar and its tools beside the canvas, not on it. */
+export function fitOptions() {
+  const compact = useUi.getState().design === 'compact';
+  // The walkthrough has its panel on the right, and no dock below.
+  const padding = isWalking()
+    ? { top: compact ? 40 : 100, bottom: 70, left: 50, right: 430 }
+    : { top: compact ? 60 : 90, bottom: compact ? 80 : 160, left: 50, right: 50 };
+  return { padding, maxZoom: 1, minZoom: 0.2 };
+}
+export const fit = () => view?.fitView({ ...fitOptions(), duration: duration() });
 
 export const zoomBy = (direction: 1 | -1) =>
   direction > 0 ? view?.zoomIn({ duration: duration() }) : view?.zoomOut({ duration: duration() });
@@ -70,7 +68,7 @@ export function reveal(id: string) {
   const rect = elementOf(id)?.getBoundingClientRect();
   const pane = document.querySelector('.react-flow')?.getBoundingClientRect();
   if (!view || !rect || !pane) return;
-  const { top, bottom } = fitOptions.padding;
+  const { top, bottom } = fitOptions().padding;
   const visible =
     rect.left >= pane.left + 8 &&
     rect.right <= pane.right - 8 &&
@@ -89,7 +87,7 @@ export function showInWalk(id: string) {
   const rect = elementOf(id)?.getBoundingClientRect();
   const pane = document.querySelector('.react-flow')?.getBoundingClientRect();
   if (!view || !rect || !pane) return;
-  const { top, bottom, left, right } = walkFit.padding;
+  const { top, bottom, left, right } = fitOptions().padding;
   const zoom = Math.max(view.getZoom(), 0.7);
   const visible =
     rect.left >= pane.left + left &&

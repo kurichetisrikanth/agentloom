@@ -25,4 +25,56 @@
   --node-title: 15px;
   --node-title-large: 16px;
   --node-mark: 36px;
+  --node-chip: 27px;
+  --node-row: 34px;
+  /* Layout: what floats below the top bar, and the room pages leave for the bar */
+  --top: 72px;
+  --head: 64px;
+  --head-narrow: 108px;
+  --library: 288px;
+  --inspector: 320px;
+  --tool: 74px;
+}
+
+/* Compact: thin lines instead of shadows, and a bar and tools beside the canvas instead of on it. */
+:root[data-design="compact"] {
+  /* Every gap, padding and control height follows this. */
+  --spacing: 3.5px;
+  --r-card: 8px;
+  --r-panel: 8px;
+  --r-control: 5px;
+  --r-mark: 6px;
+  --r-tight: 3px;
+  --r-pill: 6px;
+  --depth: 0 0 0 1px color-mix(in srgb, var(--wire) 45%, transparent);
+  --depth-high: 0 0 0 1.5px var(--wire);
+  --size-body: 13px;
+  --size-caption: 11px;
+  --size-note: 12px;
+  --size-label: 12px;
+  --size-lead: 14px;
+  --size-heading: 15px;
+  --node-pad: 10px;
+  --node-text: 13px;
+  --node-small: 11.5px;
+  --node-title: 14px;
+  --node-title-large: 14.5px;
+  --node-mark: 30px;
+  --node-chip: 23px;
+  --node-row: 28px;
+  --top: 12px;
+  --head: 10px;
+  --head-narrow: 10px;
+  --library: 264px;
+  --inspector: 308px;
+  --tool: 64px;
+}
+/* High contrast promises strong outlines, so it keeps its own. */
+:root[data-design="compact"][data-palette="contrast"] {
+  --depth: var(--lift);
+  --depth-high: var(--lift-high);
+}
+/* The bar is a surface of its own, so its parts need no cards. */
+[data-design="compact"] .al-bar .floating {
+  box-shadow: none;
 }

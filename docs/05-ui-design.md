@@ -4,6 +4,8 @@
 
 ## Layout (desktop, 1280 px and wider)
 
+This is the Soft design. [Designs](#designs) says what Compact does differently.
+
 ```
 +----------------------------------------------------------------+
 | (Project v)            [ Design | Files | Overview ]  (Export) |
@@ -141,14 +143,35 @@ The table above is **Clear**. The others live in `src/styles/themes.css`, and ea
 | Midnight | Cool blue-grey | Deep navy |
 | High contrast | White, black text and outlined cards | Black, white text and outlined cards |
 
-- Light or dark and the colour theme are separate choices, in the project menu and the command menu. Both are remembered.
+- Light or dark, the colour theme and the design are separate choices, in the project menu and the command menu. All are remembered.
 - A theme changes surfaces, lines, text and shadows. Item types keep their hue, main actions stay near black or white, and orange stays for gates only.
 - Text meets AA (4.5:1) in every theme, and 7:1 in High contrast.
 - The overview in the app follows the colour theme. Saved pages, images and prints always use Clear.
 
+### Designs
+
+A design changes shape, spacing and layout. It works with every colour theme, light and dark. The choice is in the project menu and the command menu, and is remembered.
+
+| | Soft (default) | Compact |
+|---|---|---|
+| For | General use | Large workflows and smaller screens |
+| Cards | Round corners, soft depth | Small corners, thin lines, no shadows |
+| Top bar | Floats on the canvas | A bar across the window |
+| Item types | Dock at the bottom centre | Rail on the left |
+| Panels | Float, or dock by choice | Always docked. Below 900 px they float, so the canvas keeps its room |
+| Text | 14 px in panels | 13 px in panels |
+
+- Nodes have the same width in every design, because saved positions depend on it. Only their height changes.
+- The outline of each item type, the round Start and End, and the glowing gate stay the same.
+- High contrast keeps its strong outlines in every design.
+- The overview page, and everything exported, does not change with the design.
+- UI changes are checked in every design.
+
 ### Shape and size
 
 Corners, depth, text sizes and node measurements are tokens in `src/styles/design.css`. Components use them by name, such as `rounded-control`, `rounded-pill` and `text-note`, and never a size of their own.
+
+These are the values of Soft.
 
 | Property | Value |
 |---|---|

@@ -155,7 +155,7 @@ export function FilesView() {
   return (
     <section
       aria-label="Files"
-      className="@container flex h-full flex-col border-l border-line bg-surface pt-[64px]"
+      className="@container flex h-full flex-col border-l border-line bg-surface pt-(--head)"
     >
       {isBlocked && (
         <p className="mx-4 mb-2 rounded-control bg-raised px-4 py-2.5">

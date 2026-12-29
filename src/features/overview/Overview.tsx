@@ -56,7 +56,7 @@ export function Overview() {
   return (
     <section
       aria-label="Overview"
-      className="flex h-full flex-col pt-[64px] @max-[760px]:pt-[108px]"
+      className="flex h-full flex-col pt-(--head) @max-[760px]:pt-(--head-narrow)"
     >
       <div className="mx-auto flex w-full max-w-[1080px] flex-wrap items-center gap-x-5 gap-y-2 px-6 pt-1 pb-6 @max-[760px]:px-4 *:max-w-full">
         <div className="mr-auto">
@@ -67,7 +67,7 @@ export function Overview() {
             onChange={setTexts}
           />
         </div>
-        <div className="flex flex-wrap gap-2 [&>button]:bg-surface [&>button]:shadow-(--lift)">
+        <div className="flex flex-wrap gap-2 [&>button]:bg-surface [&>button]:shadow-(--depth)">
           <button
             type="button"
             className={way}

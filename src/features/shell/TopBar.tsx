@@ -15,11 +15,19 @@ import { useStore } from 'zustand';
 import { cn } from '@/lib/utils';
 import { type SaveStatus, useSave } from '@/state/autosave';
 import { redo, undo, useProject } from '@/state/project';
-import { type Palette, type PanelName, palettes, type ThemeChoice, useUi } from '@/state/ui';
+import {
+  type Design,
+  designs,
+  type Palette,
+  type PanelName,
+  palettes,
+  type ThemeChoice,
+  useUi,
+} from '@/state/ui';
 import { createProject, download, openFile } from '../projects/commands';
 import { openWalk } from '../walkthrough/Walkthrough';
 import { IconButton } from './IconButton';
-import { paletteNames, useDark } from './theme';
+import { designNames, paletteNames, useDark } from './theme';
 
 const entry =
   'flex h-9 cursor-default items-center gap-2 rounded-control px-3 outline-none data-[highlighted]:bg-raised';
@@ -32,7 +40,8 @@ const themes: [ThemeChoice, string][] = [
 ];
 
 function ProjectMenu() {
-  const { theme, palette, setTheme, setPalette, setDialog, setFocusMode } = useUi();
+  const { theme, palette, design, setTheme, setPalette, setDesign, setDialog, setFocusMode } =
+    useUi();
   const mode = useDark() ? 'dark' : 'light';
   const name = useProject((s) => s.project.name);
   return (
@@ -90,6 +99,22 @@ function ProjectMenu() {
           </DropdownMenu.Item>
           <DropdownMenu.Separator className="mx-3 my-1.5 h-px bg-line" />
           <DropdownMenu.Label className="px-3 py-1 text-label text-muted">
+            Design
+          </DropdownMenu.Label>
+          <DropdownMenu.RadioGroup
+            value={design}
+            onValueChange={(value) => setDesign(value as Design)}
+          >
+            {designs.map((value) => (
+              <DropdownMenu.RadioItem key={value} value={value} className={entry}>
+                {designNames[value]}
+                <DropdownMenu.ItemIndicator className="ml-auto">
+                  <Check size={15} aria-hidden />
+                </DropdownMenu.ItemIndicator>
+              </DropdownMenu.RadioItem>
+            ))}
+          </DropdownMenu.RadioGroup>
+          <DropdownMenu.Label className="px-3 pt-2.5 pb-1 text-label text-muted">
             Light or dark
           </DropdownMenu.Label>
           <DropdownMenu.RadioGroup
@@ -172,8 +197,16 @@ export function OpenPanel({ name, children }: { name: PanelName; children: React
 
 export function TopBar() {
   const setDialog = useUi((s) => s.setDialog);
+  const compact = useUi((s) => s.design === 'compact');
   return (
-    <header className="pointer-events-none absolute inset-x-4 top-4 z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-y-2 @max-[760px]:grid-cols-[1fr_auto] *:pointer-events-auto">
+    <header
+      className={cn(
+        'grid grid-cols-[1fr_auto_1fr] items-center gap-y-2 @max-[760px]:grid-cols-[1fr_auto]',
+        compact
+          ? 'al-bar border-b border-line bg-surface px-2 py-1.5'
+          : 'pointer-events-none absolute inset-x-4 top-4 z-10 *:pointer-events-auto',
+      )}
+    >
       <div className="flex items-center gap-2 justify-self-start">
         <ProjectMenu />
         <div className="flex items-center gap-2 @max-[760px]:hidden">

@@ -304,7 +304,7 @@ export function Walkthrough() {
   return (
     <aside
       aria-label="Walkthrough"
-      className="floating panel-in absolute top-[72px] right-4 z-10 flex max-h-[calc(100%-88px)] w-[372px] max-w-[calc(100%-32px)] origin-top-right flex-col"
+      className="floating panel-in absolute top-(--top) right-4 z-10 flex max-h-[calc(100%-var(--top)-16px)] w-[372px] max-w-[calc(100%-32px)] origin-top-right flex-col"
     >
       <header className="flex items-center gap-2 px-4 pt-3 pb-2">
         <h2 className="font-semibold">Walkthrough</h2>

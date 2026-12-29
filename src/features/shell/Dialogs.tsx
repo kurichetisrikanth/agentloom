@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { useAi } from '@/state/ai';
 import { canvasIds, selectAndFocus, useCanvas } from '@/state/canvas';
 import { endTyping, redo, undo, useOpenFlow, useShown } from '@/state/project';
-import { palettes, useUi, type View } from '@/state/ui';
+import { designs, palettes, useUi, type View } from '@/state/ui';
 import { EditWithAi } from '../ai-edit/EditWithAi';
 import { ReviewChanges } from '../ai-edit/ReviewChanges';
 import {
@@ -43,7 +43,7 @@ import { Templates } from '../templates/Templates';
 import { openWalk } from '../walkthrough/Walkthrough';
 import { IconButton } from './IconButton';
 import { shortcuts } from './shortcuts';
-import { paletteNames } from './theme';
+import { designNames, paletteNames } from './theme';
 
 const overlay = 'fixed inset-0 z-30 bg-black/35';
 const row =
@@ -184,7 +184,7 @@ function CommandMenu() {
             {ui.focusMode ? 'Leave focus mode' : 'Focus mode'}
           </Command.Item>
         </Command.Group>
-        <Command.Group heading="Theme" className={heading}>
+        <Command.Group heading="Design and theme" className={heading}>
           <Command.Item className={row} onSelect={run(() => ui.setTheme('system'))}>
             Match system theme
           </Command.Item>
@@ -194,6 +194,12 @@ function CommandMenu() {
           <Command.Item className={row} onSelect={run(() => ui.setTheme('dark'))}>
             Dark theme
           </Command.Item>
+          {designs.map((design) =>
+            command(
+              `${designNames[design]} design`,
+              run(() => ui.setDesign(design)),
+            ),
+          )}
           {palettes.map((palette) =>
             command(
               `${paletteNames[palette]} colour theme`,
