@@ -41,6 +41,9 @@ const Bar = ({ children }: { children: ReactNode }) => (
   </div>
 );
 
+/** Above every step, also a selected one, which moves up by 1000. */
+const barLayer = 1001;
+
 /** The most used actions, beside whatever is selected. */
 export function ContextBar() {
   const project = useShown((shown) => shown);
@@ -57,7 +60,14 @@ export function ContextBar() {
   if (nodes.length === 0 || step?.type === 'end') return null;
   const canAttach = step?.type === 'agent' || (only && instructionIdOf(only));
   return (
-    <NodeToolbar nodeId={nodes} isVisible position={Position.Top} offset={16}>
+    <NodeToolbar
+      nodeId={nodes}
+      isVisible
+      position={Position.Top}
+      offset={16}
+      // It takes the layer of its node, and the frame of a group is behind the canvas.
+      style={{ zIndex: barLayer }}
+    >
       <Bar>
         {step?.type === 'subflow' && (
           <button type="button" className={button} onClick={openSelected}>

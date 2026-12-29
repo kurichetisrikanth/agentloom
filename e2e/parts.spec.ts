@@ -165,6 +165,29 @@ test('steps are grouped, moved together, collapsed and ungrouped', async ({ page
   await expect(nodes(page)).toHaveCount(4);
 });
 
+test('the menu of a group works with the mouse', async ({ page }) => {
+  await threeAgents(page);
+  await node(page, 'Agent Agent').first().click();
+  await node(page, 'Agent Agent 2').click({ modifiers: ['ControlOrMeta'] });
+  await bar(page).getByRole('button', { name: 'Group' }).click();
+  const press = (name: string) => bar(page).getByRole('button', { name, exact: true }).click();
+
+  await press('Collapse');
+  await expect(nodes(page)).toHaveCount(4);
+  await press('Expand');
+  await expect(nodes(page)).toHaveCount(6);
+  await press('Duplicate');
+  await expect(node(page, 'Group ')).toHaveCount(2);
+  await expect(nodes(page)).toHaveCount(9);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(nodes(page)).toHaveCount(6);
+  // The edge of the frame, where no step is in the way.
+  await node(page, 'Group ').click({ position: { x: 8, y: 8 } });
+  await press('Ungroup');
+  await expect(node(page, 'Group ')).toHaveCount(0);
+  await expect(nodes(page)).toHaveCount(5);
+});
+
 test('a dropped step joins the group it is dropped in, and tidy keeps others out', async ({
   page,
 }, info) => {
