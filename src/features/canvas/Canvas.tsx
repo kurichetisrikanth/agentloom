@@ -483,7 +483,7 @@ function ZoomBar() {
       aria-label="Zoom"
     >
       <IconButton label="Zoom out" icon={Minus} onClick={() => zoomBy(-1)} />
-      <output className="w-11 text-center text-[13px] tabular-nums">
+      <output className="w-11 text-center text-label tabular-nums">
         {Math.round(zoom * 100)}%
       </output>
       <IconButton label="Zoom in" icon={Plus} onClick={() => zoomBy(1)} />

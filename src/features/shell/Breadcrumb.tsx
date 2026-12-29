@@ -19,7 +19,7 @@ export function Breadcrumb() {
           <button
             type="button"
             title="Back (Escape)"
-            className="flex h-8 max-w-52 items-center gap-1.5 rounded-xl px-2.5 hover:bg-raised"
+            className="flex h-8 max-w-52 items-center gap-1.5 rounded-control px-2.5 hover:bg-raised"
             onClick={leaveSubflow}
           >
             <ArrowLeft size={15} aria-hidden className="shrink-0" />

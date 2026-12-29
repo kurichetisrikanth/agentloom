@@ -61,7 +61,7 @@ function BranchFields({ edge, canRemove }: { edge: FlowEdge; canRemove: boolean 
     <li>
       <fieldset
         aria-label={`${isDecision ? 'Branch' : 'Choice'} ${name}`}
-        className="grid gap-2 rounded-xl p-3 outline outline-line"
+        className="grid gap-2 rounded-control p-3 outline outline-line"
       >
         <Input
           label="Name"
@@ -190,13 +190,13 @@ export function GateForm({ step }: { step: StepOf<'gate'> }) {
         ]}
       />
       {offer && inSubflow && (
-        <p role="alert" className="rounded-xl bg-raised p-3">
+        <p role="alert" className="rounded-control bg-raised p-3">
           A sub-flow cannot contain a Strict gate. Put the gate in the main workflow, before or
           after this sub-flow.
         </p>
       )}
       {offer && !inSubflow && !isGuided && (
-        <section role="alert" className="grid gap-2 rounded-xl bg-raised p-3">
+        <section role="alert" className="grid gap-2 rounded-control bg-raised p-3">
           <p>
             A Strict gate works only in a <strong>Guided</strong> workflow, where you start each
             agent yourself. Switch this workflow to Guided?
@@ -216,7 +216,7 @@ export function GateForm({ step }: { step: StepOf<'gate'> }) {
         </section>
       )}
       {step.strength === 'strict' && isGuided && (
-        <p className="text-[12.5px] text-muted">
+        <p className="text-note text-muted">
           Agents before this gate cannot have <code>edit</code>, <code>execute</code>,{' '}
           <code>agent</code> or MCP tools. Export checks this.
         </p>

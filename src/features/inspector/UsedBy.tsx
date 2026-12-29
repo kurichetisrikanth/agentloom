@@ -10,7 +10,7 @@ export function UsedBy({ at }: { at: At }) {
   // An agent always has its own step, so only sharing is worth saying.
   if (names.length === 0 || (at.list === 'agents' && !shared)) return null;
   return (
-    <p className="text-[12.5px] text-muted">
+    <p className="text-note text-muted">
       Used by {list(names)}.{shared && ' A change here changes it everywhere.'}
     </p>
   );

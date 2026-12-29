@@ -12,7 +12,7 @@ import { ToolSwitches } from '../inspector/Tools';
 import { hueOf, itemKinds, items } from '../items';
 
 const button =
-  'relative grid w-[74px] justify-items-center gap-1 rounded-xl pt-2.5 pb-1.5 text-[12px] hover:bg-raised aria-disabled:opacity-45 data-[state=open]:bg-raised disabled:opacity-50 disabled:hover:bg-transparent';
+  'relative grid w-[74px] justify-items-center gap-1 rounded-control pt-2.5 pb-1.5 text-caption hover:bg-raised aria-disabled:opacity-45 data-[state=open]:bg-raised disabled:opacity-50 disabled:hover:bg-transparent';
 
 export function Dock() {
   const project = useShown((shown) => shown);
@@ -69,7 +69,7 @@ export function Dock() {
             className="floating panel-in z-20 max-h-[70vh] w-88 origin-bottom overflow-y-auto p-4 data-[dragging=true]:pointer-events-none data-[dragging=true]:opacity-0"
           >
             <h2 className="font-semibold">Built-in tools</h2>
-            <p className="mb-3 text-[12.5px] text-muted">
+            <p className="mb-3 text-note text-muted">
               {agent
                 ? `What ${agent.name} may do. You can also drag a tool onto another agent.`
                 : 'Drag a tool onto an agent, or select an agent to switch its tools.'}

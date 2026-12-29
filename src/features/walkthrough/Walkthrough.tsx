@@ -36,12 +36,12 @@ function wayName(step: Step, exit: Exit) {
 }
 
 const key =
-  'grid size-5.5 shrink-0 place-items-center rounded-md border border-line font-mono text-[12px] text-muted';
+  'grid size-5.5 shrink-0 place-items-center rounded-md border border-line font-mono text-caption text-muted';
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="text-[13px] text-muted">{title}</dt>
+      <dt className="text-label text-muted">{title}</dt>
       <dd className="mt-0.5 grid gap-1.5">{children}</dd>
     </div>
   );
@@ -58,8 +58,8 @@ function ToDo({ select, send, note }: Pick<RunStep, 'select' | 'send' | 'note'>)
         </p>
       )}
       {send && (
-        <div className="flex items-start gap-2 rounded-xl bg-raised py-1.5 pr-1.5 pl-3">
-          <p className="mr-auto py-0.5 font-mono text-[12.5px] break-words whitespace-pre-wrap">
+        <div className="flex items-start gap-2 rounded-control bg-raised py-1.5 pr-1.5 pl-3">
+          <p className="mr-auto py-0.5 font-mono text-note break-words whitespace-pre-wrap">
             {send}
           </p>
           <CopyButton small label="Copy the message" text={send} />
@@ -80,7 +80,7 @@ function About({ stop }: { stop: Stop }) {
           {tools?.map((tool) => (
             <li
               key={tool}
-              className="rounded-full bg-raised px-2.5 py-0.5 font-mono text-[12px] break-all"
+              className="rounded-pill bg-raised px-2.5 py-0.5 font-mono text-caption break-all"
             >
               {tool}
             </li>
@@ -151,7 +151,7 @@ function Ways({ walk, step }: { walk: Walk; step: Step }) {
             // biome-ignore lint/suspicious/noArrayIndexKey: ways out have no other name of their own
             key={i}
             type="button"
-            className="flex items-start gap-2.5 rounded-xl bg-raised px-3 py-2 text-left hover:outline-2 hover:outline-accent"
+            className="flex items-start gap-2.5 rounded-control bg-raised px-3 py-2 text-left hover:outline-2 hover:outline-accent"
             onClick={() => takeWay(i)}
           >
             <kbd aria-hidden className={key}>
@@ -160,7 +160,7 @@ function Ways({ walk, step }: { walk: Walk; step: Step }) {
             <span className="min-w-0">
               <span className="block font-semibold break-words">{wayName(step, exit)}</span>
               {exit.condition && <span className="block">{oneLine(exit.condition)}</span>}
-              <span className="block text-[13px] text-muted">
+              <span className="block text-label text-muted">
                 Leads to {targetName(exit.to)}
                 {exit.limit && `, used ${used} of ${exit.limit} times`}
               </span>
@@ -175,7 +175,7 @@ function Ways({ walk, step }: { walk: Walk; step: Step }) {
 function Kind({ step }: { step: Step }) {
   const { icon: Icon, label } = items[step.type];
   return (
-    <p className="flex items-center gap-1.5 text-[13px] font-medium">
+    <p className="flex items-center gap-1.5 text-label font-medium">
       <Icon size={15} aria-hidden style={{ color: hueOf(step.type) }} />
       {step.number}. {label}
       {step.part && <span className="truncate text-muted">in {step.part.name}</span>}
@@ -226,7 +226,7 @@ function Content() {
   const { plan, walk } = view;
   const explain = explainFor(project);
   const heading = (text: string) => (
-    <h3 ref={title} tabIndex={-1} className="text-[17px] font-semibold break-words outline-none">
+    <h3 ref={title} tabIndex={-1} className="text-heading font-semibold break-words outline-none">
       {text}
     </h3>
   );
@@ -308,14 +308,14 @@ export function Walkthrough() {
     >
       <header className="flex items-center gap-2 px-4 pt-3 pb-2">
         <h2 className="font-semibold">Walkthrough</h2>
-        <p className="mr-auto rounded-full border border-line px-2.5 py-0.5 text-[13px]">
+        <p className="mr-auto rounded-pill border border-line px-2.5 py-0.5 text-label">
           Preview. No agent runs
         </p>
         <IconButton label="Leave walkthrough" icon={X} onClick={leaveWalk} />
       </header>
       <div className="grid gap-4 overflow-y-auto px-4 pt-1 pb-4">
         {errors > 0 && (
-          <p className="rounded-xl bg-raised px-3 py-2">
+          <p className="rounded-control bg-raised px-3 py-2">
             This workflow still has {errors} problem{errors === 1 ? '' : 's'}, so parts may be
             missing here.
           </p>

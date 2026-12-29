@@ -60,7 +60,10 @@ function Section({
 const Texts = ({ items }: { items: string[] }) => (
   <ul className="grid gap-1.5">
     {[...new Set(items)].map((item) => (
-      <li key={item} className="rounded-xl bg-raised px-3.5 py-2 break-words whitespace-pre-wrap">
+      <li
+        key={item}
+        className="rounded-control bg-raised px-3.5 py-2 break-words whitespace-pre-wrap"
+      >
         {item}
       </li>
     ))}
@@ -74,7 +77,7 @@ function Row({ item, review }: { item: Proposal; review: Review }) {
   const isBlocked = blockers.length > 0 && !chosen.has(item.key);
   const { icon: Icon, label } = verbs[item.verb];
   return (
-    <li className="grid gap-1.5 rounded-xl px-3.5 py-2.5 outline outline-line">
+    <li className="grid gap-1.5 rounded-control px-3.5 py-2.5 outline outline-line">
       <label className={cn('flex items-start gap-2.5', isBlocked && 'text-muted')}>
         <input
           type="checkbox"
@@ -103,7 +106,7 @@ function Row({ item, review }: { item: Proposal; review: Review }) {
           <dl className="mt-1.5 grid gap-2">
             {item.details.map(({ label, before, after }) => (
               <div key={label}>
-                <dt className="text-[13px] text-muted">{label}</dt>
+                <dt className="text-label text-muted">{label}</dt>
                 <dd className="break-words whitespace-pre-wrap">
                   {before === undefined ? (
                     after
@@ -240,7 +243,7 @@ function Files({ before, outcome }: { before: Project; outcome: Outcome }) {
       {files.map(({ path, before, after }) => (
         <li key={path}>
           <p className="flex gap-2">
-            <span className="mr-auto min-w-0 font-mono text-[13px] font-semibold break-all">
+            <span className="mr-auto min-w-0 font-mono text-label font-semibold break-all">
               {path}
             </span>
             <span className="shrink-0 text-muted">
@@ -255,7 +258,7 @@ function Files({ before, outcome }: { before: Project; outcome: Outcome }) {
 }
 
 const tab =
-  'rounded-full px-3.5 text-muted hover:text-text data-[state=active]:bg-raised data-[state=active]:font-semibold data-[state=active]:text-text';
+  'rounded-pill px-3.5 text-muted hover:text-text data-[state=active]:bg-raised data-[state=active]:font-semibold data-[state=active]:text-text';
 
 /** Shows every change of an answer on a canvas and in the files, and takes only what is chosen. */
 export function ReviewChanges() {
@@ -292,7 +295,7 @@ export function ReviewChanges() {
       >
         <header className="grid gap-3 border-b border-line p-4">
           <div className="flex items-center gap-2">
-            <Dialog.Title className="mr-auto text-[17px] font-semibold">
+            <Dialog.Title className="mr-auto text-heading font-semibold">
               Suggested changes
             </Dialog.Title>
             <Dialog.Close asChild>
@@ -320,7 +323,7 @@ export function ReviewChanges() {
         </Tabs.Content>
         <footer className="grid gap-3 border-t border-line p-4">
           {hidden.length > 0 && (
-            <label className="flex items-start gap-2.5 rounded-xl px-3.5 py-2.5 outline outline-line">
+            <label className="flex items-start gap-2.5 rounded-control px-3.5 py-2.5 outline outline-line">
               <input
                 type="checkbox"
                 className={box}

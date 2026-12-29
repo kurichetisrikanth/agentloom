@@ -39,7 +39,7 @@ export function ProjectSettings() {
         ]}
       />
       {strict && mode !== 'guided' && (
-        <section role="alert" className="grid gap-2 rounded-xl bg-raised p-3">
+        <section role="alert" className="grid gap-2 rounded-control bg-raised p-3">
           <p>
             This workflow has a <strong>Strict</strong> gate, which works only in Guided. Export is
             blocked until you change one of them.

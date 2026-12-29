@@ -34,7 +34,7 @@ export function CopyButton(p: {
       disabled={p.disabled}
       onClick={copy}
       className={cn(
-        'flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-raised px-3 text-[13px] font-medium disabled:opacity-45',
+        'flex h-8 shrink-0 items-center gap-1.5 rounded-pill bg-raised px-3 text-label font-medium disabled:opacity-45',
         p.small && 'size-7 justify-center bg-transparent p-0 text-muted hover:text-text',
         p.className,
       )}

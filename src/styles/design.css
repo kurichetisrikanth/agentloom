@@ -1,0 +1,28 @@
+/* Shape, size and depth of the app. Colours are in tokens.css and themes.css.
+   Not part of tokens.css, because saved overviews carry that file. */
+:root {
+  /* Corners */
+  --r-card: 20px;
+  --r-panel: 18px;
+  --r-control: 12px;
+  --r-mark: 11px;
+  --r-tight: 6px;
+  --r-pill: 9999px;
+  /* Depth. The colours of the shadows belong to the colour theme. */
+  --depth: var(--lift);
+  --depth-high: var(--lift-high);
+  /* Text in panels, dialogs and menus */
+  --size-body: 14px;
+  --size-caption: 12px;
+  --size-note: 12.5px;
+  --size-label: 13px;
+  --size-lead: 15px;
+  --size-heading: 17px;
+  /* Nodes. Their widths are the same in every design, because saved positions depend on them. */
+  --node-pad: 14px;
+  --node-text: 13.5px;
+  --node-small: 12px;
+  --node-title: 15px;
+  --node-title-large: 16px;
+  --node-mark: 36px;
+}

@@ -76,7 +76,7 @@ export function ExportProject() {
         {!isBlocked && (
           <section>
             <h3 className="font-semibold">{all.length} files</h3>
-            <ul className="mt-1 grid font-mono text-[13px] text-muted">
+            <ul className="mt-1 grid font-mono text-label text-muted">
               {all.map(({ path, content }) => (
                 <li key={path} className="flex items-center gap-2">
                   <span className="mr-auto min-w-0 break-all">{path}</span>
@@ -111,7 +111,7 @@ export function ExportProject() {
             onChange={setWithProject}
           />
         </section>
-        <p className="rounded-xl bg-raised px-4 py-3">
+        <p className="rounded-control bg-raised px-4 py-3">
           <strong>Changed something at work?</strong> Import those files before you export again, or
           the next export replaces your change. It works best with the project file included.
         </p>

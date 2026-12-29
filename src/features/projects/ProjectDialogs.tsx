@@ -7,8 +7,8 @@ import { listProjects, type ProjectInfo } from '@/storage/db';
 import { IconButton } from '../shell/IconButton';
 import { createProject, openFile, openProjectById } from './commands';
 
-export const secondary = 'flex h-9 items-center gap-2 rounded-full bg-raised px-4 font-medium';
-export const primary = 'h-9 rounded-full bg-accent px-4 font-semibold text-on-accent';
+export const secondary = 'flex h-9 items-center gap-2 rounded-pill bg-raised px-4 font-medium';
+export const primary = 'h-9 rounded-pill bg-accent px-4 font-semibold text-on-accent';
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -44,20 +44,20 @@ export function ProjectList() {
       )}
       <ul className="mt-4 grid max-h-[50vh] gap-1 overflow-y-auto">
         {projects?.map(({ id, name, updatedAt }) => (
-          <li key={id} className="flex items-center gap-1 rounded-xl hover:bg-raised">
+          <li key={id} className="flex items-center gap-1 rounded-control hover:bg-raised">
             {asking === id ? (
               <>
                 <p className="mr-auto min-w-0 truncate px-3 py-3">Delete {name}?</p>
                 <button
                   type="button"
-                  className="h-8 rounded-full px-3 font-medium"
+                  className="h-8 rounded-pill px-3 font-medium"
                   onClick={() => setAsking(null)}
                 >
                   Keep
                 </button>
                 <button
                   type="button"
-                  className="mr-2 h-8 rounded-full bg-[var(--problem)] px-3 font-semibold text-[var(--on-problem)]"
+                  className="mr-2 h-8 rounded-pill bg-[var(--problem)] px-3 font-semibold text-[var(--on-problem)]"
                   onClick={async () => {
                     await deleteStored(id);
                     setAsking(null);
@@ -76,7 +76,7 @@ export function ProjectList() {
                   onClick={close(() => id !== openId && openProjectById(id))}
                 >
                   <span className="block truncate font-medium">{name}</span>
-                  <span className="block text-[12.5px] text-muted">
+                  <span className="block text-note text-muted">
                     {id === openId ? 'Open now' : when.format(updatedAt)}
                   </span>
                 </button>
@@ -114,7 +114,7 @@ export function RenameProject() {
         maxLength={80}
         onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => setText(event.target.value)}
-        className="h-10 w-full rounded-xl bg-raised px-3 outline-none focus:outline-2 focus:outline-accent"
+        className="h-10 w-full rounded-control bg-raised px-3 outline-none focus:outline-2 focus:outline-accent"
       />
       <button
         type="submit"

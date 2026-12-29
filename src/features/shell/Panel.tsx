@@ -43,7 +43,7 @@ export function Panel({
       )}
     >
       <header className="flex items-center gap-1 px-4 pt-3 pb-2">
-        <h2 className="mr-auto text-[17px] font-semibold">{title}</h2>
+        <h2 className="mr-auto text-heading font-semibold">{title}</h2>
         <IconButton
           label={docked ? `Float ${name}` : `Dock ${name}`}
           icon={left ? PanelLeft : PanelRight}

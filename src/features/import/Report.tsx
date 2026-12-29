@@ -3,7 +3,7 @@ import { Difference } from '@/components/Difference';
 import type { Found, ImportResult } from '@/core/targets/copilot-harness/import';
 import type { Given } from '@/storage/read';
 
-const mono = 'font-mono text-[13px]';
+const mono = 'font-mono text-label';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
@@ -36,7 +36,7 @@ function Item({ item, onSkip }: { item: Found; onSkip?: (path: string, on: boole
     </span>
   );
   return (
-    <li className="grid gap-1 rounded-xl px-4 py-2.5 outline outline-line">
+    <li className="grid gap-1 rounded-control px-4 py-2.5 outline outline-line">
       {onSkip ? (
         <label className="flex items-start gap-2.5">
           <input

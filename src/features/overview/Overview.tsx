@@ -87,7 +87,7 @@ export function Overview() {
           </button>
         </div>
         {page.hidden > 0 && (
-          <p className="w-full rounded-xl bg-raised px-4 py-2.5">
+          <p className="w-full rounded-control bg-raised px-4 py-2.5">
             <strong>
               {page.hidden} text{page.hidden === 1 ? '' : 's'} looked like a secret.
             </strong>{' '}

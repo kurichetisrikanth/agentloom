@@ -22,7 +22,7 @@ import { IconButton } from './IconButton';
 import { paletteNames, useDark } from './theme';
 
 const entry =
-  'flex h-9 cursor-default items-center gap-2 rounded-xl px-3 outline-none data-[highlighted]:bg-raised';
+  'flex h-9 cursor-default items-center gap-2 rounded-control px-3 outline-none data-[highlighted]:bg-raised';
 const pill = 'floating flex h-9 items-center gap-2 px-3.5 font-medium hover:bg-raised';
 
 const themes: [ThemeChoice, string][] = [
@@ -89,7 +89,7 @@ function ProjectMenu() {
             <a href="#/components">Node gallery</a>
           </DropdownMenu.Item>
           <DropdownMenu.Separator className="mx-3 my-1.5 h-px bg-line" />
-          <DropdownMenu.Label className="px-3 py-1 text-[13px] text-muted">
+          <DropdownMenu.Label className="px-3 py-1 text-label text-muted">
             Light or dark
           </DropdownMenu.Label>
           <DropdownMenu.RadioGroup
@@ -105,7 +105,7 @@ function ProjectMenu() {
               </DropdownMenu.RadioItem>
             ))}
           </DropdownMenu.RadioGroup>
-          <DropdownMenu.Label className="px-3 pt-2.5 pb-1 text-[13px] text-muted">
+          <DropdownMenu.Label className="px-3 pt-2.5 pb-1 text-label text-muted">
             Colour theme
           </DropdownMenu.Label>
           <DropdownMenu.RadioGroup
@@ -146,7 +146,7 @@ function History() {
         <IconButton label="Undo" icon={Undo2} disabled={!canUndo} onClick={undo} />
         <IconButton label="Redo" icon={Redo2} disabled={!canRedo} onClick={redo} />
       </div>
-      <output className="text-[13px] text-muted" aria-label="Save status" data-status={status}>
+      <output className="text-label text-muted" aria-label="Save status" data-status={status}>
         {statusText[status]}
       </output>
     </>
@@ -188,7 +188,7 @@ export function TopBar() {
           <Tabs.Trigger
             key={view}
             value={view}
-            className="rounded-full px-3.5 text-muted capitalize hover:text-text data-[state=active]:bg-raised data-[state=active]:font-semibold data-[state=active]:text-text"
+            className="rounded-pill px-3.5 text-muted capitalize hover:text-text data-[state=active]:bg-raised data-[state=active]:font-semibold data-[state=active]:text-text"
           >
             {view}
           </Tabs.Trigger>
@@ -220,7 +220,7 @@ export function TopBar() {
         </button>
         <button
           type="button"
-          className="h-9 rounded-full bg-accent px-4.5 font-semibold text-on-accent"
+          className="h-9 rounded-pill bg-accent px-4.5 font-semibold text-on-accent"
           onClick={() => setDialog('export')}
         >
           Export

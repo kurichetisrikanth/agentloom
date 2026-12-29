@@ -88,14 +88,14 @@ function Row({ kind, id, title, use }: Entry) {
         type="button"
         draggable
         title="Drag it to the canvas, or press to add it"
-        className="flex w-full cursor-grab items-center gap-2.5 rounded-xl py-1.5 pr-2 pl-2 group-focus-within:pr-28 group-hover:pr-28 text-left hover:bg-raised"
+        className="flex w-full cursor-grab items-center gap-2.5 rounded-control py-1.5 pr-2 pl-2 group-focus-within:pr-28 group-hover:pr-28 text-left hover:bg-raised"
         onDragStart={(event) => startDrag(event, { kind, id }, title)}
         onClick={() => addItem({ kind, id })}
       >
         <Icon size={17} aria-hidden className="shrink-0" style={{ color: hueOf(kind) }} />
         <span className="min-w-0">
           <span className="block truncate font-medium">{title}</span>
-          <span className="block truncate text-[12.5px] text-muted">{use}</span>
+          <span className="block truncate text-note text-muted">{use}</span>
         </span>
       </button>
       <IconButton
@@ -127,7 +127,7 @@ function Row({ kind, id, title, use }: Entry) {
 }
 
 const tab =
-  'flex-1 rounded-full py-1 text-muted hover:text-text data-[state=active]:bg-surface data-[state=active]:font-semibold data-[state=active]:text-text';
+  'flex-1 rounded-pill py-1 text-muted hover:text-text data-[state=active]:bg-surface data-[state=active]:font-semibold data-[state=active]:text-text';
 
 export function Library() {
   const project = useProject((s) => s.project);
@@ -139,7 +139,7 @@ export function Library() {
   return (
     <Panel name="library" title="Library">
       <Tabs.Root defaultValue="project">
-        <Tabs.List aria-label="Library" className="mb-3 flex rounded-full bg-raised p-[3px]">
+        <Tabs.List aria-label="Library" className="mb-3 flex rounded-pill bg-raised p-[3px]">
           <Tabs.Trigger value="project" className={tab}>
             This project
           </Tabs.Trigger>
@@ -148,7 +148,7 @@ export function Library() {
           </Tabs.Trigger>
         </Tabs.List>
         <Tabs.Content value="project" tabIndex={-1}>
-          <label className="flex h-9 items-center gap-2 rounded-xl bg-raised px-3 text-muted focus-within:outline-2 focus-within:outline-accent">
+          <label className="flex h-9 items-center gap-2 rounded-control bg-raised px-3 text-muted focus-within:outline-2 focus-within:outline-accent">
             <Search size={15} aria-hidden />
             <input
               type="search"
@@ -171,7 +171,7 @@ export function Library() {
             if (entries.length === 0) return null;
             return (
               <section key={kind} className="mt-4">
-                <h3 className="px-2 pb-1 text-[13px] text-muted">{heading}</h3>
+                <h3 className="px-2 pb-1 text-label text-muted">{heading}</h3>
                 <ul>
                   {entries.map((entry) => (
                     <Row key={entry.id} {...entry} />

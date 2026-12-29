@@ -123,7 +123,7 @@ export function Shell() {
               className="floating absolute bottom-4 left-4 z-10 h-9 px-3.5 text-muted hover:text-text"
               onClick={() => setFocusMode(false)}
             >
-              Leave focus mode <kbd className="ml-1 font-mono text-[12px]">Esc</kbd>
+              Leave focus mode <kbd className="ml-1 font-mono text-caption">Esc</kbd>
             </button>
           )}
         </main>
@@ -140,7 +140,7 @@ export function Shell() {
           unstyled: true,
           classNames: {
             toast: 'floating flex w-max max-w-[90vw] items-center gap-4 px-4 py-2.5',
-            description: 'text-[13px] text-muted',
+            description: 'text-label text-muted',
             actionButton: 'font-semibold underline underline-offset-4',
           },
         }}

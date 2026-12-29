@@ -90,7 +90,7 @@ export function Gallery() {
         <a href="#/" className="underline underline-offset-4">
           Back to the canvas
         </a>
-        <h1 className="text-[17px] font-semibold">Node gallery</h1>
+        <h1 className="text-heading font-semibold">Node gallery</h1>
         <div className="ml-auto flex gap-4">
           <button
             type="button"
@@ -135,7 +135,7 @@ export function Gallery() {
             ))}
           </tbody>
         </table>
-        <h2 className="mt-8 mb-4 text-[17px] font-semibold">Lines</h2>
+        <h2 className="mt-8 mb-4 text-heading font-semibold">Lines</h2>
         <svg
           width="900"
           height="110"

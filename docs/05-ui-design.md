@@ -146,6 +146,10 @@ The table above is **Clear**. The others live in `src/styles/themes.css`, and ea
 - Text meets AA (4.5:1) in every theme, and 7:1 in High contrast.
 - The overview in the app follows the colour theme. Saved pages, images and prints always use Clear.
 
+### Shape and size
+
+Corners, depth, text sizes and node measurements are tokens in `src/styles/design.css`. Components use them by name, such as `rounded-control`, `rounded-pill` and `text-note`, and never a size of their own.
+
 | Property | Value |
 |---|---|
 | Interface type | Instrument Sans: 13.5 px in nodes, 14 px in panels, 15 to 17 px for titles |

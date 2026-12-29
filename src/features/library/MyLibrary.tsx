@@ -22,7 +22,7 @@ export function MyLibrary() {
   }
   return (
     <>
-      <p className="text-[12.5px] text-muted">
+      <p className="text-note text-muted">
         Adding an item makes a copy. Later changes to it stay in that project.
       </p>
       {headings.map(([kind, heading]) => {
@@ -31,14 +31,14 @@ export function MyLibrary() {
         if (entries.length === 0) return null;
         return (
           <section key={kind} className="mt-4">
-            <h3 className="px-2 pb-1 text-[13px] text-muted">{heading}</h3>
+            <h3 className="px-2 pb-1 text-label text-muted">{heading}</h3>
             <ul>
               {entries.map((item) => (
                 <li key={item.id} className="group relative">
                   <button
                     type="button"
                     title="Press to add a copy to this project"
-                    className="flex w-full items-center gap-2.5 rounded-xl py-1.5 pr-10 pl-2 text-left hover:bg-raised"
+                    className="flex w-full items-center gap-2.5 rounded-control py-1.5 pr-10 pl-2 text-left hover:bg-raised"
                     onClick={() => addFromShelf(item)}
                   >
                     <Icon
