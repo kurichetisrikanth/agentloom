@@ -6,7 +6,7 @@ There is no server, account or API key. Projects are saved in your browser.
 
 ## Watch the demo
 
-Three short videos with captions follow one workflow from an empty canvas to a finished code change. Each link downloads an MP4 file. While this repository is private, sign in to GitHub with an account that has access.
+Three short videos with captions follow one workflow from an empty canvas to a finished code change. Each link downloads an MP4 file.
 
 | Video | What it shows | Length |
 |---|---|---|
@@ -116,3 +116,13 @@ Before the first `npm run e2e`, install its test browser with `npx playwright in
 | [`docs/05-ui-design.md`](docs/05-ui-design.md) | Canvas, look and interactions |
 | [`docs/06-features.md`](docs/06-features.md) | What the app includes and leaves out |
 | [`CLAUDE.md`](CLAUDE.md) | Standing instructions for Claude Code |
+
+## License and copyright
+
+Copyright (c) 2026 Srikanth Kuricheti. Released under the [MIT License](LICENSE).
+
+## Disclaimer
+
+AgentLoom is an independent project. It is not affiliated with, endorsed by or sponsored by GitHub or Microsoft. GitHub, GitHub Copilot and Visual Studio Code are trademarks of their respective owners.
+
+The software is provided "as is", without warranty of any kind. Review the exported files, and any changes that agents make, before you use them. You are responsible for following your organization's policies.
