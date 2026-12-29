@@ -91,7 +91,35 @@ test('Glass names a tool when it is used, and blurs panels but never nodes', asy
   await expect(inspector(page)).toHaveCSS('backdrop-filter', 'none');
 });
 
-for (const [design, theme] of ['Compact', 'Glass'].flatMap(
+test('Bento gives every part a tile, and fills cards with their colour', async ({ page }) => {
+  await start(page);
+  await choose(page, 'Bento');
+  await dock(page, 'Agent').click();
+  const box = async (selector: string) => {
+    const found = await page.locator(selector).boundingBox();
+    if (!found) throw new Error(`${selector} is not visible`);
+    return found;
+  };
+  const [bar, canvas, right, tiles] = [
+    await box('.al-bar'),
+    await box('.react-flow'),
+    await box('#inspector'),
+    await box('[role="toolbar"][aria-label="Items"]'),
+  ];
+  expect(bar.y + bar.height).toBeLessThan(canvas.y);
+  expect(canvas.x + canvas.width).toBeLessThan(right.x);
+  expect(canvas.y + canvas.height).toBeLessThan(tiles.y);
+  const fill = (selector: string) =>
+    page.locator(selector).evaluate((card) => getComputedStyle(card).backgroundColor);
+  expect(await fill('.al-agent')).not.toBe(await fill('#inspector'));
+  // Focus mode is the canvas alone, without the space around it.
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ControlOrMeta+\\');
+  await expect(tools(page)).toHaveCount(0);
+  expect(await box('.react-flow')).toEqual({ x: 0, y: 0, width: 1440, height: 900 });
+});
+
+for (const [design, theme] of ['Compact', 'Glass', 'Bento'].flatMap(
   (name) =>
     [
       [name, 'light'],

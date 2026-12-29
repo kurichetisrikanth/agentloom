@@ -31,7 +31,7 @@ import {
   useCanvas,
 } from '@/state/canvas';
 import * as store from '@/state/project';
-import { useUi } from '@/state/ui';
+import { isFramed, useUi } from '@/state/ui';
 import { isWalking } from '@/state/walk';
 import { isStepKind, items } from '../items';
 import { describeItem } from './describe';
@@ -46,13 +46,13 @@ export const setView = (instance: ReactFlowInstance | null) => {
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const duration = () => (calm() ? 0 : 180);
-/** The room around the workflow. Compact has its bar and its tools beside the canvas, not on it. */
+/** The room around the workflow. Framed designs have nothing else on the canvas. */
 export function fitOptions() {
-  const compact = useUi.getState().design === 'compact';
+  const framed = isFramed(useUi.getState().design);
   // The walkthrough has its panel on the right, and no dock below.
   const padding = isWalking()
-    ? { top: compact ? 40 : 100, bottom: 70, left: 50, right: 430 }
-    : { top: compact ? 60 : 90, bottom: compact ? 80 : 160, left: 50, right: 50 };
+    ? { top: framed ? 40 : 100, bottom: 70, left: 50, right: 430 }
+    : { top: framed ? 60 : 90, bottom: framed ? 80 : 160, left: 50, right: 50 };
   return { padding, maxZoom: 1, minZoom: 0.2 };
 }
 export const fit = () => view?.fitView({ ...fitOptions(), duration: duration() });

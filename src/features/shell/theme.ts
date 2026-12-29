@@ -1,5 +1,12 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { type Design, type Palette, type PanelName, type ThemeChoice, useUi } from '@/state/ui';
+import {
+  type Design,
+  isFramed,
+  type Palette,
+  type PanelName,
+  type ThemeChoice,
+  useUi,
+} from '@/state/ui';
 
 const query = () => window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -14,6 +21,7 @@ export const designNames: Record<Design, string> = {
   soft: 'Soft',
   compact: 'Compact',
   glass: 'Glass',
+  bento: 'Bento',
 };
 
 export function applyTheme(choice: ThemeChoice, palette: Palette, design: Design) {
@@ -51,10 +59,10 @@ function onWide(notify: () => void) {
   media.addEventListener('change', notify);
   return () => media.removeEventListener('change', notify);
 }
-/** Compact docks every panel, unless that would leave no room for the canvas. */
+/** Compact and Bento dock every panel, unless that would leave no room for the canvas. */
 export function useDocked(name: PanelName) {
-  const compact = useUi((s) => s.design === 'compact');
+  const framed = useUi((s) => isFramed(s.design));
   const docked = useUi((s) => s[name].docked);
   const isWide = useSyncExternalStore(onWide, () => wide().matches);
-  return compact ? isWide : docked;
+  return framed ? isWide : docked;
 }

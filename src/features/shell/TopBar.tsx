@@ -18,6 +18,7 @@ import { redo, undo, useProject } from '@/state/project';
 import {
   type Design,
   designs,
+  isFramed,
   type Palette,
   type PanelName,
   palettes,
@@ -197,12 +198,12 @@ export function OpenPanel({ name, children }: { name: PanelName; children: React
 
 export function TopBar() {
   const setDialog = useUi((s) => s.setDialog);
-  const compact = useUi((s) => s.design === 'compact');
+  const framed = useUi((s) => isFramed(s.design));
   return (
     <header
       className={cn(
         'grid grid-cols-[1fr_auto_1fr] items-center gap-y-2 @max-[760px]:grid-cols-[1fr_auto]',
-        compact
+        framed
           ? 'al-bar border-b border-line bg-surface px-2 py-1.5'
           : 'pointer-events-none absolute inset-x-4 top-4 z-10 *:pointer-events-auto',
       )}

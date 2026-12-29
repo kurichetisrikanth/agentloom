@@ -1,7 +1,7 @@
 import { PanelLeft, PanelRight, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { type PanelName, useUi } from '@/state/ui';
+import { isFramed, type PanelName, useUi } from '@/state/ui';
 import { IconButton } from './IconButton';
 import { useDocked } from './theme';
 
@@ -16,7 +16,7 @@ export function Panel({
   children: ReactNode;
 }) {
   const docked = useDocked(name);
-  const canFloat = useUi((s) => s.design !== 'compact');
+  const canFloat = useUi((s) => !isFramed(s.design));
   const setPanel = useUi((s) => s.setPanel);
   const left = name === 'library';
   const close = () => {
