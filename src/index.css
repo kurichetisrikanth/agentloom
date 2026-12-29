@@ -74,9 +74,10 @@
 
 @layer components {
   .floating {
-    background: var(--surface);
+    background: var(--panel);
+    backdrop-filter: var(--panel-filter);
     border-radius: var(--r-panel);
-    box-shadow: var(--depth);
+    box-shadow: var(--panel-depth);
   }
   /* A small sample of a colour theme. It has the tokens of that theme, not of the page. */
   .swatch {
